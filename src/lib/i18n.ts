@@ -1,0 +1,66 @@
+export type Language = "en" | "ur";
+
+const translations = {
+  en: {
+    appName: "Sidoo",
+    testBanner: "TEST VERSION - 10 MIN FAST WITHDRAW",
+    home: "Home",
+    search: "Search",
+    upload: "Upload",
+    wallet: "Wallet",
+    profile: "Profile",
+    forYou: "For You",
+    following: "Following",
+    login: "Sign In",
+    logout: "Sign Out",
+    fastWithdrawBadge: "FAST WITHDRAW - 10 MINUTES",
+    coins: "Coins",
+    pkr: "PKR",
+    withdrawNow: "Withdraw Now",
+    noMinLimit: "No minimum or maximum limit. Admin approves every request.",
+    dailyCheckin: "Daily Check-in",
+    watchRewardedAd: "Watch Rewarded Ad (+30 Coins)",
+    creatorCenter: "Creator Earning Center",
+    applyCreator: "Apply for Creator Earning",
+    underReview: "Under Review - 24 to 48 Hours",
+    creatorUnlocked: "Creator Earning Unlocked",
+    leaderboard: "Leaderboard",
+    notifications: "Notifications",
+    settings: "Settings",
+    adminPanel: "Admin Panel",
+  },
+  ur: {
+    appName: "سیڈو (Sidoo)",
+    testBanner: "ٹیسٹ ورژن - 10 منٹ میں تیز ودڈرا",
+    home: "ہوم",
+    search: "تلاش",
+    upload: "اپلوڈ",
+    wallet: "والیٹ",
+    profile: "پروفائل",
+    forYou: "آپ کے لیے",
+    following: "فالوونگ",
+    login: "لاگ ان",
+    logout: "لاگ آؤٹ",
+    fastWithdrawBadge: "فاسٹ ودڈرا - 10 منٹ",
+    coins: "سکے",
+    pkr: "روپے",
+    withdrawNow: "رقم نکلوائیں",
+    noMinLimit: "کوئی کم یا زیادہ حد نہیں۔ ایڈمن ہر درخواست منظور کرتا ہے۔",
+    dailyCheckin: "روزانہ چیک ان",
+    watchRewardedAd: "ایڈ دیکھیں (+30 سکے)",
+    creatorCenter: "کریئیٹر ارننگ سینٹر",
+    applyCreator: "کریئیٹر ارننگ کے لیے اپلائی کریں",
+    underReview: "زیر جائزہ - 24 سے 48 گھنٹے",
+    creatorUnlocked: "کریئیٹر ارننگ ان لاک ہوگئی",
+    leaderboard: "لیڈر بورڈ",
+    notifications: "اطلاعات",
+    settings: "سیٹنگز",
+    adminPanel: "ایڈمن پینل",
+  },
+} as const;
+
+export type TranslationKey = keyof typeof translations.en;
+
+export function t(lang: Language, key: TranslationKey): string {
+  return translations[lang][key] ?? translations.en[key];
+}

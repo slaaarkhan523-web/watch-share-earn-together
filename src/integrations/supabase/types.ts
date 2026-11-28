@@ -1,0 +1,748 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      app_settings: {
+        Row: {
+          admob_banner_id: string
+          admob_clicks: number
+          admob_daily_revenue_usd: number
+          admob_ecpm: number
+          admob_impressions: number
+          admob_interstitial_id: string
+          admob_native_id: string
+          admob_rewarded_id: string
+          admob_total_revenue_usd: number
+          auto_withdraw_enabled: boolean
+          coins_per_1000_pkr: number
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          admob_banner_id?: string
+          admob_clicks?: number
+          admob_daily_revenue_usd?: number
+          admob_ecpm?: number
+          admob_impressions?: number
+          admob_interstitial_id?: string
+          admob_native_id?: string
+          admob_rewarded_id?: string
+          admob_total_revenue_usd?: number
+          auto_withdraw_enabled?: boolean
+          coins_per_1000_pkr?: number
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          admob_banner_id?: string
+          admob_clicks?: number
+          admob_daily_revenue_usd?: number
+          admob_ecpm?: number
+          admob_impressions?: number
+          admob_interstitial_id?: string
+          admob_native_id?: string
+          admob_rewarded_id?: string
+          admob_total_revenue_usd?: number
+          auto_withdraw_enabled?: boolean
+          coins_per_1000_pkr?: number
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coin_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description: string
+          id?: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_applications: {
+        Row: {
+          admin_note: string | null
+          created_at: string
+          followers_snapshot: number
+          id: string
+          likes_snapshot: number
+          reviewed_at: string | null
+          status: string
+          user_id: string
+          videos_snapshot: number
+          views_snapshot: number
+        }
+        Insert: {
+          admin_note?: string | null
+          created_at?: string
+          followers_snapshot?: number
+          id?: string
+          likes_snapshot?: number
+          reviewed_at?: string | null
+          status?: string
+          user_id: string
+          videos_snapshot?: number
+          views_snapshot?: number
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string
+          followers_snapshot?: number
+          id?: string
+          likes_snapshot?: number
+          reviewed_at?: string | null
+          status?: string
+          user_id?: string
+          videos_snapshot?: number
+          views_snapshot?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          following_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          following_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          following_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_following_id_fkey"
+            columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_read: boolean
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string
+          checkin_streak: number
+          coins_balance: number
+          created_at: string
+          creator_status: string
+          daily_comments_count: number
+          daily_likes_count: number
+          daily_reset_date: string
+          daily_videos_watched: number
+          daily_watch_coins: number
+          display_name: string
+          followers_count: number
+          following_count: number
+          id: string
+          is_banned: boolean
+          is_creator_unlocked: boolean
+          is_verified: boolean
+          language: string
+          last_checkin_date: string | null
+          referral_code: string | null
+          referred_by: string | null
+          total_earned_coins: number
+          total_likes: number
+          total_views: number
+          updated_at: string
+          username: string
+          violations_last_30_days: number
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string
+          checkin_streak?: number
+          coins_balance?: number
+          created_at?: string
+          creator_status?: string
+          daily_comments_count?: number
+          daily_likes_count?: number
+          daily_reset_date?: string
+          daily_videos_watched?: number
+          daily_watch_coins?: number
+          display_name?: string
+          followers_count?: number
+          following_count?: number
+          id: string
+          is_banned?: boolean
+          is_creator_unlocked?: boolean
+          is_verified?: boolean
+          language?: string
+          last_checkin_date?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
+          total_earned_coins?: number
+          total_likes?: number
+          total_views?: number
+          updated_at?: string
+          username: string
+          violations_last_30_days?: number
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string
+          checkin_streak?: number
+          coins_balance?: number
+          created_at?: string
+          creator_status?: string
+          daily_comments_count?: number
+          daily_likes_count?: number
+          daily_reset_date?: string
+          daily_videos_watched?: number
+          daily_watch_coins?: number
+          display_name?: string
+          followers_count?: number
+          following_count?: number
+          id?: string
+          is_banned?: boolean
+          is_creator_unlocked?: boolean
+          is_verified?: boolean
+          language?: string
+          last_checkin_date?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
+          total_earned_coins?: number
+          total_likes?: number
+          total_views?: number
+          updated_at?: string
+          username?: string
+          violations_last_30_days?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      video_comments: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_comments_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_likes: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_likes_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_reports: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reason: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_reports_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_saves: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_saves_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_saves_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      videos: {
+        Row: {
+          category: string
+          comments_count: number
+          created_at: string
+          description: string
+          hashtags: string[]
+          id: string
+          is_removed: boolean
+          likes_count: number
+          music_name: string
+          saves_count: number
+          shares_count: number
+          storage_path: string | null
+          thumbnail_url: string | null
+          title: string
+          user_id: string
+          video_url: string
+          views_count: number
+        }
+        Insert: {
+          category?: string
+          comments_count?: number
+          created_at?: string
+          description?: string
+          hashtags?: string[]
+          id?: string
+          is_removed?: boolean
+          likes_count?: number
+          music_name?: string
+          saves_count?: number
+          shares_count?: number
+          storage_path?: string | null
+          thumbnail_url?: string | null
+          title: string
+          user_id: string
+          video_url: string
+          views_count?: number
+        }
+        Update: {
+          category?: string
+          comments_count?: number
+          created_at?: string
+          description?: string
+          hashtags?: string[]
+          id?: string
+          is_removed?: boolean
+          likes_count?: number
+          music_name?: string
+          saves_count?: number
+          shares_count?: number
+          storage_path?: string | null
+          thumbnail_url?: string | null
+          title?: string
+          user_id?: string
+          video_url?: string
+          views_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "videos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      withdraw_requests: {
+        Row: {
+          account_number: string
+          account_title: string
+          approved_at: string | null
+          coins_amount: number
+          created_at: string
+          id: string
+          method: string
+          pkr_amount: number
+          rejection_reason: string | null
+          sent_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          account_number: string
+          account_title: string
+          approved_at?: string | null
+          coins_amount: number
+          created_at?: string
+          id?: string
+          method: string
+          pkr_amount: number
+          rejection_reason?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          account_number?: string
+          account_title?: string
+          approved_at?: string | null
+          coins_amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          pkr_amount?: number
+          rejection_reason?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdraw_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "admin" | "user"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "user"],
+    },
+  },
+} as const
