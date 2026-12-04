@@ -1,23 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SplashScreen } from "@/components/SplashScreen";
+import { VideoFeed } from "@/components/VideoFeed";
+import { BottomNav } from "@/components/BottomNav";
+import { AuthModal } from "@/components/AuthModal";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Sidoo — Short Video & Real Earning App" },
+      { name: "description", content: "Watch short videos, upload content, and earn real AdMob-shared coins with 10-minute fast withdrawal." },
+      { property: "og:title", content: "Sidoo — Short Video & Real Earning App" },
+      { property: "og:description", content: "Watch short videos, upload content, and earn real AdMob-shared coins with 10-minute fast withdrawal." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="mx-auto min-h-screen max-w-lg bg-background">
+      <SplashScreen />
+      <VideoFeed />
+      <BottomNav />
+      <AuthModal />
     </div>
   );
 }
