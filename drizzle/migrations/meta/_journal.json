@@ -15,6 +15,13 @@
       "when": 1796449872840,
       "tag": "0001_ad_controls_and_private_chats",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796450198237,
+      "tag": "0002_limit_video_storage_reads",
+      "breakpoints": true
     }
   ]
 }

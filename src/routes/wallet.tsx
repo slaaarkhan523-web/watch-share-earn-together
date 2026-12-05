@@ -206,7 +206,7 @@ function WalletPage() {
         {canShowAd(appSettings, isVip, "rewarded") && <Button
           variant="outline"
           onClick={() => setRewardedOpen(true)}
-          className="flex flex-col items-start rounded-xl border border-border bg-card p-3.5 text-left hover:border-primary/60"
+          className="h-auto min-h-24 flex flex-col items-start whitespace-normal rounded-xl border border-border bg-card p-3.5 text-left hover:border-primary/60"
         >
           <PlayCircle className="h-5 w-5 text-primary" />
           <span className="mt-2 text-sm font-bold text-foreground">Watch Ad = 5 Coins</span>

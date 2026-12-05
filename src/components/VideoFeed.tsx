@@ -13,6 +13,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
@@ -41,65 +42,6 @@ export interface FeedVideo {
   is_sample?: boolean;
 }
 
-const SAMPLE_VIDEOS: FeedVideo[] = [
-  {
-    id: "sample-1",
-    user_id: "sample-creator-1",
-    title: "Lahore Street Food at Midnight",
-    description: "Crispy samosas & chai in Old Lahore! Watch full video to earn +5 Coins.",
-    hashtags: ["#sidoo", "#lahore", "#streetfood"],
-    category: "Food",
-    music_name: "Lahore Vibes — Original Sound",
-    video_url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-    views_count: 14200,
-    likes_count: 1840,
-    comments_count: 92,
-    shares_count: 310,
-    saves_count: 420,
-    creator_name: "Zainab Vlogs",
-    creator_username: "zainab_vlogs",
-    creator_verified: true,
-    is_sample: true,
-  },
-  {
-    id: "sample-2",
-    user_id: "sample-creator-2",
-    title: "Northern Areas Drone Shot",
-    description: "Hunza Valley sunrise in 4K. Creators earn 60% AdMob share on Sidoo!",
-    hashtags: ["#hunza", "#pakistan", "#travel"],
-    category: "Travel",
-    music_name: "Mountain Breeze — Studio Mix",
-    video_url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-    views_count: 28900,
-    likes_count: 4210,
-    comments_count: 184,
-    shares_count: 690,
-    saves_count: 910,
-    creator_name: "Hamza Travels",
-    creator_username: "hamza_travels",
-    creator_verified: true,
-    is_sample: true,
-  },
-  {
-    id: "sample-3",
-    user_id: "sample-creator-3",
-    title: "Cricket Last Ball Six!",
-    description: "Unbelievable finish in the tape-ball night tournament!",
-    hashtags: ["#cricket", "#sidoo", "#trending"],
-    category: "Sports",
-    music_name: "Stadium Roar — Original",
-    video_url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
-    views_count: 52100,
-    likes_count: 7890,
-    comments_count: 412,
-    shares_count: 1200,
-    saves_count: 1540,
-    creator_name: "Bilal Cricket",
-    creator_username: "bilal_cricket",
-    creator_verified: true,
-    is_sample: true,
-  },
-];
 
 export function VideoFeed() {
   const {
@@ -114,18 +56,26 @@ export function VideoFeed() {
     awardShareVideo,
   } = useApp();
 
-  const [videos, setVideos] = useState<FeedVideo[]>(SAMPLE_VIDEOS);
+  const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [muted, setMuted] = useState(true);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
-  const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
   const [interstitialOpen, setInterstitialOpen] = useState(false);
   const [commentVideoId, setCommentVideoId] = useState<string | null>(null);
   const [comments, setComments] = useState<{ id: string; content: string; username: string }[]>([]);
   const [commentText, setCommentText] = useState("");
   const scrollCountRef = useRef(0);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const completedIds = useRef(new Set<string>());
+  const [feedLoading, setFeedLoading] = useState(true);
+  useEffect(() => {
+    feedRef.current?.querySelectorAll('video').forEach((video, index) => {
+      if (index === activeIndex) void video.play().catch(() => {});
+      else video.pause();
+    });
+  }, [activeIndex, videos]);
 
   useEffect(() => {
     const loadFeed = async () => {
@@ -171,10 +121,10 @@ export function VideoFeed() {
             };
           }),
         );
-        setVideos([...resolved, ...SAMPLE_VIDEOS]);
+        setVideos(resolved);
       }
     };
-    void loadFeed();
+    void loadFeed().finally(() => setFeedLoading(false));
   }, []);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -190,8 +140,8 @@ export function VideoFeed() {
   };
 
   const handleWatchComplete = async (video: FeedVideo) => {
-    if (watchedIds.has(video.id)) return;
-    setWatchedIds((prev) => new Set(prev).add(video.id));
+    if (completedIds.current.has(video.id)) return;
+    completedIds.current.add(video.id);
     if (!user) return;
     await awardWatchVideo();
     if (!video.is_sample) {
@@ -356,7 +306,8 @@ export function VideoFeed() {
       </div>
 
       {/* Vertical Snap Scroll Feed */}
-      <div onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll">
+      <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll">
+        {videos.length === 0 && <div className="flex h-full flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
         {feedItems.map((item, idx) => {
           const { video } = item;
           const liked = likedIds.has(video.id);
@@ -369,7 +320,7 @@ export function VideoFeed() {
                 src={video.video_url}
                 className="h-full w-full object-cover"
                 autoPlay={idx === activeIndex}
-                loop
+                preload="metadata"
                 muted={muted}
                 playsInline
                 onEnded={() => void handleWatchComplete(video)}

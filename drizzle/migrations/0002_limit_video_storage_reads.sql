@@ -1,0 +1,5 @@
+DROP POLICY "Authenticated users can read videos from bucket" ON storage.objects;
+CREATE POLICY "Published or own video files" ON storage.objects FOR SELECT TO authenticated USING(bucket_id='videos' AND ((storage.foldername(name))[1]=(select auth.uid())::text OR EXISTS(SELECT 1 FROM public.videos v WHERE v.storage_path=storage.objects.name AND v.is_removed=false)));
+CREATE POLICY "Public published video files" ON storage.objects FOR SELECT TO anon USING(bucket_id='videos' AND EXISTS(SELECT 1 FROM public.videos v WHERE v.storage_path=storage.objects.name AND v.is_removed=false));
+DROP POLICY "Users and admins can insert coin transactions" ON public.coin_transactions;
+CREATE POLICY "Users and admins insert non-ad transactions" ON public.coin_transactions FOR INSERT TO authenticated WITH CHECK(type<>'rewarded_ad' AND (user_id=(select auth.uid()) OR (select public.has_role((select auth.uid()),'admin'))));
