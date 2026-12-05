@@ -3,7 +3,7 @@ export type Language = "en" | "ur";
 const translations = {
   en: {
     appName: "Sidoo",
-    testBanner: "TEST VERSION - 10 MIN FAST WITHDRAW",
+    withdrawBanner: "FAST WITHDRAW",
     home: "Home",
     search: "Search",
     upload: "Upload",
@@ -19,7 +19,7 @@ const translations = {
     withdrawNow: "Withdraw Now",
     noMinLimit: "No minimum or maximum limit. Admin approves every request.",
     dailyCheckin: "Daily Check-in",
-    watchRewardedAd: "Watch Rewarded Ad (+30 Coins)",
+    watchRewardedAd: "Watch Ad = 5 Coins",
     creatorCenter: "Creator Earning Center",
     applyCreator: "Apply for Creator Earning",
     underReview: "Under Review - 24 to 48 Hours",
@@ -31,7 +31,7 @@ const translations = {
   },
   ur: {
     appName: "سیڈو (Sidoo)",
-    testBanner: "ٹیسٹ ورژن - 10 منٹ میں تیز ودڈرا",
+    withdrawBanner: "فاسٹ ودڈرا",
     home: "ہوم",
     search: "تلاش",
     upload: "اپلوڈ",
@@ -47,7 +47,7 @@ const translations = {
     withdrawNow: "رقم نکلوائیں",
     noMinLimit: "کوئی کم یا زیادہ حد نہیں۔ ایڈمن ہر درخواست منظور کرتا ہے۔",
     dailyCheckin: "روزانہ چیک ان",
-    watchRewardedAd: "ایڈ دیکھیں (+30 سکے)",
+    watchRewardedAd: "ایڈ دیکھیں = 5 سکے",
     creatorCenter: "کریئیٹر ارننگ سینٹر",
     applyCreator: "کریئیٹر ارننگ کے لیے اپلائی کریں",
     underReview: "زیر جائزہ - 24 سے 48 گھنٹے",

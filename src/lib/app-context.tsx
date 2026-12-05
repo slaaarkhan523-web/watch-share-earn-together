@@ -17,6 +17,7 @@ interface AppContextValue {
   user: User | null;
   profile: Profile | null;
   isAdmin: boolean;
+  isVip: boolean;
   loading: boolean;
   appSettings: AppSettings | null;
   language: Language;
@@ -40,6 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isVip, setIsVip] = useState(false);
   const [loading, setLoading] = useState(true);
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
   const [language, setLanguageState] = useState<Language>("en");
@@ -54,11 +56,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!u) {
       setProfile(null);
       setIsAdmin(false);
+      setIsVip(false);
       return;
     }
-    const [{ data: prof }, { data: roles }] = await Promise.all([
+    const [{ data: prof }, { data: roles }, { data: vip }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", u.id).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", u.id),
+      supabase.from("vip_memberships").select("active").eq("user_id", u.id).maybeSingle(),
     ]);
     if (prof) {
       setProfile(prof);
@@ -67,6 +71,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     setIsAdmin(Boolean(roles?.some((r) => r.role === "admin")));
+    setIsVip(vip?.active === true);
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -236,28 +241,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user, profile, loadUserProfile]);
 
   const awardRewardedAd = useCallback(async () => {
-    if (!user || !profile) {
-      setAuthModalOpen(true);
-      return 0;
-    }
-    const coins = VIEWER_RULES.rewardedAdCoins;
-    await supabase
-      .from("profiles")
-      .update({
-        coins_balance: profile.coins_balance + coins,
-        total_earned_coins: profile.total_earned_coins + coins,
-      })
-      .eq("id", user.id);
-    await supabase.from("coin_transactions").insert({
-      user_id: user.id,
-      amount: coins,
-      type: "rewarded_ad",
-      description: `Watched full Rewarded Ad (+${coins} Coins)`,
-    });
-    await loadUserProfile(user);
-    toast.success(`+${coins} Coins earned from Rewarded Ad!`);
-    return coins;
-  }, [user, profile, loadUserProfile]);
+    toast.info("AdMob rewards require a verified native ad completion.");
+    return 0;
+  }, []);
 
   const claimDailyCheckin = useCallback(async () => {
     if (!user || !profile) {
@@ -297,6 +283,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         isAdmin,
+        isVip,
         loading,
         appSettings,
         language,

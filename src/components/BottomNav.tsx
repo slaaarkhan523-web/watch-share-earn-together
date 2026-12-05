@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Plus, Search, User, Wallet } from "lucide-react";
+import { Home, MessageCircle, Plus, Search, User, Wallet } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { t } from "@/lib/i18n";
 
@@ -33,6 +33,7 @@ export function BottomNav() {
           </span>
         </Link>
         {navItem("/wallet", t(language, "wallet"), Wallet)}
+        {navItem("/chats", "Chats", MessageCircle)}
         {navItem("/profile", t(language, "profile"), User)}
       </div>
     </nav>

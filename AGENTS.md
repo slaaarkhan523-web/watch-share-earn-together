@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep advertising eligibility and limits in a shared pure module with tests; all placements must apply VIP and admin switches consistently.
+- Never simulate AdMob impressions or credit browser timer rewards; real delivery needs a native SDK and provider-verified server completion.
+- Store VIP entitlements separately with admin-only writes, and reward completions with service-only atomic crediting; client input cannot establish paid eligibility.
+- Direct messages use participant-scoped policies and bounded reads; conversations must not expose other users' private messages.

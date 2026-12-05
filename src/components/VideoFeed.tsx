@@ -16,7 +16,8 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { AdMobBanner, AdMobInterstitialModal, AdMobNativeCard } from "@/components/AdMobComponents";
+import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
+import { canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -104,6 +105,8 @@ export function VideoFeed() {
   const {
     user,
     profile,
+    appSettings,
+    isVip,
     setAuthModalOpen,
     awardWatchVideo,
     awardLikeVideo,
@@ -180,7 +183,7 @@ export function VideoFeed() {
     if (idx !== activeIndex) {
       setActiveIndex(idx);
       scrollCountRef.current += 1;
-      if (scrollCountRef.current % 3 === 0) {
+      if (canShowAd(appSettings, isVip, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
         setInterstitialOpen(true);
       }
     }
@@ -329,14 +332,7 @@ export function VideoFeed() {
     await awardCommentVideo();
   };
 
-  // Insert a Native Ad card after every 5 videos
-  const feedItems: Array<{ kind: "video"; video: FeedVideo } | { kind: "native_ad"; key: string }> = [];
-  videos.forEach((v, i) => {
-    feedItems.push({ kind: "video", video: v });
-    if ((i + 1) % 5 === 0) {
-      feedItems.push({ kind: "native_ad", key: `native-${i}` });
-    }
-  });
+  const feedItems = videos.map(video => ({ kind: "video" as const, video }));
 
   return (
     <div className="relative h-[calc(100dvh-4rem)] w-full overflow-hidden bg-background">
@@ -362,9 +358,6 @@ export function VideoFeed() {
       {/* Vertical Snap Scroll Feed */}
       <div onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll">
         {feedItems.map((item, idx) => {
-          if (item.kind === "native_ad") {
-            return <AdMobNativeCard key={item.key} />;
-          }
           const { video } = item;
           const liked = likedIds.has(video.id);
           const saved = savedIds.has(video.id);
@@ -382,7 +375,7 @@ export function VideoFeed() {
                 onEnded={() => void handleWatchComplete(video)}
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget;
-                  if (v.duration > 0 && v.currentTime / v.duration > 0.75) {
+                  if (v.duration > 0 && v.currentTime >= v.duration - 0.2) {
                     void handleWatchComplete(video);
                   }
                 }}

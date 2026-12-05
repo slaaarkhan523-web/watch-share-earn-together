@@ -6,10 +6,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useApp } from "@/lib/app-context";
 import { VIEWER_RULES, coinsToPkr } from "@/lib/earning-rules";
+import { canShowAd } from "@/lib/ad-rules";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AdMobRewardedModal } from "@/components/AdMobComponents";
+import { AdMobBanner, AdMobNativeCard, AdMobRewardedModal } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
 
@@ -69,7 +70,7 @@ function WalletPage() {
     setAuthModalOpen,
     refreshProfile,
     claimDailyCheckin,
-    awardRewardedAd,
+    isVip,
   } = useApp();
 
   const [rewardedOpen, setRewardedOpen] = useState(false);
@@ -165,7 +166,7 @@ function WalletPage() {
   const pkrValue = coinsToPkr(balance, pkrPer1000);
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
+    <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-40 pt-5">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-extrabold text-foreground">Sidoo Wallet</h1>
         <span className="inline-flex items-center gap-1 rounded-full bg-sidoo-green/20 px-3 py-1 text-[11px] font-bold text-sidoo-green">
@@ -202,17 +203,18 @@ function WalletPage() {
           <span className="mt-0.5 text-[11px] text-muted-foreground">Day 1: 50 • Day 7: 200</span>
         </button>
 
-        <button
-          type="button"
+        {canShowAd(appSettings, isVip, "rewarded") && <Button
+          variant="outline"
           onClick={() => setRewardedOpen(true)}
           className="flex flex-col items-start rounded-xl border border-border bg-card p-3.5 text-left hover:border-primary/60"
         >
           <PlayCircle className="h-5 w-5 text-primary" />
-          <span className="mt-2 text-sm font-bold text-foreground">Rewarded Ad</span>
-          <span className="mt-0.5 text-[11px] text-muted-foreground">Watch full ad = +30 Coins</span>
-        </button>
+          <span className="mt-2 text-sm font-bold text-foreground">Watch Ad = 5 Coins</span>
+          <span className="mt-0.5 text-[11px] text-muted-foreground">Max 5 ads / day = 25 Coins</span>
+        </Button>}
       </div>
 
+      <AdMobNativeCard />
       <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-card p-3.5">
         <div className="flex items-center gap-2.5">
           <Gift className="h-5 w-5 text-sidoo-cyan" />
@@ -354,11 +356,9 @@ function WalletPage() {
       <AdMobRewardedModal
         open={rewardedOpen}
         onClose={() => setRewardedOpen(false)}
-        onRewardEarned={async () => {
-          await awardRewardedAd();
-          await loadWalletHistory();
-        }}
+
       />
+      <div className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-lg px-2 pb-1"><AdMobBanner placement="Wallet" /></div>
       <BottomNav />
       <AuthModal />
     </div>

@@ -7,7 +7,8 @@ export const VIEWER_RULES = {
   commentVideoCoins: 3,
   dailyCommentCap: 10,
   shareVideoCoins: 10,
-  rewardedAdCoins: 30,
+  rewardedAdCoins: 5,
+  dailyRewardedAdCap: 5,
   referralCoins: 150,
   checkinRewards: [50, 60, 80, 100, 120, 150, 200] as const,
 } as const;

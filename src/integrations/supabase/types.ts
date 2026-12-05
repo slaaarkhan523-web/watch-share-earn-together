@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       app_settings: {
         Row: {
+          admob_app_id: string
           admob_banner_id: string
           admob_clicks: number
           admob_daily_revenue_usd: number
@@ -25,13 +26,24 @@ export type Database = {
           admob_native_id: string
           admob_rewarded_id: string
           admob_total_revenue_usd: number
+          ads_enabled: boolean
           auto_withdraw_enabled: boolean
+          banner_enabled: boolean
+          chat_ad_interval: number
           coins_per_1000_pkr: number
+          custom_banner_enabled: boolean
+          custom_banner_link: string
+          custom_banner_photo: string
           id: number
+          interstitial_enabled: boolean
+          native_enabled: boolean
+          rewarded_enabled: boolean
           updated_at: string
+          video_ad_interval: number
         }
         ComputedFields: never
         Insert: {
+          admob_app_id?: string
           admob_banner_id?: string
           admob_clicks?: number
           admob_daily_revenue_usd?: number
@@ -41,12 +53,23 @@ export type Database = {
           admob_native_id?: string
           admob_rewarded_id?: string
           admob_total_revenue_usd?: number
+          ads_enabled?: boolean
           auto_withdraw_enabled?: boolean
+          banner_enabled?: boolean
+          chat_ad_interval?: number
           coins_per_1000_pkr?: number
+          custom_banner_enabled?: boolean
+          custom_banner_link?: string
+          custom_banner_photo?: string
           id?: number
+          interstitial_enabled?: boolean
+          native_enabled?: boolean
+          rewarded_enabled?: boolean
           updated_at?: string
+          video_ad_interval?: number
         }
         Update: {
+          admob_app_id?: string
           admob_banner_id?: string
           admob_clicks?: number
           admob_daily_revenue_usd?: number
@@ -56,10 +79,20 @@ export type Database = {
           admob_native_id?: string
           admob_rewarded_id?: string
           admob_total_revenue_usd?: number
+          ads_enabled?: boolean
           auto_withdraw_enabled?: boolean
+          banner_enabled?: boolean
+          chat_ad_interval?: number
           coins_per_1000_pkr?: number
+          custom_banner_enabled?: boolean
+          custom_banner_link?: string
+          custom_banner_photo?: string
           id?: number
+          interstitial_enabled?: boolean
+          native_enabled?: boolean
+          rewarded_enabled?: boolean
           updated_at?: string
+          video_ad_interval?: number
         }
         Relationships: []
       }
@@ -178,6 +211,46 @@ export type Database = {
           {
             foreignKeyName: "follows_following_id_fkey"
             columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -332,6 +405,31 @@ export type Database = {
         Update: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      verified_ad_rewards: {
+        Row: {
+          coins: number
+          created_at: string
+          reward_date: string
+          transaction_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          created_at?: string
+          reward_date?: string
+          transaction_id: string
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          reward_date?: string
+          transaction_id?: string
           user_id?: string
         }
         Relationships: []
@@ -559,6 +657,22 @@ export type Database = {
           },
         ]
       }
+      vip_memberships: {
+        Row: {
+          active: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       withdraw_requests: {
         Row: {
           account_number: string
@@ -618,6 +732,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      credit_verified_ad_reward: {
+        Args: { p_transaction_id: string; p_user_id: string }
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

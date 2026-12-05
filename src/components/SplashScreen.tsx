@@ -23,7 +23,7 @@ export function SplashScreen() {
       <p className="mt-2 text-sm text-muted-foreground">Short Videos • Real AdMob Revenue Sharing</p>
       <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-sidoo-green/40 bg-sidoo-green/15 px-4 py-2 text-xs font-bold tracking-wide text-sidoo-green">
         <Zap className="h-4 w-4" />
-        <span>{t(language, "testBanner")}</span>
+        <span>{t(language, "withdrawBanner")}</span>
       </div>
       <button
         type="button"

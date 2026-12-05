@@ -1,0 +1,16 @@
+import type { Tables } from '@/integrations/supabase/types';
+
+export type AdFormat = 'banner' | 'interstitial' | 'rewarded' | 'native';
+export const AD_REWARD = { coins: 5, dailyAds: 5, dailyCoins: 25 } as const;
+export function canShowAd(settings: Tables<'app_settings'> | null, isVip: boolean, format: AdFormat): boolean {
+  return Boolean(settings?.ads_enabled && !isVip && settings[`${format}_enabled`]);
+}
+export function shouldShowInterstitial(count: number, interval: number): boolean {
+  return Number.isInteger(interval) && interval > 0 && count > 0 && count % interval === 0;
+}
+export function rewardedCoins(completed: boolean, verified: boolean, adsToday: number, isVip: boolean, enabled: boolean): number {
+  return completed && verified && enabled && !isVip && Number.isInteger(adsToday) && adsToday >= 0 && adsToday < AD_REWARD.dailyAds ? AD_REWARD.coins : 0;
+}
+export function safeAdUrl(value: string): string | null {
+  try { const url = new URL(value); return url.protocol === 'https:' ? url.href : null; } catch { return null; }
+}
