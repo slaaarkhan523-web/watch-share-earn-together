@@ -30,6 +30,7 @@ export type Database = {
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admob_banner_id?: string
           admob_clicks?: number
@@ -71,6 +72,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -110,6 +112,7 @@ export type Database = {
           videos_snapshot: number
           views_snapshot: number
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           created_at?: string
@@ -151,6 +154,7 @@ export type Database = {
           following_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -190,6 +194,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -249,6 +254,7 @@ export type Database = {
           username: string
           violations_last_30_days: number
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string
@@ -317,6 +323,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -337,6 +344,7 @@ export type Database = {
           user_id: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -375,6 +383,7 @@ export type Database = {
           user_id: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -412,6 +421,7 @@ export type Database = {
           user_id: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -450,6 +460,7 @@ export type Database = {
           user_id: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -499,6 +510,7 @@ export type Database = {
           video_url: string
           views_count: number
         }
+        ComputedFields: never
         Insert: {
           category?: string
           comments_count?: number
@@ -562,6 +574,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_number: string
           account_title: string
