@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_permissions: {
+        Row: {
+          created_at: string
+          created_by: string
+          manage_users: boolean
+          manage_videos: boolean
+          manage_withdraws: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          manage_users?: boolean
+          manage_videos?: boolean
+          manage_withdraws?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          manage_users?: boolean
+          manage_videos?: boolean
+          manage_withdraws?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           admob_app_id: string
@@ -27,6 +63,8 @@ export type Database = {
           admob_rewarded_id: string
           admob_total_revenue_usd: number
           ads_enabled: boolean
+          announcement: string
+          app_name: string
           auto_withdraw_enabled: boolean
           banner_enabled: boolean
           chat_ad_interval: number
@@ -34,8 +72,11 @@ export type Database = {
           custom_banner_enabled: boolean
           custom_banner_link: string
           custom_banner_photo: string
+          daily_upload_limit: number
           id: number
           interstitial_enabled: boolean
+          logo_url: string
+          minimum_withdraw_coins: number
           native_enabled: boolean
           rewarded_enabled: boolean
           updated_at: string
@@ -54,6 +95,8 @@ export type Database = {
           admob_rewarded_id?: string
           admob_total_revenue_usd?: number
           ads_enabled?: boolean
+          announcement?: string
+          app_name?: string
           auto_withdraw_enabled?: boolean
           banner_enabled?: boolean
           chat_ad_interval?: number
@@ -61,8 +104,11 @@ export type Database = {
           custom_banner_enabled?: boolean
           custom_banner_link?: string
           custom_banner_photo?: string
+          daily_upload_limit?: number
           id?: number
           interstitial_enabled?: boolean
+          logo_url?: string
+          minimum_withdraw_coins?: number
           native_enabled?: boolean
           rewarded_enabled?: boolean
           updated_at?: string
@@ -80,6 +126,8 @@ export type Database = {
           admob_rewarded_id?: string
           admob_total_revenue_usd?: number
           ads_enabled?: boolean
+          announcement?: string
+          app_name?: string
           auto_withdraw_enabled?: boolean
           banner_enabled?: boolean
           chat_ad_interval?: number
@@ -87,8 +135,11 @@ export type Database = {
           custom_banner_enabled?: boolean
           custom_banner_link?: string
           custom_banner_photo?: string
+          daily_upload_limit?: number
           id?: number
           interstitial_enabled?: boolean
+          logo_url?: string
+          minimum_withdraw_coins?: number
           native_enabled?: boolean
           rewarded_enabled?: boolean
           updated_at?: string
@@ -515,6 +566,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_ignored: boolean
           reason: string
           user_id: string
           video_id: string
@@ -523,6 +575,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_ignored?: boolean
           reason: string
           user_id: string
           video_id: string
@@ -530,6 +583,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          is_ignored?: boolean
           reason?: string
           user_id?: string
           video_id?: string
@@ -598,6 +652,7 @@ export type Database = {
           id: string
           is_removed: boolean
           likes_count: number
+          moderation_status: string
           music_name: string
           saves_count: number
           shares_count: number
@@ -618,6 +673,7 @@ export type Database = {
           id?: string
           is_removed?: boolean
           likes_count?: number
+          moderation_status?: string
           music_name?: string
           saves_count?: number
           shares_count?: number
@@ -637,6 +693,7 @@ export type Database = {
           id?: string
           is_removed?: boolean
           likes_count?: number
+          moderation_status?: string
           music_name?: string
           saves_count?: number
           shares_count?: number
@@ -732,6 +789,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_dashboard_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       credit_verified_ad_reward: {
         Args: { p_transaction_id: string; p_user_id: string }
         Returns: number

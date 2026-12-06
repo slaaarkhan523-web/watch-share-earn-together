@@ -1,0 +1,110 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { remoteConfigSchema } from "./admin-rules";
+
+export const getAdminAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { adminAccess } = await import("./admin.server");
+  return adminAccess(context.supabase, context.userId);
+});
+
+export const getAdminDashboard = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { authorizeAdmin } = await import("./admin.server");
+  await authorizeAdmin(context.supabase, context.userId);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("admin_dashboard_totals");
+  if (error) throw new Error("Could not load dashboard");
+  return z.object({ users: z.number(), videos: z.number(), earnings: z.number(), withdraws: z.number() }).parse(data);
+});
+
+export const listAdminRecords = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ section: z.enum(["users", "videos", "withdraws", "reports", "subadmins"]), page: z.number().int().min(0).max(100000), search: z.string().max(100).default("") }))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    await authorizeAdmin(context.supabase, context.userId, data.section === "reports" ? "videos" : data.section === "subadmins" ? "settings" : data.section);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const from = data.page * 20;
+    if (data.section === "users") {
+      let query = supabaseAdmin.from("profiles").select("id, username, display_name, avatar_url, is_banned, coins_balance, created_at", { count: "exact" });
+      const term = data.search.replace(/[^\p{L}\p{N} _-]/gu, "").trim();
+      if (term) query = query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
+      const { data: users, count, error } = await query.order("created_at", { ascending: false }).range(from, from + 19);
+      if (error) throw new Error("Could not load users");
+      return { users: users ?? [], count: count ?? 0 };
+    }
+    if (data.section === "videos") {
+      const { data: videos, count, error } = await supabaseAdmin.from("videos").select("id, title, thumbnail_url, video_url, is_removed, moderation_status, created_at, profiles(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
+      if (error) throw new Error("Could not load videos");
+      return { videos: videos ?? [], count: count ?? 0 };
+    }
+    if (data.section === "withdraws") {
+      const { data: withdraws, count, error } = await supabaseAdmin.from("withdraw_requests").select("id, coins_amount, pkr_amount, method, account_number, account_title, status, created_at, profiles(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
+      if (error) throw new Error("Could not load withdrawals");
+      return { withdraws: withdraws ?? [], count: count ?? 0 };
+    }
+    if (data.section === "reports") {
+      const { data: reports, count, error } = await supabaseAdmin.from("video_reports").select("id, reason, created_at, video_id, profiles(username), videos(title, is_removed)", { count: "exact" }).eq("is_ignored", false).order("created_at", { ascending: false }).range(from, from + 19);
+      if (error) throw new Error("Could not load reports");
+      return { reports: reports ?? [], count: count ?? 0 };
+    }
+    const { data: subadmins, count, error } = await supabaseAdmin.from("admin_permissions").select("user_id, manage_users, manage_videos, manage_withdraws, profiles(username, display_name)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
+    if (error) throw new Error("Could not load sub-admins");
+    return { subadmins: subadmins ?? [], count: count ?? 0 };
+  });
+
+export const adminRecordAction = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ action: z.enum(["block", "unblock", "delete-video", "approve-video", "ignore-report", "remove-subadmin"]), id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    await authorizeAdmin(context.supabase, context.userId, data.action === "remove-subadmin" ? "settings" : data.action === "block" || data.action === "unblock" ? "users" : "videos");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.action === "block" || data.action === "unblock") {
+      const { data: isMain } = await supabaseAdmin.rpc("has_role", { _user_id: data.id, _role: "admin" });
+      if (isMain || data.id === context.userId) throw new Error("Main administrators and your own account cannot be blocked");
+      const { error, data: changed } = await supabaseAdmin.from("profiles").update({ is_banned: data.action === "block" }).eq("id", data.id).select("id").single();
+      if (error || !changed) throw new Error("Could not update user");
+    } else if (data.action === "ignore-report") {
+      const { error } = await supabaseAdmin.from("video_reports").update({ is_ignored: true }).eq("id", data.id).select("id").single();
+      if (error) throw new Error("Could not ignore report");
+    } else if (data.action === "remove-subadmin") {
+      const { error } = await supabaseAdmin.from("admin_permissions").delete().eq("user_id", data.id).select("user_id").single();
+      if (error) throw new Error("Could not remove sub-admin");
+    } else {
+      const { error } = await supabaseAdmin.from("videos").update({ is_removed: data.action === "delete-video", moderation_status: data.action === "delete-video" ? "removed" : "approved" }).eq("id", data.id).select("id").single();
+      if (error) throw new Error("Could not update video");
+      if (data.action === "delete-video") {
+        const { error: reportError } = await supabaseAdmin.from("video_reports").update({ is_ignored: true }).eq("video_id", data.id);
+        if (reportError) throw new Error("Video removed; report resolution failed");
+      }
+    }
+    return { ok: true };
+  });
+
+export const getRemoteConfig = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { authorizeAdmin } = await import("./admin.server");
+  await authorizeAdmin(context.supabase, context.userId, "settings");
+  const { data, error } = await context.supabase.from("app_settings").select("app_name, logo_url, announcement, coins_per_1000_pkr, minimum_withdraw_coins, daily_upload_limit").eq("id", 1).single();
+  if (error) throw new Error("Could not load remote configuration");
+  return data;
+});
+
+export const saveRemoteConfig = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(remoteConfigSchema).handler(async ({ data, context }) => {
+  const { authorizeAdmin } = await import("./admin.server");
+  await authorizeAdmin(context.supabase, context.userId, "settings");
+  const { error } = await context.supabase.from("app_settings").update({ ...data, updated_at: new Date().toISOString() }).eq("id", 1).select("id").single();
+  if (error) throw new Error("Could not save remote configuration");
+  return { ok: true };
+});
+
+export const createSubAdmin = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ user_id: z.uuid(), manage_users: z.boolean(), manage_videos: z.boolean(), manage_withdraws: z.boolean() }).refine(data => data.manage_users || data.manage_videos || data.manage_withdraws, "Select at least one permission"))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    await authorizeAdmin(context.supabase, context.userId, "settings");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: isMain } = await supabaseAdmin.rpc("has_role", { _user_id: data.user_id, _role: "admin" });
+    if (isMain) throw new Error("This account is already a main admin");
+    const { error } = await supabaseAdmin.from("admin_permissions").upsert({ ...data, created_by: context.userId });
+    if (error) throw new Error("Could not create sub-admin access");
+    return { ok: true };
+  });

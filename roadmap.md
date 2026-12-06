@@ -1,8 +1,10 @@
-# Sidoo repair and ad updates
+# Sidoo admin panel
 
-- [ ] Repair build errors and verify existing pages.
-- [ ] Save real ad IDs, add admin controls, remove test badges and simulated ads.
-- [ ] Add VIP exclusion and five-coin/five-per-day reward safeguards.
-- [ ] Add chat list and requested placements.
-- [ ] Check security and request publication.
-- [ ] Real AdMob delivery requires a native Android app; browser delivery cannot be supplied here.
+- [ ] Build admin-only password login and dashboard.
+- [ ] Add user, video, withdrawal, and report management.
+- [ ] Add persisted remote configuration and enforce daily upload limits.
+- [ ] Add main-admin-managed restricted sub-admin access.
+- [ ] Verify rules and admin flow.
+- [ ] Assign main admin — waiting for account email.
+
+Other app pages and publishing are outside this request.
