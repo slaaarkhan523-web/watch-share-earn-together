@@ -81,12 +81,19 @@ export function VideoFeed() {
     const loadFeed = async () => {
       const { data } = await supabase
         .from("videos")
-        .select("*, profiles(display_name, username, is_verified)")
+        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count")
         .eq("is_removed", false)
         .order("created_at", { ascending: false })
         .limit(30);
 
       if (data && data.length > 0) {
+        const authorIds = Array.from(new Set(data.map((v) => v.user_id)));
+        const { data: authors } = await supabase
+          .from("profiles_public")
+          .select("id, display_name, username, is_verified")
+          .in("id", authorIds);
+        const authorById = new Map((authors ?? []).map((a) => [a.id, a] as const));
+
         const resolved: FeedVideo[] = await Promise.all(
           data.map(async (v) => {
             let finalUrl = v.video_url;
@@ -96,11 +103,7 @@ export function VideoFeed() {
                 .createSignedUrl(v.storage_path, 3600);
               if (signed?.signedUrl) finalUrl = signed.signedUrl;
             }
-            const p = v.profiles as unknown as {
-              display_name: string;
-              username: string;
-              is_verified: boolean;
-            } | null;
+            const p = authorById.get(v.user_id) ?? null;
             return {
               id: v.id,
               user_id: v.user_id,
@@ -247,14 +250,27 @@ export function VideoFeed() {
     }
     const { data } = await supabase
       .from("video_comments")
-      .select("id, content, profiles(username)")
+      .select("id, content, user_id")
       .eq("video_id", video.id)
       .order("created_at", { ascending: false });
+
+    const commenterIds = Array.from(new Set((data ?? []).map((c) => c.user_id)));
+    const commenterById = new Map<string, string>();
+    if (commenterIds.length > 0) {
+      const { data: authors } = await supabase
+        .from("profiles_public")
+        .select("id, username")
+        .in("id", commenterIds);
+      (authors ?? []).forEach((a) => {
+        if (a.id) commenterById.set(a.id, a.username ?? "user");
+      });
+    }
+
     setComments(
       (data ?? []).map((c) => ({
         id: c.id,
         content: c.content,
-        username: (c.profiles as unknown as { username: string } | null)?.username ?? "user",
+        username: commenterById.get(c.user_id) ?? "user",
       })),
     );
   };

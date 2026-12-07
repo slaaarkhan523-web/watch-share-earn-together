@@ -43,13 +43,21 @@ function SearchPage() {
       setVideos(vData ?? []);
 
       let uq = supabase
-        .from("profiles")
+        .from("profiles_public")
         .select("id, username, display_name, followers_count, is_verified")
         .order("followers_count", { ascending: false })
         .limit(20);
       if (q) uq = uq.or(`username.ilike.%${q}%,display_name.ilike.%${q}%`);
       const { data: uData } = await uq;
-      setUsers(uData ?? []);
+      setUsers(
+        (uData ?? []).map((u) => ({
+          id: u.id ?? "",
+          username: u.username ?? "",
+          display_name: u.display_name ?? "",
+          followers_count: u.followers_count ?? 0,
+          is_verified: u.is_verified ?? false,
+        })),
+      );
     };
     void run();
   }, [query]);

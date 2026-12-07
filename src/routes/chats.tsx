@@ -21,7 +21,7 @@ export const Route = createFileRoute('/chats')({
 });
 function ChatsPage() {
   const { user, setAuthModalOpen, appSettings, isVip } = useApp();
-  const [people, setPeople] = useState<Pick<Tables<'profiles'>, 'id' | 'username' | 'display_name'>[]>([]);
+  const [people, setPeople] = useState<{ id: string; username: string; display_name: string }[]>([]);
   const [messages, setMessages] = useState<Tables<'messages'>[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -39,7 +39,19 @@ function ChatsPage() {
     setSelected(null);
     void loadMessages();
     if (!user) { setPeople([]); return; }
-    void supabase.from('profiles').select('id,username,display_name').neq('id', user.id).eq('is_banned', false).order('username').limit(100).then(({ data }) => setPeople(data ?? []));
+    void supabase
+      .from('profiles_public')
+      .select('id,username,display_name')
+      .neq('id', user.id)
+      .order('username')
+      .limit(100)
+      .then(({ data }) =>
+        setPeople(
+          (data ?? []).flatMap((p) =>
+            p.id ? [{ id: p.id, username: p.username ?? '', display_name: p.display_name ?? '' }] : [],
+          ),
+        ),
+      );
   }, [user?.id]);
   const openChat = (id: string) => {
     setSelected(id); opens.current += 1;

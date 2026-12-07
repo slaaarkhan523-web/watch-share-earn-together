@@ -27,11 +27,22 @@ function LeaderboardPage() {
   useEffect(() => {
     const orderCol = tab === "earners" ? "total_earned_coins" : "followers_count";
     void supabase
-      .from("profiles")
+      .from("profiles_public")
       .select("id, username, display_name, total_earned_coins, followers_count, is_verified")
       .order(orderCol, { ascending: false })
       .limit(20)
-      .then(({ data }) => setRows(data ?? []));
+      .then(({ data }) =>
+        setRows(
+          (data ?? []).map((r) => ({
+            id: r.id ?? "",
+            username: r.username ?? "",
+            display_name: r.display_name ?? "",
+            total_earned_coins: r.total_earned_coins ?? 0,
+            followers_count: r.followers_count ?? 0,
+            is_verified: r.is_verified ?? false,
+          })),
+        ),
+      );
   }, [tab]);
 
   return (
