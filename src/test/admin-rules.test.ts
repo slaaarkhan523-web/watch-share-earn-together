@@ -16,9 +16,13 @@ describe("admin permissions", () => {
   });
 });
 describe("daily upload limit", () => {
-  it("defaults to two uploads and allows one more after one", () => {
+  it("defaults to two uploads and shows Aaj 1/2 after one", () => {
+    expect(uploadUsage(1).label).toBe("Aaj 1/2");
     expect(uploadUsage(1).exhausted).toBe(false);
+  });
+  it("shows the exhaustion message after two uploads", () => {
     expect(uploadUsage(2).exhausted).toBe(true);
+    expect(uploadUsage(2).message).toBe("Aaj ki limit khatam ho gay");
   });
   it("allows exactly the requested configurable limits", () => {
     expect(UPLOAD_LIMITS).toEqual([1, 2, 3, 5, 10, 0]);

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Activity, ArrowDownLeft, ArrowRight, Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDollarSign, Film, Flag, LayoutDashboard, Loader2, LockKeyhole, LogOut, Menu, Plus, Search, Settings2, Shield, ShieldCheck, Trash2, Users, X } from "lucide-react";
@@ -172,7 +172,7 @@ function SubAdmins() {
     <h2 className="mb-5 text-lg font-semibold">Active sub-admins</h2>{query.isPending ? <Loading /> : query.isError ? <ErrorState retry={() => void query.refetch()} /> : query.data.count === 0 ? <EmptyState icon={ShieldCheck} text="No sub-admins yet" /> : <div className="divide-y divide-border">{query.data.subadmins?.map(admin => <div key={admin.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5"><div><p className="text-sm font-semibold">{admin.profiles?.display_name || admin.profiles?.username}</p><p className="mt-1 text-xs text-muted-foreground">@{admin.profiles?.username} · {[admin.manage_users && "Users", admin.manage_videos && "Videos", admin.manage_withdraws && "Withdrawals"].filter(Boolean).join(" / ")}</p></div><Button variant="outline" size="sm" disabled={busy} onClick={() => void revoke(admin.user_id)}><Trash2 size={14} />Remove access</Button></div>)}</div>}<Pagination page={page} count={query.data?.count ?? 0} change={setPage} /></>;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block space-y-2 text-xs text-muted-foreground"><span>{label}</span><div className="text-foreground">{children}</div></label>; }
+function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="block space-y-2 text-xs text-muted-foreground"><span>{label}</span><div className="text-foreground">{children}</div></label>; }
 function Status({ label }: { label: string }) { return <span className={`inline-flex items-center gap-1.5 text-xs capitalize ${["blocked", "removed", "rejected"].includes(label.toLowerCase()) ? "text-primary" : "text-muted-foreground"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{label}</span>; }
 function Loading() { return <div className="flex h-48 items-center justify-center"><Loader2 className="animate-spin text-primary" size={23} /></div>; }
 function ErrorState({ retry }: { retry: () => void }) { return <div className="py-16 text-center"><p className="text-sm text-muted-foreground">This list could not be loaded.</p><Button variant="outline" className="mt-4" onClick={retry}>Try again</Button></div>; }
