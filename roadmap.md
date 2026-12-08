@@ -1,10 +1,9 @@
-# Sidoo admin panel
+# Sidoo earning unlock system
 
-- [x] Build admin-only password login and dashboard.
-- [x] Add user, video, withdrawal, and report management.
-- [x] Add persisted remote configuration and enforce daily upload limits.
-- [x] Add main-admin-managed restricted sub-admin access.
-- [x] Verify rules and admin flow.
-- [x] Assign main admin to salssla0119@gmail.com.
-
-Other app pages and publishing are outside this request.
+- [ ] Add persistent earning controls, referral activity, and verified ad revenue records.
+- [ ] Build the four-part earning unlock progress and referral list without resetting existing stats.
+- [ ] Add referral signup, activation, 15-day inactivity, and one-time 500-coin rewards.
+- [ ] Move withdrawals to $2 minimum cash earnings with admin approval/rejection and held amounts.
+- [ ] Add global earning/banner controls and per-user earning controls to the Admin Panel.
+- [ ] Preserve and verify For You, Search, Chats, Profile, coins, and build/tests.
+- [ ] Publish the completed changes.

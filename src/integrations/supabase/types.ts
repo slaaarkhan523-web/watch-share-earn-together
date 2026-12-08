@@ -14,6 +14,88 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_revenue_events: {
+        Row: {
+          ad_format: string
+          admin_revenue_usd: number
+          completed: boolean
+          created_at: string
+          creator_id: string
+          creator_revenue_usd: number
+          id: string
+          total_revenue_usd: number
+          transaction_id: string
+          video_id: string | null
+          viewer_id: string | null
+          watch_seconds: number
+        }
+        ComputedFields: never
+        Insert: {
+          ad_format: string
+          admin_revenue_usd: number
+          completed: boolean
+          created_at?: string
+          creator_id: string
+          creator_revenue_usd: number
+          id?: string
+          total_revenue_usd: number
+          transaction_id: string
+          video_id?: string | null
+          viewer_id?: string | null
+          watch_seconds: number
+        }
+        Update: {
+          ad_format?: string
+          admin_revenue_usd?: number
+          completed?: boolean
+          created_at?: string
+          creator_id?: string
+          creator_revenue_usd?: number
+          id?: string
+          total_revenue_usd?: number
+          transaction_id?: string
+          video_id?: string | null
+          viewer_id?: string | null
+          watch_seconds?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_revenue_events_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_revenue_events_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_revenue_events_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_revenue_events_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_revenue_events_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_permissions: {
         Row: {
           created_at: string
@@ -80,6 +162,8 @@ export type Database = {
           custom_banner_link: string
           custom_banner_photo: string
           daily_upload_limit: number
+          earning_banner_text: string
+          earning_enabled: boolean
           id: number
           interstitial_enabled: boolean
           logo_url: string
@@ -112,6 +196,8 @@ export type Database = {
           custom_banner_link?: string
           custom_banner_photo?: string
           daily_upload_limit?: number
+          earning_banner_text?: string
+          earning_enabled?: boolean
           id?: number
           interstitial_enabled?: boolean
           logo_url?: string
@@ -143,6 +229,8 @@ export type Database = {
           custom_banner_link?: string
           custom_banner_photo?: string
           daily_upload_limit?: number
+          earning_banner_text?: string
+          earning_enabled?: boolean
           id?: number
           interstitial_enabled?: boolean
           logo_url?: string
@@ -407,6 +495,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string
+          cash_balance_usd: number
           checkin_streak: number
           coins_balance: number
           created_at: string
@@ -417,6 +506,7 @@ export type Database = {
           daily_videos_watched: number
           daily_watch_coins: number
           display_name: string
+          earning_disabled: boolean
           followers_count: number
           following_count: number
           id: string
@@ -424,9 +514,11 @@ export type Database = {
           is_creator_unlocked: boolean
           is_verified: boolean
           language: string
+          last_active_at: string
           last_checkin_date: string | null
           referral_code: string | null
           referred_by: string | null
+          total_ad_earnings_usd: number
           total_earned_coins: number
           total_likes: number
           total_views: number
@@ -438,6 +530,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string
+          cash_balance_usd?: number
           checkin_streak?: number
           coins_balance?: number
           created_at?: string
@@ -448,6 +541,7 @@ export type Database = {
           daily_videos_watched?: number
           daily_watch_coins?: number
           display_name?: string
+          earning_disabled?: boolean
           followers_count?: number
           following_count?: number
           id: string
@@ -455,9 +549,11 @@ export type Database = {
           is_creator_unlocked?: boolean
           is_verified?: boolean
           language?: string
+          last_active_at?: string
           last_checkin_date?: string | null
           referral_code?: string | null
           referred_by?: string | null
+          total_ad_earnings_usd?: number
           total_earned_coins?: number
           total_likes?: number
           total_views?: number
@@ -468,6 +564,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string
+          cash_balance_usd?: number
           checkin_streak?: number
           coins_balance?: number
           created_at?: string
@@ -478,6 +575,7 @@ export type Database = {
           daily_videos_watched?: number
           daily_watch_coins?: number
           display_name?: string
+          earning_disabled?: boolean
           followers_count?: number
           following_count?: number
           id?: string
@@ -485,9 +583,11 @@ export type Database = {
           is_creator_unlocked?: boolean
           is_verified?: boolean
           language?: string
+          last_active_at?: string
           last_checkin_date?: string | null
           referral_code?: string | null
           referred_by?: string | null
+          total_ad_earnings_usd?: number
           total_earned_coins?: number
           total_likes?: number
           total_views?: number
@@ -496,6 +596,143 @@ export type Database = {
           violations_last_30_days?: number
         }
         Relationships: []
+      }
+      referral_watch_videos: {
+        Row: {
+          id: string
+          referral_id: string
+          video_id: string
+          watched_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          referral_id: string
+          video_id: string
+          watched_at?: string
+        }
+        Update: {
+          id?: string
+          referral_id?: string
+          video_id?: string
+          watched_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_watch_videos_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "referrals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_watch_videos_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrals: {
+        Row: {
+          activated_at: string | null
+          first_rewarded_at: string | null
+          id: string
+          inviter_id: string
+          joined_at: string
+          last_active_at: string
+          referred_user_id: string
+          watched_videos: number
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          first_rewarded_at?: string | null
+          id?: string
+          inviter_id: string
+          joined_at?: string
+          last_active_at?: string
+          referred_user_id: string
+          watched_videos?: number
+        }
+        Update: {
+          activated_at?: string | null
+          first_rewarded_at?: string | null
+          id?: string
+          inviter_id?: string
+          joined_at?: string
+          last_active_at?: string
+          referred_user_id?: string
+          watched_videos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_inviter_id_fkey"
+            columns: ["inviter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_inviter_id_fkey"
+            columns: ["inviter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_devices: {
+        Row: {
+          device_hash: string
+          first_seen_at: string
+          last_seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          device_hash: string
+          first_seen_at?: string
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          device_hash?: string
+          first_seen_at?: string
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -834,6 +1071,7 @@ export type Database = {
           rejection_reason: string | null
           sent_at: string | null
           status: string
+          usd_amount: number
           user_id: string
         }
         ComputedFields: never
@@ -849,6 +1087,7 @@ export type Database = {
           rejection_reason?: string | null
           sent_at?: string | null
           status?: string
+          usd_amount?: number
           user_id: string
         }
         Update: {
@@ -863,6 +1102,7 @@ export type Database = {
           rejection_reason?: string | null
           sent_at?: string | null
           status?: string
+          usd_amount?: number
           user_id?: string
         }
         Relationships: [
@@ -935,14 +1175,37 @@ export type Database = {
       }
     }
     Functions: {
+      activate_referral_if_eligible: {
+        Args: { p_referral_id: string }
+        Returns: undefined
+      }
       admin_dashboard_totals: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      claim_referral: {
+        Args: { p_code: string; p_device_id: string }
+        Returns: string
       }
       credit_verified_ad_reward: {
         Args: { p_transaction_id: string; p_user_id: string }
         Returns: number
       }
+      credit_verified_ad_view: {
+        Args: {
+          p_ad_format?: string
+          p_completed: boolean
+          p_creator_id: string
+          p_provider_verified: boolean
+          p_transaction_id: string
+          p_video_id: string
+          p_viewer_id: string
+          p_watch_seconds: number
+        }
+        Returns: number
+      }
+      earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
+      get_earning_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -950,6 +1213,24 @@ export type Database = {
         }
         Returns: boolean
       }
+      record_referral_video_watch: {
+        Args: { p_video_id: string }
+        Returns: number
+      }
+      request_cash_withdrawal: {
+        Args: {
+          p_account_number: string
+          p_account_title: string
+          p_method: string
+          p_usd_amount: number
+        }
+        Returns: string
+      }
+      review_cash_withdrawal: {
+        Args: { p_decision: string; p_id: string; p_reason?: string }
+        Returns: boolean
+      }
+      touch_user_activity: { Args: { p_device_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"

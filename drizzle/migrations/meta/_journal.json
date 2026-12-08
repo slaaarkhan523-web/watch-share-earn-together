@@ -36,6 +36,20 @@
       "when": 1796645031519,
       "tag": "0004_restrict_profile_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796714074996,
+      "tag": "0005_earning_unlock_referrals_and_cash_withdrawals",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796714098669,
+      "tag": "0006_referral_activation_name_only",
+      "breakpoints": true
     }
   ]
 }
