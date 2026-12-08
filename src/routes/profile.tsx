@@ -13,7 +13,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { coinsToPkr, estimateCreatorEarnings, evaluateCreatorUnlock } from "@/lib/earning-rules";
+import { coinsToPkr, evaluateEarningUnlock } from "@/lib/earning-rules";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { AdMobBanner } from "@/components/AdMobComponents";
@@ -52,15 +52,13 @@ function ProfilePage() {
 
   const totalViews = myVideos.reduce((acc, v) => acc + v.views_count, profile?.total_views ?? 0);
   const totalLikes = myVideos.reduce((acc, v) => acc + v.likes_count, profile?.total_likes ?? 0);
-  const unlock = evaluateCreatorUnlock({
+  const unlock = evaluateEarningUnlock({
     followers: profile?.followers_count ?? 0,
     views: totalViews,
     likes: totalLikes,
-    videos: myVideos.length,
-    violations30Days: profile?.violations_last_30_days ?? 0,
+    activeReferrals: 0,
   });
   const pkrPer1000 = Number(appSettings?.coins_per_1000_pkr ?? 100);
-  const estCreator = estimateCreatorEarnings(totalViews, pkrPer1000);
 
   const handleApplyCreator = async () => {
     if (!user || !profile) return;
@@ -176,11 +174,11 @@ function ProfilePage() {
                   </div>
                   <div className="rounded-xl bg-secondary p-3">
                     <p className="text-muted-foreground">Estimated Balance</p>
-                    <p className="mt-0.5 text-lg font-extrabold text-sidoo-green">{estCreator.pkr} PKR</p>
+                    <p className="mt-0.5 text-lg font-extrabold text-sidoo-green">$0.00</p>
                   </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  1,000 Views = 100 Coins (10 PKR) • Per Follower = 5 Coins • Per 100 Likes = 50 Coins • Per Upload = 20 Coins
+                  1,000 eligible ad views = $1 total • Creator $0.50 • Admin $0.50
                 </p>
               </div>
             ) : (

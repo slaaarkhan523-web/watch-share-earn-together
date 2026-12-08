@@ -4,7 +4,7 @@ import { Film, Music2, Upload as UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { CREATOR_EARNING_RULES } from "@/lib/earning-rules";
+import { CREATOR_COIN_RULES } from "@/lib/earning-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,7 +81,7 @@ function UploadPage() {
       });
       if (dbErr) throw dbErr;
 
-      const bonus = CREATOR_EARNING_RULES.perVideoUploadCoins;
+      const bonus = CREATOR_COIN_RULES.perVideoUploadCoins;
       await supabase
         .from("profiles")
         .update({
@@ -110,7 +110,7 @@ function UploadPage() {
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
       <h1 className="text-2xl font-extrabold text-foreground">Upload Short Video</h1>
       <p className="mt-1 text-xs text-muted-foreground">
-        Stored in persistent cloud storage. Earn +{CREATOR_EARNING_RULES.perVideoUploadCoins} Coins per upload!
+        Stored in persistent cloud storage. Earn +{CREATOR_COIN_RULES.perVideoUploadCoins} Coins per upload!
       </p>
 
       {!user ? (
