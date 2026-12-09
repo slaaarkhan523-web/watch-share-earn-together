@@ -3,14 +3,15 @@ import { SplashScreen } from "@/components/SplashScreen";
 import { VideoFeed } from "@/components/VideoFeed";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
+import { APP_DESCRIPTION, APP_TITLE } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Sidoo — Short Video & Real Earning App" },
-      { name: "description", content: "Watch short videos, upload content, and earn real AdMob-shared coins with 10-minute fast withdrawal." },
-      { property: "og:title", content: "Sidoo — Short Video & Real Earning App" },
-      { property: "og:description", content: "Watch short videos, upload content, and earn real AdMob-shared coins with 10-minute fast withdrawal." },
+      { title: APP_TITLE },
+      { name: "description", content: APP_DESCRIPTION },
+      { property: "og:title", content: APP_TITLE },
+      { property: "og:description", content: APP_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

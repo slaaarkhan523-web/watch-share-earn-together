@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sidoo - Admin + Earning + Chat</title>
+<title>Sidoo — Short Video & Real Earning App</title>
+<meta name="description" content="Watch short videos, create content, and earn real AdMob-shared coins with 10-minute fast withdrawal.">
+<meta name="application-name" content="Sidoo">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico" type="image/x-icon">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
@@ -31,7 +36,7 @@
 
   <!-- LOGIN -->
   <div id="loginPage" class="card">
-    <h2>Admin / User Login</h2>
+    <h2>Sidoo Login</h2>
     <input id="email" type="email" placeholder="Email - salssla0119@gmail.com" value="salssla0119@gmail.com">
     <div style="position:relative">
       <input id="password" type="password" placeholder="Password">
@@ -83,7 +88,7 @@
     </div>
 
     <div id="tab-admin" class="hidden">
-      <div class="card"><h2>Admin Panel - Baadshah</h2><p style="font-size:13px;color:#aaa">Sirf Admin ko dikhega</p></div>
+      <div class="card"><h2>Sidoo Admin Panel</h2><p style="font-size:13px;color:#aaa">Sirf Admin ko dikhega</p></div>
       <div class="card"><h2>Dashboard</h2><div class="stat"><span>Total Users</span><b id="totalUsers">0</b></div><div class="stat"><span>Total Coins Diye</span><b>0</b></div><div class="stat"><span>Pending Withdraw</span><b>0</b></div></div>
       <div class="card"><h2>Admin Settings</h2><input id="coinRate" value="1000 Coins = 100 Rs"><button onclick="saveSettings()">Save Settings</button></div>
       <div class="card"><h2>Future Features</h2><div class="stat"><span>Shop</span><b>OFF</b></div><div class="stat"><span>Live</span><b>OFF</b></div><div class="stat"><span>YouTube</span><b>OFF</b></div></div>
