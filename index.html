@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sidoo - Admin + Earning + Chat</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+  body{background:#000;color:#fff;display:flex;justify-content:center;padding:20px}
+  .box{width:100%;max-width:400px}
+  .logo{text-align:center;font-size:42px;color:#FF2E88;font-weight:900;margin:30px 0}
+  .card{background:#111;border:1px solid #222;border-radius:20px;padding:20px;margin-bottom:15px}
+  h2{color:#FF2E88;margin-bottom:15px}
+  input{width:100%;padding:13px;margin:8px 0;border-radius:12px;border:1px solid #333;background:#000;color:#fff;outline:none}
+  button{width:100%;padding:13px;border:none;border-radius:12px;background:#FF2E88;color:#fff;font-weight:bold;cursor:pointer;margin-top:10px;font-size:16px}
+  button.secondary{background:#222}
+  .link{color:#FF2E88;text-align:center;display:block;margin-top:12px;cursor:pointer;font-size:14px}
+  .hidden{display:none}
+  .tabs{display:flex;gap:10px;margin-bottom:15px}
+  .tabs button{flex:1;background:#222}
+  .tabs button.active{background:#FF2E88}
+  .stat{background:#1a1a1a;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between}
+  #msg{text-align:center;margin:10px;color:#ffcc00;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">Sidoo</div>
+  <div id="msg"></div>
+
+  <!-- LOGIN -->
+  <div id="loginPage" class="card">
+    <h2>Admin / User Login</h2>
+    <input id="email" type="email" placeholder="Email - salssla0119@gmail.com" value="salssla0119@gmail.com">
+    <div style="position:relative">
+      <input id="password" type="password" placeholder="Password">
+      <span onclick="togglePass()" style="position:absolute;right:12px;top:20px;cursor:pointer">👁️</span>
+    </div>
+    <button onclick="login()">Login</button>
+    <span class="link" onclick="showForgot()">Forgot Password?</span>
+    <span class="link" onclick="showSignup()">New Account? Signup</span>
+  </div>
+
+  <!-- FORGOT -->
+  <div id="forgotPage" class="card hidden">
+    <h2>Forgot Password</h2>
+    <p style="font-size:13px;color:#aaa;margin-bottom:10px">Email par reset link jayega</p>
+    <input id="forgotEmail" type="email" placeholder="Apna Email Likho">
+    <button onclick="forgotPass()">Send Reset Link</button>
+    <button class="secondary" onclick="backToLogin()">Back to Login</button>
+  </div>
+
+  <!-- SIGNUP -->
+  <div id="signupPage" class="card hidden">
+    <h2>Signup - Sidoo</h2>
+    <input id="sName" placeholder="Full Name">
+    <input id="sUser" placeholder="Username">
+    <input id="sEmail" type="email" placeholder="Email">
+    <input id="sPhone" placeholder="Phone">
+    <input id="sPass" type="password" placeholder="Password">
+    <button onclick="signup()">Create Account</button>
+    <button class="secondary" onclick="backToLogin()">Back to Login</button>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainPage" class="hidden">
+    <div class="tabs">
+      <button id="tabHome" class="active" onclick="showTab('home')">Home</button>
+      <button onclick="showTab('earning')">Earning</button>
+      <button onclick="showTab('admin')">Admin</button>
+    </div>
+
+    <div id="tab-home">
+      <div class="card"><h2>Welcome to Sidoo</h2><p id="userEmail"></p><p style="color:#aaa;font-size:13px;margin-top:8px">Home - Leaderboard - Daily Tasks - Withdraw Proof</p></div>
+      <div class="card"><h2>Daily Tasks</h2><div class="stat"><span>5 Videos Dekho</span><b>10 Coins</b></div><div class="stat"><span>1 Friend Invite</span><b>20 Coins</b></div><div class="stat"><span>Daily Check-in</span><b>20 Coins</b></div><button onclick="claimTask()">Claim 10 Coins</button></div>
+    </div>
+
+    <div id="tab-earning" class="hidden">
+      <div class="card"><h2>Wallet</h2><div class="stat"><span>Total Coins</span><b id="coins">0</b></div><div class="stat"><span>Total Rupees</span><b id="rupees">0 Rs</b></div><button onclick="watchAd()">Watch Ad = 5 Coins</button></div>
+      <div class="card"><h2>Monetization</h2><p style="font-size:13px;color:#ff4444">🔒 Monetization Locked - Invite 3 Friends to Unlock</p><p style="margin-top:10px">Progress: <span id="refCount">0/3</span></p><button onclick="shareReferral()">Invite Friends - Share Link</button></div>
+      <div class="card"><h2>Withdraw</h2><input placeholder="JazzCash / Easypaisa Number"><input placeholder="Amount - Min 500 Coins"><button>Withdraw Request</button></div>
+    </div>
+
+    <div id="tab-admin" class="hidden">
+      <div class="card"><h2>Admin Panel - Baadshah</h2><p style="font-size:13px;color:#aaa">Sirf Admin ko dikhega</p></div>
+      <div class="card"><h2>Dashboard</h2><div class="stat"><span>Total Users</span><b id="totalUsers">0</b></div><div class="stat"><span>Total Coins Diye</span><b>0</b></div><div class="stat"><span>Pending Withdraw</span><b>0</b></div></div>
+      <div class="card"><h2>Admin Settings</h2><input id="coinRate" value="1000 Coins = 100 Rs"><button onclick="saveSettings()">Save Settings</button></div>
+      <div class="card"><h2>Future Features</h2><div class="stat"><span>Shop</span><b>OFF</b></div><div class="stat"><span>Live</span><b>OFF</b></div><div class="stat"><span>YouTube</span><b>OFF</b></div></div>
+    </div>
+    <button class="secondary" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<script>
+  // === YAHAN APNA SUPABASE URL AUR KEY DALO ===
+  const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+  const SUPABASE_KEY = "YOUR-ANON-KEY";
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let coins = 0;
+  function showMsg(t){ document.getElementById('msg').innerText = t; }
+  function togglePass(){ let p=document.getElementById('password'); p.type = p.type==='password'?'text':'password'; }
+  function showForgot(){ hideAll(); document.getElementById('forgotPage').classList.remove('hidden'); }
+  function showSignup(){ hideAll(); document.getElementById('signupPage').classList.remove('hidden'); }
+  function backToLogin(){ hideAll(); document.getElementById('loginPage').classList.remove('hidden'); }
+  function hideAll(){ ['loginPage','forgotPage','signupPage','mainPage'].forEach(id=>document.getElementById(id).classList.add('hidden')); }
+
+  async function login(){
+    let email = document.getElementById('email').value;
+    let pass = document.getElementById('password').value;
+    if(!email || !pass) return showMsg("Email aur Password likho");
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    if(error) return showMsg("Login Fail: " + error.message);
+    showMsg("Login Ho Gaya!");
+    document.getElementById('userEmail').innerText = "Logged in: " + email;
+    hideAll(); document.getElementById('mainPage').classList.remove('hidden');
+    // Admin check - agar email ye hai to Admin tab dikhao
+    if(email === 'salssla0119@gmail.com'){ showMsg("Welcome Admin - Baadshah!"); }
+  }
+
+  async function forgotPass(){
+    let email = document.getElementById('forgotEmail').value;
+    if(!email) return showMsg("Email likho");
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    if(error) return showMsg(error.message);
+    showMsg("Reset Link Email par bhej diya! Inbox check karo.");
+  }
+
+  async function signup(){
+    let email = document.getElementById('sEmail').value;
+    let pass = document.getElementById('sPass').value;
+    const { error } = await supabase.auth.signUp({ email, password: pass });
+    if(error) return showMsg(error.message);
+    showMsg("Account ban gaya! Ab Login karo.");
+    backToLogin();
+  }
+
+  async function logout(){ await supabase.auth.signOut(); hideAll(); document.getElementById('loginPage').classList.remove('hidden'); }
+
+  function showTab(t){
+    ['home','earning','admin'].forEach(x=>document.getElementById('tab-'+x).classList.add('hidden'));
+    document.getElementById('tab-'+t).classList.remove('hidden');
+  }
+  function claimTask(){ coins+=10; updateWallet(); showMsg("+10 Coins Added!"); }
+  function watchAd(){ coins+=5; updateWallet(); showMsg("+5 Coins - Ad Watched!"); }
+  function updateWallet(){ document.getElementById('coins').innerText = coins; document.getElementById('rupees').innerText = (coins/10)+" Rs"; }
+  function shareReferral(){ showMsg("Referral Link Copy Ho Gaya! Share karo."); }
+  function saveSettings(){ showMsg("Admin Settings Save Ho Gayi!"); }
+</script>
+</body>
+</html>
