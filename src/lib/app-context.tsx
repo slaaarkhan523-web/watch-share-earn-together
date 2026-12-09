@@ -47,6 +47,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
+  // Guest sign-in controls point at "?auth=login" so they still work when they are tapped before
+  // React has hydrated. Opening the modal from that parameter also makes sign-in links shareable.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get("auth")) return;
+    setAuthModalOpen(true);
+    params.delete("auth");
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+  }, []);
+
   const refreshSettings = useCallback(async () => {
     const { data } = await supabase.from("app_settings").select("*").eq("id", 1).maybeSingle();
     if (data) setAppSettings(data);

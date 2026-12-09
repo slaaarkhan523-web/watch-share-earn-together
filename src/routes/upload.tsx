@@ -118,8 +118,16 @@ function UploadPage() {
         <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-center">
           <Film className="mx-auto h-10 w-10 text-primary" />
           <p className="mt-3 text-sm font-semibold text-foreground">Sign in to upload videos</p>
-          <Button onClick={() => setAuthModalOpen(true)} className="bg-sidoo-gradient mt-4 text-primary-foreground">
-            Sign In / Create Account
+          <Button asChild className="bg-sidoo-gradient mt-4 text-primary-foreground">
+            <a
+              href="?auth=login"
+              onClick={(event) => {
+                event.preventDefault();
+                setAuthModalOpen(true);
+              }}
+            >
+              Sign In / Create Account
+            </a>
           </Button>
         </div>
       ) : (

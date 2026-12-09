@@ -274,7 +274,14 @@ function WalletPage() {
           onChange={(e) => setAccountTitle(e.target.value)}
           required
         />
-        <Button type="submit" disabled={submitting} className="bg-sidoo-gradient w-full font-bold text-primary-foreground">
+        <Button
+          type="submit"
+          formAction={user ? undefined : "?auth=login"}
+          formMethod={user ? undefined : "get"}
+          formNoValidate={!user}
+          disabled={submitting}
+          className="bg-sidoo-gradient w-full font-bold text-primary-foreground"
+        >
           <Send className="mr-2 h-4 w-4" />
           {submitting ? "Submitting..." : t(language, "withdrawNow")}
         </Button>

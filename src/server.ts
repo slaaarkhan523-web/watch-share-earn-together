@@ -35,6 +35,18 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
+// Old links, bookmarks and some browsers still request /index.html directly. The app is served at
+// "/", so send those requests there instead of answering with a 404.
+function redirectLegacyIndexUrl(request: Request): Response | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const url = new URL(request.url);
+  if (url.pathname !== "/index.html") return null;
+  return new Response(null, {
+    status: 301,
+    headers: { location: `/${url.search}` },
+  });
+}
+
 function isH3SwallowedErrorBody(body: string): boolean {
   try {
     const payload = JSON.parse(body) as { unhandled?: unknown; message?: unknown };
@@ -50,6 +62,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const legacyIndexRedirect = redirectLegacyIndexUrl(request);
+      if (legacyIndexRedirect) return legacyIndexRedirect;
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
