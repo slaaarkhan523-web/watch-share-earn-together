@@ -14,14 +14,33 @@ import {
   X,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { recordVideoView } from "@/lib/monetization.functions";
 import { useApp } from "@/lib/app-context";
 import { APP_NAME } from "@/lib/brand";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
 import { canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+const VIEWER_KEY_STORAGE = "sidoo:viewer-key";
+
+/** Stable per-browser key so the server can count a view once per video per day. */
+function viewerKey() {
+  try {
+    const existing = window.localStorage.getItem(VIEWER_KEY_STORAGE);
+    if (existing && existing.length >= 8) return existing;
+    const created = typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? `vk-${crypto.randomUUID()}`
+      : `vk-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+    window.localStorage.setItem(VIEWER_KEY_STORAGE, created);
+    return created;
+  } catch {
+    return `vk-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  }
+}
 
 export interface FeedVideo {
   id: string;
@@ -143,16 +162,20 @@ export function VideoFeed() {
     }
   };
 
+  const recordView = useServerFn(recordVideoView);
+
   const handleWatchComplete = async (video: FeedVideo) => {
     if (completedIds.current.has(video.id)) return;
     completedIds.current.add(video.id);
     if (!user) return;
     await awardWatchVideo();
     if (!video.is_sample) {
-      await supabase
-        .from("videos")
-        .update({ views_count: video.views_count + 1 })
-        .eq("id", video.id);
+      // Views are counted by the server (deduplicated per viewer and day); the
+      // browser can no longer write the counter directly.
+      const result = await recordView({ data: { videoId: video.id, viewerKey: viewerKey() } }).catch(() => null);
+      if (result?.counted) {
+        setVideos(prev => prev.map(item => (item.id === video.id ? { ...item, views_count: item.views_count + 1 } : item)));
+      }
     }
   };
 
