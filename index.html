@@ -150,3 +150,54 @@
 </script>
 </body>
 </html>
+// === SIDOO FIXED LOGIN SYSTEM ===
+let users = JSON.parse(localStorage.getItem('sidoo_users') || '{}');
+
+// Signup
+function doSignup(){
+  let email = document.getElementById('signupEmail')?.value || document.querySelector('input[type="email"]')?.value;
+  let pass = document.getElementById('signupPass')?.value || document.querySelector('input[type="password"]')?.value;
+  if(!email || !pass){ alert('Email aur Password likho!'); return; }
+  users[email] = pass;
+  localStorage.setItem('sidoo_users', JSON.stringify(users));
+  localStorage.setItem('sidoo_logged', email);
+  alert('Signup Ho Gaya! Ab andar ja rahe ho...');
+  showMainApp();
+}
+
+// Login
+function doLogin(){
+  let email = document.getElementById('loginEmail')?.value || document.querySelector('input[type="email"]')?.value;
+  let pass = document.getElementById('loginPass')?.value || document.querySelector('input[type="password"]')?.value;
+  // Demo Account - hamesha chalega
+  if(email === 'demo@sidoo.com' && pass === '123456'){
+    localStorage.setItem('sidoo_logged', email);
+    showMainApp(); return;
+  }
+  if(users[email] && users[email] === pass){
+    localStorage.setItem('sidoo_logged', email);
+    showMainApp();
+  } else {
+    alert('Ghalat Email ya Password! Pehle Signup karo ya Demo use karo.\nDemo: demo@sidoo.com / 123456');
+  }
+}
+
+// Guest Login - Bina Signup ke
+function guestLogin(){
+  localStorage.setItem('sidoo_logged', 'guest@sidoo.com');
+  showMainApp();
+}
+
+// Page khulte hi check karo - agar pehle Login tha to seedha andar
+window.addEventListener('load', ()=>{
+  if(localStorage.getItem('sidoo_logged')){
+    showMainApp();
+  }
+});
+
+function showMainApp(){
+  let loginBox = document.getElementById('loginScreen') || document.getElementById('authScreen');
+  let main = document.getElementById('mainApp') || document.getElementById('homeScreen');
+  if(loginBox) loginBox.style.display = 'none';
+  if(main) main.style.display = 'block';
+}
