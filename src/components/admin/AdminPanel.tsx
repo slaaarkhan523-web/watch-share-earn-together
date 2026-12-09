@@ -5,6 +5,7 @@ import { Activity, ArrowDownLeft, ArrowRight, Ban, Check, CheckCircle2, ChevronL
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
+import { APP_NAME } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -61,13 +62,13 @@ export function AdminPanel() {
   if (!authorized) return <div className="admin-theme min-h-screen bg-background text-foreground">
     <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-7"><Brand /><span className="flex items-center gap-2 text-xs text-muted-foreground"><Shield size={14} /> Secure access</span></header>
     <main className="mx-auto grid max-w-6xl gap-12 px-6 py-12 md:grid-cols-2 md:items-center md:gap-20 md:py-24">
-      <div><div className="mb-7 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary"><span className="h-2 w-2 rounded-full bg-primary" /> Sidoo administration</div><h1 className="font-display text-5xl font-bold leading-tight md:text-6xl">Your app.<br />Your control<span className="text-primary">.</span></h1><div className="mt-9 flex gap-5 border-t border-border pt-6 text-muted-foreground"><Users size={22} /><Film size={22} /><CircleDollarSign size={22} /><ShieldCheck size={22} /></div></div>
+      <div><div className="mb-7 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary"><span className="h-2 w-2 rounded-full bg-primary" /> {APP_NAME} administration</div><h1 className="font-display text-5xl font-bold leading-tight md:text-6xl">Your app.<br />Your control<span className="text-primary">.</span></h1><div className="mt-9 flex gap-5 border-t border-border pt-6 text-muted-foreground"><Users size={22} /><Film size={22} /><CircleDollarSign size={22} /><ShieldCheck size={22} /></div></div>
       <section className="rounded-lg border border-border bg-card p-7 md:p-9"><LockKeyhole className="mb-6 text-primary" size={28} /><h2 className="text-2xl font-semibold">Admin sign in</h2><p className="mt-2 text-sm text-muted-foreground">Authorized accounts only.</p>
         {user && <div role="alert" className="mt-5 rounded-md border border-primary/30 bg-primary/10 p-3 text-sm">{accessQuery.isError ? "Admin access could not be checked. Try again." : "This account does not have admin access."}<Button variant="link" className="block h-auto px-0 py-2 text-primary" onClick={() => void logout()}>Use another account</Button></div>}
         <form onSubmit={e => void login(e)} className="mt-7 space-y-5"><label className="block space-y-2 text-sm"><span>Email address</span><Input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="h-12 bg-background" /></label><label className="block space-y-2 text-sm"><span>Password</span><Input type="password" autoComplete="current-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" className="h-12 bg-background" /></label>{loginError && <p role="alert" className="text-sm text-primary">{loginError}</p>}<Button type="submit" disabled={signingIn} className="h-12 w-full">{signingIn ? <Loader2 className="animate-spin" /> : <>Sign in <ArrowRight size={17} /></>}</Button></form>
         <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck size={14} /> Password-protected · Permission-controlled</p>
       </section>
-    </main><footer className="mx-auto max-w-7xl border-t border-border px-6 py-6 text-xs text-muted-foreground">Sidoo Admin Console</footer>
+    </main><footer className="mx-auto max-w-7xl border-t border-border px-6 py-6 text-xs text-muted-foreground">{APP_NAME} Admin Console</footer>
   </div>;
 
   const available = sections.filter(item => item.id === "dashboard" || canManage(access, item.id === "subadmins" ? "settings" : item.id === "reports" ? "videos" : item.id));

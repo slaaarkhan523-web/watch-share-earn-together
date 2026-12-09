@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { AdMobBanner, AdMobNativeCard, AdMobRewardedModal } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
-import { appTitle } from "@/lib/brand";
+import { APP_NAME, appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
@@ -169,7 +169,7 @@ function WalletPage() {
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-40 pt-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-extrabold text-foreground">Sidoo Wallet</h1>
+        <h1 className="text-2xl font-extrabold text-foreground">{APP_NAME} Wallet</h1>
         <span className="inline-flex items-center gap-1 rounded-full bg-sidoo-green/20 px-3 py-1 text-[11px] font-bold text-sidoo-green">
           <Zap className="h-3.5 w-3.5" />
           {t(language, "fastWithdrawBadge")}

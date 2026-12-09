@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useApp } from "@/lib/app-context";
+import { APP_NAME } from "@/lib/brand";
 
 export function AuthModal() {
   const { authModalOpen, setAuthModalOpen } = useApp();
@@ -44,7 +45,7 @@ export function AuthModal() {
           password,
         });
         if (error) throw error;
-        toast.success("Welcome back to Sidoo!");
+        toast.success(`Welcome back to ${APP_NAME}!`);
         setAuthModalOpen(false);
       }
     } catch (err) {
@@ -98,7 +99,7 @@ export function AuthModal() {
         type: "sms",
       });
       if (error) throw error;
-      toast.success("Phone verified! Welcome to Sidoo.");
+      toast.success(`Phone verified! Welcome to ${APP_NAME}.`);
       setAuthModalOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Invalid OTP");
@@ -118,7 +119,7 @@ export function AuthModal() {
           <X className="h-5 w-5" />
         </button>
         <h2 className="text-2xl font-extrabold text-foreground">
-          {isSignUp ? "Join Sidoo" : "Sign in to Sidoo"}
+          {isSignUp ? `Join ${APP_NAME}` : `Sign in to ${APP_NAME}`}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Earn real coins watching & uploading short videos.
@@ -178,7 +179,7 @@ export function AuthModal() {
               onClick={() => setIsSignUp(!isSignUp)}
               className="w-full text-center text-xs text-muted-foreground hover:text-foreground"
             >
-              {isSignUp ? "Already have an account? Sign In" : "New to Sidoo? Create Account"}
+              {isSignUp ? "Already have an account? Sign In" : `New to ${APP_NAME}? Create Account`}
             </button>
           </form>
         ) : (

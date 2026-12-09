@@ -17,6 +17,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
+import { APP_NAME } from "@/lib/brand";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
 import { canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
 import { Button } from "@/components/ui/button";
@@ -309,7 +310,7 @@ export function VideoFeed() {
           <span>{profile?.coins_balance ?? 0}</span>
         </div>
         <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-bold tracking-wide text-foreground backdrop-blur-md">
-          Sidoo • For You
+          {APP_NAME} • For You
         </span>
         <button
           type="button"
@@ -323,7 +324,7 @@ export function VideoFeed() {
 
       {/* Vertical Snap Scroll Feed */}
       <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll">
-        {videos.length === 0 && <div className="flex h-full flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
+        {videos.length === 0 && <div className="flex h-full flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">{APP_NAME}</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
         {feedItems.map((item, idx) => {
           const { video } = item;
           const liked = likedIds.has(video.id);
