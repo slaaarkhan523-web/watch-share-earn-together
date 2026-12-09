@@ -9,12 +9,14 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
 
 import appCss from "../styles.css?url";
 import { APP_DESCRIPTION, APP_NAME, APP_THEME_COLOR, APP_TITLE } from "../lib/brand";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
-import { AppProvider } from "@/lib/app-context";
+import { AppProvider, useApp } from "@/lib/app-context";
+import { recordReferralAppOpen } from "@/lib/monetization-dashboard.functions";
 
 function NotFoundComponent() {
   return (
@@ -134,6 +136,40 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Records that an invited user opened the app. Referral activity needs both an
+ * app open and a new original public video inside the same activity period, and
+ * the server decides the status — this only reports the open, once per day.
+ */
+function ReferralHeartbeat() {
+  const { user } = useApp();
+  const recordOpen = useServerFn(recordReferralAppOpen);
+
+  useEffect(() => {
+    if (!user) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const key = `sidoo:referral-open:${user.id}:${today}`;
+    try {
+      if (window.localStorage.getItem(key)) return;
+    } catch {
+      return;
+    }
+    void recordOpen()
+      .then(() => {
+        try {
+          window.localStorage.setItem(key, "1");
+        } catch {
+          /* storage unavailable: nothing to remember */
+        }
+      })
+      .catch(() => {
+        /* heartbeat is best effort; the dashboard still shows real status */
+      });
+  }, [user, recordOpen]);
+
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -141,6 +177,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <ReferralHeartbeat />
         <Outlet />
         <Toaster position="top-center" richColors />
       </AppProvider>
