@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { ensureMigrations, getMigrationStatus } from "./lib/migrations.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -59,9 +60,26 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
+// Read-only view of the in-app migration run. Contains no connection details or secrets.
+function migrationStatusResponse(): Response {
+  return new Response(JSON.stringify(getMigrationStatus()), {
+    status: 200,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const pathname = new URL(request.url).pathname;
+      if (request.method === "GET" && pathname === "/api/db/migrations") {
+        return migrationStatusResponse();
+      }
+
+      // Applies pending migrations once per process when a connection string is configured.
+      // Fire-and-forget: an unreachable database must never block or fail a request.
+      void ensureMigrations();
+
       const legacyIndexRedirect = redirectLegacyIndexUrl(request);
       if (legacyIndexRedirect) return legacyIndexRedirect;
 
