@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sidoo - Chat + Pic + Video + Voice + Call</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#000;color:#fff;display:flex;justify-content:center;padding:15px}
+.box{width:100%;max-width:430px}
+.logo{text-align:center;font-size:40px;color:#FF2E88;font-weight:900;margin:12px 0}
+.card{background:#111;border:1px solid #222;border-radius:20px;padding:16px;margin-bottom:13px}
+h2{color:#FF2E88;margin-bottom:10px;font-size:18px}
+input{width:100%;padding:11px;margin:6px 0;border-radius:12px;border:1px solid #333;background:#000;color:#fff;outline:none}
+button{width:100%;padding:12px;border:none;border-radius:12px;background:#FF2E88;color:#fff;font-weight:bold;cursor:pointer;margin-top:8px}
+button.secondary{background:#222}
+button.green{background:#00c853}
+button.red{background:#ff1744}
+button.small{width:auto;padding:8px 12px;font-size:12px;margin:4px 2px}
+.link{color:#FF2E88;text-align:center;display:block;margin-top:10px;cursor:pointer;font-size:14px}
+.hidden{display:none}
+.tabs{display:flex;gap:7px;margin-bottom:13px}
+.tabs button{flex:1;background:#222;padding:9px;font-size:12px}
+.tabs button.active{background:#FF2E88}
+#msg{text-align:center;margin:8px;color:#ffcc00;font-size:13px;min-height:18px}
+.chatList{background:#1a1a1a;padding:11px;border-radius:14px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.chatBox{background:#000;border:1px solid #222;border-radius:16px;padding:12px;height:320px;overflow-y:auto;margin:8px 0}
+.msgMe{background:#FF2E88;padding:8px 12px;border-radius:14px;margin:6px 0;margin-left:30px;font-size:14px;text-align:right}
+.msgOther{background:#222;padding:8px 12px;border-radius:14px;margin:6px 0;margin-right:30px;font-size:14px}
+.msgMe img,.msgOther img{width:100%;border-radius:12px;margin-top:6px}
+.msgMe video,.msgOther video{width:100%;border-radius:12px;margin-top:6px}
+.voiceMsg{background:#222;padding:10px;border-radius:14px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.callScreen{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+video#remoteVideo{width:100%;max-width:320px;border-radius:20px;background:#222}
+video#selfVideo{width:110px;position:absolute;right:15px;top:15px;border:2px solid #FF2E88;border-radius:14px}
+.dot{width:10px;height:10px;background:#00e676;border-radius:50%;display:inline-block}
+.progress{height:8px;background:#333;border-radius:10px;overflow:hidden;margin:6px 0}
+.progress div{height:100%;background:#FF2E88;width:0%}
+</style>
+</head>
+<body>
+<div class="box">
+<div class="logo">Sidoo</div>
+<div id="msg"></div>
+
+<div id="loginPage" class="card">
+<h2>Login - Sidoo</h2>
+<input id="email" type="email" placeholder="Email" value="salssla0119@gmail.com">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+
+<div id="mainPage" class="hidden">
+<div class="tabs">
+<button class="active" onclick="showTab('chats')">Chats</button>
+<button onclick="showTab('calls')">Calls</button>
+</div>
+
+<div id="tab-chats">
+<div class="card"><h2>💬 Chats</h2>
+<div class="chatList" onclick="openChat('Ali')"><span><span class="dot"></span> <b>Ali</b><br><small style="color:#aaa">Pic bheji hai 📷</small></span><span>📷 🎥 🎙️ 📞 📹</span></div>
+<div class="chatList" onclick="openChat('Sara')"><span><span class="dot"></span> <b>Sara</b><br><small style="color:#aaa">Video bheja hai 🎥</small></span><span>📷 🎥 🎙️ 📞 📹</span></div>
+</div>
+
+<div class="card" id="chatOpen" style="display:none">
+<h2 id="chatName">Chat - Ali</h2>
+<p style="font-size:12px;color:#00e676"><span class="dot"></span> Online</p>
+<div style="margin:8px 0"><button class="small green" onclick="startAudioCall()">📞 Audio</button><button class="small" onclick="startVideoCall()">📹 Video</button><button class="small secondary" onclick="reportUser()">🚩 Report</button><button class="small secondary" onclick="blockUser()">🚫 Block</button></div>
+
+<div class="chatBox" id="chatBox">
+<div class="msgOther">Hi! Ye meri Pic dekho 📷<img src="https://picsum.photos/300/200"><br><button class="small secondary" onclick="showMsg('Pic Download ho gayi!')">⬇️ Download</button></div>
+<div class="msgMe">Wah nice! Ye meri Video dekho 🎥<video controls src="https://www.w3schools.com/html/mov_bbb.mp4"></video></div>
+<div class="voiceMsg"><span>🎙️ Voice - 0:12</span><button class="small" onclick="playVoice(this)">▶️ Play</button></div>
+</div>
+
+<div id="uploadProgress" class="progress" style="display:none"><div id="progressBar"></div></div>
+<p id="uploadText" style="font-size:12px;text-align:center;color:#aaa"></p>
+
+<input id="chatInput" placeholder="Message likho...">
+<button onclick="sendMsg()">Send Text</button>
+
+<!-- PIC / VIDEO BUTTONS -->
+<div style="display:flex;gap:6px">
+<button class="secondary" style="flex:1" onclick="document.getElementById('picInput').click()">📷 Pic Bhejo</button>
+<button class="secondary" style="flex:1" onclick="document.getElementById('videoInput').click()">🎥 Video Bhejo</button>
+</div>
+<input type="file" id="picInput" accept="image/*" style="display:none" onchange="sendPic(this)">
+<input type="file" id="videoInput" accept="video/*" style="display:none" onchange="sendVideo(this)">
+
+<button class="secondary" id="voiceBtn" onmousedown="startVoice()" onmouseup="stopVoice()" ontouchstart="startVoice()" ontouchend="stopVoice()">🎙️ Hold Karke Voice Bhejo</button>
+<p id="recStatus" style="font-size:12px;text-align:center;margin-top:6px;color:#aaa">Voice ke liye dabba kar rakho</p>
+</div>
+</div>
+
+<div id="tab-calls" class="hidden">
+<div class="card"><h2>📞 Call History</h2><div class="chatList"><span>📞 Ali - 2:30</span><button class="small green" onclick="startAudioCall()">Call Again</button></div></div>
+</div>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+</div>
+
+<!-- CALL SCREENS -->
+<div id="audioCallScreen" class="callScreen" style="display:none"><div style="font-size:70px">👤</div><h2 id="audioCallName">Ali</h2><p id="audioStatus">Ringing...</p><p id="audioTimer" style="font-size:28px;margin:15px 0">00:00</p><button class="small" onclick="acceptCall()">✅ Accept</button><button class="red" onclick="endCall()">❌ End</button></div>
+<div id="videoCallScreen" class="callScreen" style="display:none"><h2>📹 Video Call - Ali</h2><p id="videoStatus">Connecting...</p><div style="position:relative;width:100%;max-width:320px"><video id="remoteVideo" autoplay playsinline></video><video id="selfVideo" autoplay playsinline muted></video></div><p id="videoTimer" style="font-size:22px;margin:10px">00:00</p><button class="red" onclick="endCall()">❌ End</button></div>
+
+<script>
+const SUPABASE_URL="https://YOUR-PROJECT.supabase.co";
+const SUPABASE_KEY="YOUR-ANON-KEY";
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentChat="Ali", callTimer=null, callSec=0, mediaRecorder=null, audioChunks=[], localStream=null;
+function showMsg(t){document.getElementById('msg').innerText=t;}
+async function login(){let e=document.getElementById('email').value,p=document.getElementById('password').value;const {error}=await supabase.auth.signInWithPassword({email:e,password:p});if(error) return showMsg("Login Fail: "+error.message);document.getElementById('loginPage').classList.add('hidden');document.getElementById('mainPage').classList.remove('hidden');}
+async function logout(){await supabase.auth.signOut();location.reload();}
+function showTab(t){['chats','calls'].forEach(x=>document.getElementById('tab-'+x).classList.add('hidden'));document.getElementById('tab-'+t).classList.remove('hidden');}
+function openChat(n){currentChat=n;document.getElementById('chatName').innerText="Chat - "+n;document.getElementById('chatOpen').style.display='block';}
+function sendMsg(){let v=document.getElementById('chatInput').value;if(!v) return;let d=document.createElement('div');d.className='msgMe';d.innerText=v+" ✓✓";document.getElementById('chatBox').appendChild(d);document.getElementById('chatInput').value='';}
+
+// PIC BHEJO - GALLERY SE
+function sendPic(input){
+let file=input.files[0];if(!file) return;
+if(file.size>10*1024*1024) return showMsg("Pic 10MB se bari hai!");
+showUpload("Pic Upload ho rahi hai... 0% se 100%");
+let reader=new FileReader();
+reader.onload=function(e){
+let d=document.createElement('div');d.className='msgMe';d.innerHTML='📷 Pic bheji hai<br><img src="'+e.target.result+'"><br><small>✓✓ Delivered</small>';document.getElementById('chatBox').appendChild(d);showMsg("Pic bhej di! 📷");
+};
+reader.readAsDataURL(file);
+}
+
+// VIDEO BHEJO - GALLERY SE
+function sendVideo(input){
+let file=input.files[0];if(!file) return;
+if(file.size>50*1024*1024) return showMsg("Video 50MB se bari hai! Max 50MB");
+showUpload("Video Upload ho rahi hai... 0% se 100%");
+let url=URL.createObjectURL(file);
+let d=document.createElement('div');d.className='msgMe';d.innerHTML='🎥 Video bheji hai<br><video controls src="'+url+'"></video><br><small>✓✓ Delivered</small>';document.getElementById('chatBox').appendChild(d);showMsg("Video bhej di! 🎥");
+}
+
+// UPLOAD PROGRESS 0% -> 100%
+function showUpload(txt){
+let bar=document.getElementById('uploadProgress');bar.style.display='block';let p=0;
+let iv=setInterval(()=>{p+=20;document.getElementById('progressBar').style.width=p+'%';document.getElementById('uploadText').innerText=txt+" - "+p+"%";if(p>=100){clearInterval(iv);setTimeout(()=>{bar.style.display='none';document.getElementById('uploadText').innerText='';},800);}},200);
+}
+
+// VOICE
+async function startVoice(){try{let s=await navigator.mediaDevices.getUserMedia({audio:true});mediaRecorder=new MediaRecorder(s);audioChunks=[];mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);mediaRecorder.start();document.getElementById('recStatus').innerText="● Recording... Choro to bhej jayega";}catch(e){showMsg("Mic Permission chahiye: Sidoo ko Mic is liye chahiye taake ap voice bhej saken");}}
+function stopVoice(){if(!mediaRecorder) return;mediaRecorder.stop();let d=document.createElement('div');d.className='voiceMsg';d.innerHTML='<span>🎙️ Voice - Tumhara Voice</span><button class="small" onclick="playVoice(this)">▶️ Play</button>';document.getElementById('chatBox').appendChild(d);document.getElementById('recStatus').innerText="Voice bhej diya!";showMsg("Voice bhej diya! 🎙️");}
+function playVoice(b){b.innerText="⏸️ Playing...";setTimeout(()=>b.innerText="▶️ Play",2000);}
+
+// CALLS
+function startAudioCall(){document.getElementById('audioCallName').innerText=currentChat;document.getElementById('audioCallScreen').style.display='flex';startTimer('audioTimer');}
+function acceptCall(){document.getElementById('audioStatus').innerText="Connected";}
+async function startVideoCall(){document.getElementById('videoCallScreen').style.display='flex';try{localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
