@@ -92,7 +92,8 @@ export function referralStatus(activatedAt: string | null, lastActiveAt: string,
   if (!activatedAt) return "inactive";
   const lastActive = new Date(lastActiveAt).getTime();
   if (!Number.isFinite(lastActive)) return "inactive";
-  return now.getTime() - lastActive < REFERRAL_RULES.inactiveAfterDays * 24 * 60 * 60 * 1000 ? "active" : "inactive";
+  // A referral stays active for the full activity period; it only lapses once that period has passed.
+  return now.getTime() - lastActive <= REFERRAL_RULES.inactiveAfterDays * 24 * 60 * 60 * 1000 ? "active" : "inactive";
 }
 
 export function calculateAdRevenue(eligibleAdViews: number) {
