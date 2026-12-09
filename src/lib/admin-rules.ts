@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const UPLOAD_LIMITS = [1, 2, 3, 5, 10, 0] as const;
-export type AdminPermission = "users" | "videos" | "withdraws";
-export type AdminAccess = { mainAdmin: boolean; users: boolean; videos: boolean; withdraws: boolean };
+export type AdminPermission = "users" | "videos" | "withdraws" | "monetization";
+export type AdminAccess = { mainAdmin: boolean; users: boolean; videos: boolean; withdraws: boolean; monetization: boolean };
 
 export function canManage(access: AdminAccess, permission: AdminPermission | "settings") {
   return access.mainAdmin || (permission !== "settings" && access[permission]);

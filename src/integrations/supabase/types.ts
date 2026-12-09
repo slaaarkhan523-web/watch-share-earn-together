@@ -1205,7 +1205,31 @@ export type Database = {
         Returns: number
       }
       earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
+      can_manage_monetization: { Args: Record<PropertyKey, never>; Returns: boolean }
       get_earning_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_monetization_admin_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      list_monetization_audit: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      monetization_active_requirements: { Args: Record<PropertyKey, never>; Returns: Json }
+      record_video_view: {
+        Args: { p_video_id: string; p_viewer_key: string }
+        Returns: Json
+      }
+      save_monetization_payout_settings: {
+        Args: {
+          p_earnings_enabled: boolean
+          p_min_payout_usd: number
+          p_provider: string
+          p_share_percent: number
+        }
+        Returns: Json
+      }
+      save_monetization_requirements: {
+        Args: { p_payload: Json; p_effective_from?: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
