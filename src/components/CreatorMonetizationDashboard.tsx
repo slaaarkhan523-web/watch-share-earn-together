@@ -401,7 +401,7 @@ export function CreatorMonetizationDashboard() {
 
         <p className="mt-3 text-[11px] text-muted-foreground">
           Referrals count only while the invited user opens Sidoo and publishes a new original public video within the
-          same {status.requirements.referral_inactivity_days}-day activity period. Deleted, private, copied or
+          same {status.requirements?.referral_inactivity_days ?? 15}-day activity period. Deleted, private, copied or
           fraudulent posts never count, and a referral becomes active again as soon as the invited user completes both
           actions.
         </p>
