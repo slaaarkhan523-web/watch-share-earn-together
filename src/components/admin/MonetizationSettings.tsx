@@ -63,7 +63,7 @@ export function MonetizationSettingsPanel({ access }: { access: AdminAccess }) {
   const auditQuery = useQuery({ queryKey: ["monetization", "audit"], queryFn: () => fetchAudit({ data: { limit: 25 } }), retry: false });
 
   const active = settingsQuery.data?.active ?? null;
-  const canEdit = Boolean(settingsQuery.data?.can_edit) && access.monetization || Boolean(settingsQuery.data?.can_edit) || access.mainAdmin;
+  const canEdit = Boolean(settingsQuery.data?.can_edit) && (access.monetization || access.mainAdmin);
 
   const [form, setForm] = useState<MonetizationSettings>(active ?? INITIAL_MONETIZATION_SETTINGS);
   const [errors, setErrors] = useState<Partial<Record<RequirementField, string>>>({});
@@ -82,7 +82,7 @@ export function MonetizationSettingsPanel({ access }: { access: AdminAccess }) {
     if (!active) return;
     setForm(active);
     setErrors({});
-  }, [active?.version, active?.effective_from]);
+  }, [active]);
 
   useEffect(() => {
     const payout = settingsQuery.data?.payout;
@@ -96,7 +96,7 @@ export function MonetizationSettingsPanel({ access }: { access: AdminAccess }) {
   const baseline = active ?? INITIAL_MONETIZATION_SETTINGS;
   const changes = useMemo(() => diffRequirements(baseline, form), [baseline, form]);
   const major = isMajorChange(changes);
-  const editable = canEdit && Boolean(settingsQuery.data?.can_edit);
+  const editable = canEdit;
 
   function setField(field: RequirementField, value: number | boolean | string) {
     setForm(prev => ({ ...prev, [field]: value }) as MonetizationSettings);
