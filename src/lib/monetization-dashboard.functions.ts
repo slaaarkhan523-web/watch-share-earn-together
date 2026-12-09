@@ -58,10 +58,27 @@ const metricsSchema = z.object({
   referrals: referralSummarySchema.optional(),
 });
 
+const requirementsConfigSchema = z.object({
+  min_followers: z.coerce.number().default(0),
+  min_eligible_views: z.coerce.number().default(0),
+  views_period_days: z.coerce.number().default(0),
+  min_likes: z.coerce.number().default(0),
+  min_active_referrals: z.coerce.number().default(0),
+  referral_inactivity_days: z.coerce.number().default(15),
+  min_account_age_days: z.coerce.number().default(0),
+  min_original_public_videos: z.coerce.number().default(0),
+  applications_enabled: z.boolean().default(true),
+  review_mode: z.string().default("manual"),
+  reapply_after_days: z.coerce.number().default(0),
+  version: z.coerce.number().optional(),
+  effective_from: nullableString,
+});
+
 export const creatorStatusSchema = z.object({
   user_id: z.string(),
   requirements_version: z.coerce.number(),
   effective_from: nullableString,
+  requirements: requirementsConfigSchema.optional(),
   requirements_rows: z.array(requirementRowStatusSchema),
   metrics: metricsSchema,
   referrals: referralSummarySchema,

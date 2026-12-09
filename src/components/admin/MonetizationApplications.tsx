@@ -25,14 +25,11 @@ function fmtDate(value?: string | null) {
 }
 
 function metricLine(app: AdminApplication) {
-  const metrics = (app.metrics ?? {}) as Record<string, unknown>;
-  const num = (key: string) => {
-    const value = metrics[key];
-    return typeof value === "number" ? value.toLocaleString("en-US") : "0";
-  };
-  const referrals = (metrics.referrals ?? {}) as Record<string, unknown>;
-  const active = typeof referrals.active === "number" ? referrals.active.toLocaleString("en-US") : "0";
-  return `Followers ${num("followers")} • Eligible views ${num("eligible_views")} • Likes ${num("likes")} • Active referrals ${active} • Original videos ${num("original_public_videos")}`;
+  const num = (value?: number) => (typeof value === "number" ? value.toLocaleString("en-US") : "0");
+  const metrics = app.metrics;
+  return `Followers ${num(metrics?.followers)} • Eligible views ${num(metrics?.eligible_views)} • Likes ${num(
+    metrics?.likes,
+  )} • Active referrals ${num(metrics?.referrals?.active)} • Original videos ${num(metrics?.original_public_videos)}`;
 }
 
 function ApplicationRow({ app }: { app: AdminApplication }) {
