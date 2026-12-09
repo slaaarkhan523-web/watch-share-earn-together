@@ -189,7 +189,7 @@ function ProfilePage() {
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-foreground">{item.label}</span>
                       <span className="font-bold text-muted-foreground">
-                        {item.key === "violations"
+                        {String(item.key) === "violations"
                           ? item.met
                             ? "Clean (100%)"
                             : `${item.current} violations`

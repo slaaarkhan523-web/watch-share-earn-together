@@ -94,7 +94,10 @@ export function CashWithdrawForm({ onDone }: { onDone: () => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const value = Number(amount);
-    if (!Number.isFinite(value) || value < MIN_WITHDRAW_USD) return toast.error(`Minimum withdrawal is $${MIN_WITHDRAW_USD} (Rs. ${usdToPkr(MIN_WITHDRAW_USD)})`);
+    if (!Number.isFinite(value) || value < MIN_WITHDRAW_USD) {
+      toast.error(`Minimum withdrawal is $${MIN_WITHDRAW_USD} (Rs. ${usdToPkr(MIN_WITHDRAW_USD)})`);
+      return;
+    }
     setBusy(true);
     try {
       await fn({ data: { usdAmount: value, method, accountNumber, accountTitle } });
