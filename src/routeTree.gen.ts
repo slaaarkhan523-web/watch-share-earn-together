@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ChatsRouteImport } from './routes/chats'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
+import { Route as MonetizationRouteImport } from './routes/monetization'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SearchRouteImport } from './routes/search'
@@ -38,6 +39,11 @@ const ChatsRoute = ChatsRouteImport.update({
 const LeaderboardRoute = LeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MonetizationRoute = MonetizationRouteImport.update({
+  id: '/monetization',
+  path: '/monetization',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/monetization': typeof MonetizationRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/monetization': typeof MonetizationRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/monetization': typeof MonetizationRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/chats'
     | '/leaderboard'
+    | '/monetization'
     | '/notifications'
     | '/profile'
     | '/search'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/chats'
     | '/leaderboard'
+    | '/monetization'
     | '/notifications'
     | '/profile'
     | '/search'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/chats'
     | '/leaderboard'
+    | '/monetization'
     | '/notifications'
     | '/profile'
     | '/search'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   ChatsRoute: typeof ChatsRoute
   LeaderboardRoute: typeof LeaderboardRoute
+  MonetizationRoute: typeof MonetizationRoute
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
   SearchRoute: typeof SearchRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/leaderboard'
       fullPath: '/leaderboard'
       preLoaderRoute: typeof LeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/monetization': {
+      id: '/monetization'
+      path: '/monetization'
+      fullPath: '/monetization'
+      preLoaderRoute: typeof MonetizationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   ChatsRoute: ChatsRoute,
   LeaderboardRoute: LeaderboardRoute,
+  MonetizationRoute: MonetizationRoute,
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
   SearchRoute: SearchRoute,
