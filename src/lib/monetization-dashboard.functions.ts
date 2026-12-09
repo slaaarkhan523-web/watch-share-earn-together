@@ -15,61 +15,56 @@ export const requirementRowStatusSchema = z.object({
 
 export type RequirementProgressRow = z.infer<typeof requirementRowStatusSchema>;
 
-const applicationSchema = z
-  .object({
-    id: z.string(),
-    status: z.enum(["pending", "approved", "rejected", "withdrawn"]),
-    submitted_at: z.string(),
-    reviewed_at: nullableString,
-    rejection_reason: nullableString,
-    requirements_version: z.coerce.number(),
-  })
-  .passthrough();
+const applicationSchema = z.object({
+  id: z.string(),
+  status: z.enum(["pending", "approved", "rejected", "withdrawn"]),
+  submitted_at: z.string(),
+  reviewed_at: nullableString,
+  rejection_reason: nullableString,
+  requirements_version: z.coerce.number(),
+});
 
 export type CreatorApplication = z.infer<typeof applicationSchema>;
 
-const payoutSchema = z
-  .object({
-    revenue_share_percent: z.coerce.number(),
-    provider: z.string(),
-    earnings_enabled: z.boolean(),
-    min_payout_usd: z.coerce.number(),
-  })
-  .passthrough();
+const payoutSchema = z.object({
+  revenue_share_percent: z.coerce.number(),
+  provider: z.string(),
+  earnings_enabled: z.boolean(),
+  min_payout_usd: z.coerce.number(),
+});
 
-const earningsSchema = z
-  .object({
-    pending_usd: z.coerce.number().default(0),
-    approved_usd: z.coerce.number().default(0),
-    paid_usd: z.coerce.number().default(0),
-    verified_total_usd: z.coerce.number().default(0),
-    events: z.coerce.number().default(0),
-  })
-  .passthrough();
+const earningsSchema = z.object({
+  pending_usd: z.coerce.number().default(0),
+  approved_usd: z.coerce.number().default(0),
+  paid_usd: z.coerce.number().default(0),
+  verified_total_usd: z.coerce.number().default(0),
+  events: z.coerce.number().default(0),
+});
+
+const referralSummarySchema = z.object({
+  total: z.coerce.number().default(0),
+  active: z.coerce.number().default(0),
+  inactive: z.coerce.number().default(0),
+  pending: z.coerce.number().default(0),
+});
+
+const metricsSchema = z.object({
+  followers: z.coerce.number().default(0),
+  eligible_views: z.coerce.number().default(0),
+  likes: z.coerce.number().default(0),
+  account_age_days: z.coerce.number().default(0),
+  original_public_videos: z.coerce.number().default(0),
+  active_referrals: z.coerce.number().default(0),
+  referrals: referralSummarySchema.optional(),
+});
 
 export const creatorStatusSchema = z.object({
   user_id: z.string(),
   requirements_version: z.coerce.number(),
   effective_from: nullableString,
   requirements_rows: z.array(requirementRowStatusSchema),
-  metrics: z
-    .object({
-      followers: z.coerce.number(),
-      eligible_views: z.coerce.number(),
-      likes: z.coerce.number(),
-      account_age_days: z.coerce.number(),
-      original_public_videos: z.coerce.number(),
-      active_referrals: z.coerce.number(),
-    })
-    .passthrough(),
-  referrals: z
-    .object({
-      total: z.coerce.number().default(0),
-      active: z.coerce.number().default(0),
-      inactive: z.coerce.number().default(0),
-      pending: z.coerce.number().default(0),
-    })
-    .passthrough(),
+  metrics: metricsSchema,
+  referrals: referralSummarySchema,
   requirements_met: z.boolean(),
   application: applicationSchema.nullable().optional(),
   creator_status: z.string().default("none"),
@@ -101,7 +96,6 @@ export const syncReferralActivity = createServerFn({ method: "POST" })
         inactive: z.coerce.number().default(0),
         pending: z.coerce.number().default(0),
       })
-      .passthrough()
       .parse(data ?? {});
   });
 
@@ -110,7 +104,7 @@ export const recordReferralAppOpen = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("record_referral_app_open");
     if (error) return { ok: false, reason: error.message };
-    return z.object({ ok: z.boolean(), referrals: z.coerce.number().optional() }).passthrough().parse(data ?? { ok: false });
+    return z.object({ ok: z.boolean(), referrals: z.coerce.number().optional(), reason: z.string().optional() }).parse(data ?? { ok: false });
   });
 
 export const submitMonetizationApplication = createServerFn({ method: "POST" })
@@ -127,20 +121,18 @@ export const submitMonetizationApplication = createServerFn({ method: "POST" })
       .parse(data);
   });
 
-const earningEventSchema = z
-  .object({
-    id: z.string(),
-    provider: z.string(),
-    event_date: z.string(),
-    eligible_views: z.coerce.number(),
-    gross_revenue_usd: z.coerce.number(),
-    creator_share_percent: z.coerce.number(),
-    creator_earnings_usd: z.coerce.number(),
-    status: z.enum(["pending", "approved", "paid", "void"]),
-    payout_reference: nullableString,
-    verified_at: z.string(),
-  })
-  .passthrough();
+const earningEventSchema = z.object({
+  id: z.string(),
+  provider: z.string(),
+  event_date: z.string(),
+  eligible_views: z.coerce.number(),
+  gross_revenue_usd: z.coerce.number(),
+  creator_share_percent: z.coerce.number(),
+  creator_earnings_usd: z.coerce.number(),
+  status: z.enum(["pending", "approved", "paid", "void"]),
+  payout_reference: nullableString,
+  verified_at: z.string(),
+});
 
 export type EarningEvent = z.infer<typeof earningEventSchema>;
 
@@ -152,20 +144,18 @@ export const getCreatorEarningsHistory = createServerFn({ method: "GET" })
     return z.array(earningEventSchema).parse(data ?? []);
   });
 
-const adminApplicationSchema = z
-  .object({
-    id: z.string(),
-    user_id: z.string(),
-    username: nullableString,
-    display_name: nullableString,
-    status: z.enum(["pending", "approved", "rejected", "withdrawn"]),
-    submitted_at: z.string(),
-    reviewed_at: nullableString,
-    rejection_reason: nullableString,
-    requirements_version: z.coerce.number(),
-    metrics: z.record(z.string(), z.unknown()).nullable().optional(),
-  })
-  .passthrough();
+const adminApplicationSchema = z.object({
+  id: z.string(),
+  user_id: z.string(),
+  username: nullableString,
+  display_name: nullableString,
+  status: z.enum(["pending", "approved", "rejected", "withdrawn"]),
+  submitted_at: z.string(),
+  reviewed_at: nullableString,
+  rejection_reason: nullableString,
+  requirements_version: z.coerce.number(),
+  metrics: metricsSchema.nullable().optional(),
+});
 
 export type AdminApplication = z.infer<typeof adminApplicationSchema>;
 
@@ -173,9 +163,10 @@ export const listMonetizationApplications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ status: z.string().optional() }).parse(input ?? {}))
   .handler(async ({ data, context }) => {
-    const { data: rows, error } = await context.supabase.rpc("list_monetization_applications", {
-      p_status: data.status ?? undefined,
-    });
+    const { data: rows, error } = await context.supabase.rpc(
+      "list_monetization_applications",
+      data.status ? { p_status: data.status } : {},
+    );
     if (error) throw new Error(error.message);
     return z.array(adminApplicationSchema).parse(rows ?? []);
   });
@@ -195,11 +186,12 @@ export const reviewMonetizationApplication = createServerFn({ method: "POST" })
     if (!data.approve && (data.reason ?? "").trim().length < 5) {
       throw new Error("A rejection reason of at least 5 characters is required");
     }
-    const { data: result, error } = await context.supabase.rpc("review_monetization_application", {
-      p_id: data.id,
-      p_approve: data.approve,
-      p_reason: data.reason ?? undefined,
-    });
+    const { data: result, error } = await context.supabase.rpc(
+      "review_monetization_application",
+      data.reason && data.reason.trim()
+        ? { p_id: data.id, p_approve: data.approve, p_reason: data.reason.trim() }
+        : { p_id: data.id, p_approve: data.approve },
+    );
     if (error) throw new Error(error.message);
     return z.object({ id: z.string(), status: z.string() }).parse(result);
   });
