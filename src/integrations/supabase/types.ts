@@ -1209,6 +1209,28 @@ export type Database = {
       }
       earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
       can_manage_monetization: { Args: Record<PropertyKey, never>; Returns: boolean }
+      creator_earnings_history: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      creator_monetization_status: {
+        Args: { p_user_id?: string }
+        Returns: Json
+      }
+      list_monetization_applications: {
+        Args: { p_status?: string }
+        Returns: Json
+      }
+      record_referral_app_open: { Args: Record<PropertyKey, never>; Returns: Json }
+      review_monetization_application: {
+        Args: { p_id: string; p_approve: boolean; p_reason?: string }
+        Returns: Json
+      }
+      submit_monetization_application: { Args: Record<PropertyKey, never>; Returns: Json }
+      sync_referral_activity: {
+        Args: { p_inviter?: string }
+        Returns: Json
+      }
       get_earning_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       get_monetization_admin_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       list_monetization_audit: {

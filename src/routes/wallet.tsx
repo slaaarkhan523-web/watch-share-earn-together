@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { CalendarCheck, Clock, Coins, Copy, Gift, PlayCircle, Send, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -175,6 +175,20 @@ function WalletPage() {
           {t(language, "fastWithdrawBadge")}
         </span>
       </div>
+
+      {/* Creator monetization entry point */}
+      <Link
+        to="/monetization"
+        className="mt-3 flex items-center justify-between rounded-xl border border-border bg-card p-3.5 hover:border-primary/60"
+      >
+        <span>
+          <span className="block text-sm font-semibold text-foreground">Creator Monetization</span>
+          <span className="mt-0.5 block text-[11px] text-muted-foreground">
+            Check your eligibility requirements and verified ad earnings
+          </span>
+        </span>
+        <span className="text-[11px] font-semibold text-primary">Open</span>
+      </Link>
 
       {/* Balance Card */}
       <div className="bg-sidoo-gradient mt-4 rounded-2xl p-5 text-primary-foreground shadow-xl">
