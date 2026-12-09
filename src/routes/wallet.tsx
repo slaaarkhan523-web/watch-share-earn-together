@@ -274,6 +274,7 @@ function WalletPage() {
           onChange={(e) => setAccountTitle(e.target.value)}
           required
         />
+        {!user && <input type="hidden" name="auth" value="login" />}
         <Button
           type="submit"
           formAction={user ? undefined : "?auth=login"}
