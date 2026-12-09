@@ -3,13 +3,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BadgeCheck, Coins, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
     meta: [
-      { title: "Leaderboard — Sidoo" },
+      { title: appTitle("Leaderboard") },
       { name: "description", content: "Top Creators of the Week and Top Coin Earners on Sidoo." },
-      { property: "og:title", content: "Leaderboard — Sidoo" },
+      { property: "og:title", content: appTitle("Leaderboard") },
       { property: "og:description", content: "Top Creators of the Week and Top Coin Earners on Sidoo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

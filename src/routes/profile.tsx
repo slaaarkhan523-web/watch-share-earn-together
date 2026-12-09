@@ -19,13 +19,14 @@ import { Progress } from "@/components/ui/progress";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
+import { appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Profile & Creator Center — Sidoo" },
+      { title: appTitle("Profile & Creator Center") },
       { name: "description", content: "Track your Creator Earning unlock progress, verified badge, and uploaded videos on Sidoo." },
-      { property: "og:title", content: "Profile & Creator Center — Sidoo" },
+      { property: "og:title", content: appTitle("Profile & Creator Center") },
       { property: "og:description", content: "Track your Creator Earning unlock progress, verified badge, and uploaded videos on Sidoo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

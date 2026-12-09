@@ -11,11 +11,12 @@ import { Input } from '@/components/ui/input';
 import { BottomNav } from '@/components/BottomNav';
 import { AuthModal } from '@/components/AuthModal';
 import { AdMobBanner, AdMobInterstitialModal } from '@/components/AdMobComponents';
+import { appTitle } from '@/lib/brand';
 
 export const Route = createFileRoute('/chats')({
   head: () => ({ meta: [
-    { title: 'Chats — Sidoo' }, { name: 'description', content: 'Private conversations with Sidoo creators and friends.' },
-    { property: 'og:title', content: 'Chats — Sidoo' }, { property: 'og:description', content: 'Private conversations with Sidoo creators and friends.' },
+    { title: appTitle('Chats') }, { name: 'description', content: 'Private conversations with Sidoo creators and friends.' },
+    { property: 'og:title', content: appTitle('Chats') }, { property: 'og:description', content: 'Private conversations with Sidoo creators and friends.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
   ] }), component: ChatsPage,
 });

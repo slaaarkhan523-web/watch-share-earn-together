@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
+import { appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/search")({
   head: () => ({
     meta: [
-      { title: "Search — Sidoo" },
+      { title: appTitle("Search") },
       { name: "description", content: "Discover trending short videos, creators, and hashtags on Sidoo." },
-      { property: "og:title", content: "Search — Sidoo" },
+      { property: "og:title", content: appTitle("Search") },
       { property: "og:description", content: "Discover trending short videos, creators, and hashtags on Sidoo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

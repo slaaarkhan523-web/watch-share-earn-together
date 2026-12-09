@@ -10,13 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
+import { appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/upload")({
   head: () => ({
     meta: [
-      { title: "Upload Video — Sidoo" },
+      { title: appTitle("Upload Video") },
       { name: "description", content: "Upload short videos to Sidoo and earn coins from views and uploads." },
-      { property: "og:title", content: "Upload Video — Sidoo" },
+      { property: "og:title", content: appTitle("Upload Video") },
       { property: "og:description", content: "Upload short videos to Sidoo and earn coins from views and uploads." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

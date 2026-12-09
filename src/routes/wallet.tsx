@@ -13,13 +13,14 @@ import { Input } from "@/components/ui/input";
 import { AdMobBanner, AdMobNativeCard, AdMobRewardedModal } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
+import { appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
     meta: [
-      { title: "Wallet & Fast Withdraw — Sidoo" },
+      { title: appTitle("Wallet & Fast Withdraw") },
       { name: "description", content: "Check your Sidoo Coins balance, earn daily bonuses, and withdraw to Easypaisa, JazzCash, or Bank in 10 minutes." },
-      { property: "og:title", content: "Wallet & Fast Withdraw — Sidoo" },
+      { property: "og:title", content: appTitle("Wallet & Fast Withdraw") },
       { property: "og:description", content: "Check your Sidoo Coins balance, earn daily bonuses, and withdraw to Easypaisa, JazzCash, or Bank in 10 minutes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

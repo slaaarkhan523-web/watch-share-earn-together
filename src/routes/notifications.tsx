@@ -5,13 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useApp } from "@/lib/app-context";
 import { BottomNav } from "@/components/BottomNav";
+import { appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
     meta: [
-      { title: "Notifications — Sidoo" },
+      { title: appTitle("Notifications") },
       { name: "description", content: "Likes, comments, follows, creator approvals, and withdraw updates on Sidoo." },
-      { property: "og:title", content: "Notifications — Sidoo" },
+      { property: "og:title", content: appTitle("Notifications") },
       { property: "og:description", content: "Likes, comments, follows, creator approvals, and withdraw updates on Sidoo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

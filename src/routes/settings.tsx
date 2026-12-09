@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BottomNav } from "@/components/BottomNav";
+import { appTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — Sidoo" },
+      { title: appTitle("Settings") },
       { name: "description", content: "Edit your Sidoo profile, switch between English and Urdu, and manage your account." },
-      { property: "og:title", content: "Settings — Sidoo" },
+      { property: "og:title", content: appTitle("Settings") },
       { property: "og:description", content: "Edit your Sidoo profile, switch between English and Urdu, and manage your account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
