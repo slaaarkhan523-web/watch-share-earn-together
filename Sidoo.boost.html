@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sidoo - New Boost + Earning System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#000;color:#fff;display:flex;justify-content:center;padding:15px}
+.box{width:100%;max-width:430px}
+.logo{text-align:center;font-size:42px;color:#FF2E88;font-weight:900;margin:15px 0}
+.card{background:#111;border:1px solid #222;border-radius:20px;padding:16px;margin-bottom:13px}
+h2{color:#FF2E88;margin-bottom:10px;font-size:18px}
+h3{font-size:15px;margin:10px 0 6px}
+input,select{width:100%;padding:11px;margin:6px 0;border-radius:12px;border:1px solid #333;background:#000;color:#fff;outline:none}
+button{width:100%;padding:12px;border:none;border-radius:12px;background:#FF2E88;color:#fff;font-weight:bold;cursor:pointer;margin-top:8px}
+button.secondary{background:#222}
+button.small{width:auto;padding:7px 12px;font-size:12px;margin:4px 2px}
+button.active{outline:2px solid #fff}
+.link{color:#FF2E88;text-align:center;display:block;margin-top:10px;cursor:pointer;font-size:14px}
+.hidden{display:none}
+.tabs{display:flex;gap:7px;margin-bottom:13px}
+.tabs button{flex:1;background:#222;padding:9px;font-size:12px}
+.tabs button.active{background:#FF2E88}
+.stat{background:#1a1a1a;padding:11px;border-radius:12px;margin:6px 0;display:flex;justify-content:space-between;font-size:14px}
+#msg{text-align:center;margin:8px;color:#ffcc00;font-size:13px;min-height:18px}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.green{background:#00c853;color:#fff}
+.orange{background:#ff6d00;color:#fff}
+.red{background:#ff1744;color:#fff}
+.ad{background:#1a1a1a;border:1px dashed #FF2E88;text-align:center;padding:10px;border-radius:12px;font-size:12px;color:#aaa;margin:10px 0}
+.videoBox{background:#1a1a1a;border-radius:16px;padding:12px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="box">
+<div class="logo">Sidoo</div>
+<div id="msg"></div>
+
+<!-- LOGIN -->
+<div id="loginPage" class="card">
+<h2>Login - Sidoo</h2>
+<input id="email" type="email" placeholder="Email" value="salssla0119@gmail.com">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<span class="link" onclick="showPage('forgotPage')">Forgot Password?</span>
+</div>
+<div id="forgotPage" class="card hidden">
+<h2>Forgot Password</h2>
+<input id="forgotEmail" type="email" placeholder="Email likho">
+<button onclick="forgotPass()">Send Reset Link</button>
+<button class="secondary" onclick="showPage('loginPage')">Back</button>
+</div>
+
+<!-- MAIN -->
+<div id="mainPage" class="hidden">
+<div class="tabs">
+<button id="btn-home" class="active" onclick="showTab('home')">For You</button>
+<button onclick="showTab('profile')">Profile</button>
+<button onclick="showTab('earning')">Earning</button>
+<button onclick="showTab('admin')">Admin</button>
+</div>
+
+<!-- FOR YOU -->
+<div id="tab-home">
+<div class="card"><h2>🔥 For You Page</h2><p style="font-size:13px;color:#aaa">Boosted Videos upar dikhengi</p></div>
+<div class="videoBox"><b>Ali - My New Video</b> <span class="badge orange" id="postBadge1" style="display:none">🔥 Boosted</span><p style="font-size:13px;color:#aaa;margin:6px 0">Views: <span id="vViews1">10500</span> | Likes: 2100</p><p style="font-size:13px;color:#00e676">This Post Earned $<span id="vEarn1">0.00</span></p><p id="postTimer1" style="font-size:12px;color:#ffcc00"></p><button class="small secondary" onclick="openBoostPost(1)">⋮ Boost Post</button><button class="small" onclick="watchVideoAd(1)">▶️ Watch Ad on this Video</button></div>
+<div class="videoBox"><b>Sara - Dance Video</b><p style="font-size:13px;color:#aaa;margin:6px 0">Views: 8000 | Likes: 1200</p><button class="small secondary" onclick="showMsg('Ye tumhari video nahi hai')">⋮ Menu</button></div>
+<div class="ad">📢 Ad - For You Page</div>
+</div>
+
+<!-- PROFILE -->
+<div id="tab-profile" class="hidden">
+<div class="card"><h2>👤 My Profile</h2><p id="userEmail"></p><div style="margin-top:10px"><span id="profileBadge"></span> <span id="profileTimer" style="font-size:12px;color:#ffcc00"></span></div><div class="stat"><span>🪙 Coins (Only for Boost)</span><b id="coins">0</b></div><div class="stat"><span>Followers</span><b>520</b></div><div class="stat"><span>Streak Day</span><b id="streakDay">1</b></div><button onclick="openBoostProfile()">🔥 Boost Profile</button></div>
+
+<div class="card" id="boostProfileBox" style="display:none"><h2>🔥 Boost Profile - Package Chuno</h2><button class="small" onclick="buyProfileBoost(250,1)">1 Hour - 250 Coins</button><button class="small" onclick="buyProfileBoost(500,3)">3 Hours - 500 Coins</button><button class="small" onclick="buyProfileBoost(800,6)">6 Hours - 800 Coins</button><button class="small" onclick="buyProfileBoost(1200,12)">12 Hours - 1200 Coins</button><button class="small" onclick="buyProfileBoost(1500,24)">24 Hours - 1500 Coins</button></div>
+
+<div class="card"><h2>🔥 Streaks - CLAIM</h2><p style="font-size:13px;color:#aaa">Day 1=50, 2=100, 3=150, 4=200, 5=300, 6=400, 7=500, 8+=500 Fixed. Miss 1 Day = Streak 0</p><p style="margin:8px 0">Aaj ka Reward: <b id="todayReward">50 Coins</b></p><button onclick="claimStreak()">CLAIM Streak Coins</button></div>
+
+<div class="card"><h2>📺 Watch Ad For Coins</h2><p style="font-size:13px;color:#aaa">Full Ad = 50 Coins. Skip = 0. Max 10 Ads / Day</p><p style="margin:8px 0">Aaj Ads Dekhe: <b id="adsToday">0/10</b></p><button onclick="watchAdForCoins()">Watch Ad - Get 50 Coins</button></div>
+</div>
+
+<!-- EARNING -->
+<div id="tab-earning" class="hidden">
+<div class="card"><h2>💰 Earning - ONLY From Ad Views</h2><p style="font-size:12px;color:#ff4444">⚠️ Coins se Earning NAHI hoti. 0 Coins = $0. Coins sirf Boost ke liye hain.</p><div class="stat"><span>Total Earning Balance</span><b>$<span id="earningBal">0.00</span></b></div><div class="stat"><span>Total Ad Views (My Videos)</span><b id="totalAdViews">0</b></div><div class="stat"><span>Monetization</span><b id="monetStatus">🔒 Locked</b></div><p style="font-size:12px;color:#aaa;margin-top:8px">Unlock: 500 Followers + 2000 Likes + 10000 Views + 5 Active Referrals</p><button onclick="checkUnlock()">Check Unlock</button></div>
+<div class="card"><h2>My Videos Earning</h2><div class="stat"><span>Ali - My New Video</span><b>$<span id="myPostEarn">0.00</span></b></div><p style="font-size:12px;color:#aaa">User ko sirf Earning dikhegi, Rate KABHI nahi dikhega.</p><button onclick="openBoostPost(1)">🚀 Boost This Post</button></div>
+<div class="card" id="boostPostBox" style="display:none"><h2>🚀 Boost Post - Package Chuno</h2><p style="font-size:12px;color:#aaa">Ek waqt par sirf 1 Post Boost ho sakti hai</p><button class="small" onclick="buyPostBoost(250,1)">1 Hour - 250 Coins</button><button class="small" onclick="buyPostBoost(500,3)">3 Hours - 500 Coins</button><button class="small" onclick="buyPostBoost(800,6)">6 Hours - 800 Coins</button><button class="small" onclick="buyPostBoost(1200,12)">12 Hours - 1200 Coins</button><button class="small" onclick="buyPostBoost(1500,24)">24 Hours - 1500 Coins</button><button class="small secondary" onclick="cancelPostBoost()">Cancel Boost</button></div>
+</div>
+
+<!-- ADMIN -->
+<div id="tab-admin" class="hidden">
+<div class="card"><h2>👑 Admin Panel</h2><p style="font-size:13px;color:#aaa">Sirf Admin</p></div>
+<div class="card"><h2>⚙️ EARNING RATE CONTROL</h2><p style="font-size:12px;color:#aaa">Global Rate
