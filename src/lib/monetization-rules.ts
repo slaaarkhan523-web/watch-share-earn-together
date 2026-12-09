@@ -117,7 +117,8 @@ export function selectActiveRequirements<T extends { effective_from: string; ver
     return Number.isFinite(at) && at <= now.getTime();
   });
   if (eligible.length === 0) return null;
-  return [...eligible].sort((a, b) => timeOf(b.effective_from) - timeOf(a.effective_from) || b.version - a.version)[0];
+  const sorted = [...eligible].sort((a, b) => timeOf(b.effective_from) - timeOf(a.effective_from) || b.version - a.version);
+  return sorted[0] ?? null;
 }
 
 export function selectScheduledRequirements<T extends { effective_from: string; version: number }>(

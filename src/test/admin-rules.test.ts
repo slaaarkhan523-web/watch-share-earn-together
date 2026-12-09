@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canManage, remoteConfigSchema, uploadUsage, UPLOAD_LIMITS } from "../lib/admin-rules";
 
 describe("admin permissions", () => {
-  const sub = { mainAdmin: false, users: true, videos: false, withdraws: false };
+  const sub = { mainAdmin: false, users: true, videos: false, withdraws: false, monetization: false };
   it("allows sub-admins to manage only their assigned users permission", () => {
     expect(canManage(sub, "users")).toBe(true);
     expect(canManage(sub, "videos")).toBe(false);
@@ -10,6 +10,10 @@ describe("admin permissions", () => {
   });
   it("never lets a sub-admin change settings", () => {
     expect(canManage({ ...sub, videos: true, withdraws: true }, "settings")).toBe(false);
+  });
+  it("grants monetization settings only with the explicit permission", () => {
+    expect(canManage(sub, "monetization")).toBe(false);
+    expect(canManage({ ...sub, monetization: true }, "monetization")).toBe(true);
   });
   it("lets the main admin manage every section", () => {
     expect(canManage({ ...sub, mainAdmin: true }, "settings")).toBe(true);

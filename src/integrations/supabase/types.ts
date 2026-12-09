@@ -100,6 +100,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          manage_monetization: boolean
           manage_users: boolean
           manage_videos: boolean
           manage_withdraws: boolean
@@ -109,6 +110,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by: string
+          manage_monetization?: boolean
           manage_users?: boolean
           manage_videos?: boolean
           manage_withdraws?: boolean
@@ -117,6 +119,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          manage_monetization?: boolean
           manage_users?: boolean
           manage_videos?: boolean
           manage_withdraws?: boolean

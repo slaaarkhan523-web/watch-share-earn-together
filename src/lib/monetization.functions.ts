@@ -20,13 +20,15 @@ const adminSettingsSchema = z.object({
   is_super_admin: z.boolean(),
 });
 
+const auditValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+
 const auditEntrySchema = z.object({
   id: z.string(),
   actor_email: z.string().nullable().optional(),
   action: z.string(),
   entity: z.string(),
-  previous: z.unknown().nullable(),
-  next: z.unknown().nullable(),
+  previous: z.record(z.string(), auditValueSchema).nullable(),
+  next: z.record(z.string(), auditValueSchema).nullable(),
   changed_fields: z.array(z.string()).default([]),
   created_at: z.string(),
 });
@@ -57,10 +59,9 @@ export const saveMonetizationSettings = createServerFn({ method: "POST" })
     effectiveFrom: isoDateString.nullable().optional(),
   }))
   .handler(async ({ data, context }) => {
-    const { data: result, error } = await context.supabase.rpc("save_monetization_requirements", {
-      p_payload: data.settings,
-      p_effective_from: data.effectiveFrom ?? undefined,
-    });
+    const { data: result, error } = data.effectiveFrom
+      ? await context.supabase.rpc("save_monetization_requirements", { p_payload: data.settings, p_effective_from: data.effectiveFrom })
+      : await context.supabase.rpc("save_monetization_requirements", { p_payload: data.settings });
     if (error) throw new Error(rpcErrorMessage(error.message, "Could not save monetization requirements"));
     const parsed = z.object({
       version: z.number(),
@@ -115,11 +116,16 @@ export const recordVideoView = createServerFn({ method: "POST" })
     videoId: z.uuid(),
     viewerKey: z.string().trim().min(8).max(128),
   }))
-  .handler(async ({ data, context }) => {
-    const { data: result, error } = await context.supabase.rpc("record_video_view", {
-      p_video_id: data.videoId,
-      p_viewer_key: data.viewerKey,
-    });
-    if (error) return { counted: false, reason: "unavailable" };
-    return z.object({ counted: z.boolean(), reason: z.string().nullable().optional() }).parse(result);
+  .handler(async ({ data }) => {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: result, error } = await supabaseAdmin.rpc("record_video_view", {
+        p_video_id: data.videoId,
+        p_viewer_key: data.viewerKey,
+      });
+      if (error) return { counted: false, reason: "unavailable" };
+      return z.object({ counted: z.boolean(), reason: z.string().nullable().optional() }).parse(result);
+    } catch {
+      return { counted: false, reason: "unavailable" };
+    }
   });
