@@ -25,7 +25,7 @@ export const listAdminRecords = createServerFn({ method: "POST" }).middleware([r
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const from = data.page * 20;
     if (data.section === "users") {
-      let query = supabaseAdmin.from("profiles").select("id, username, display_name, avatar_url, is_banned, coins_balance, created_at", { count: "exact" });
+      let query = supabaseAdmin.from("profiles").select("id, username, display_name, avatar_url, is_banned, earning_disabled, coins_balance, created_at", { count: "exact" });
       const term = data.search.replace(/[^\p{L}\p{N} _-]/gu, "").trim();
       if (term) query = query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
       const { data: users, count, error } = await query.order("created_at", { ascending: false }).range(from, from + 19);
@@ -38,7 +38,7 @@ export const listAdminRecords = createServerFn({ method: "POST" }).middleware([r
       return { videos: videos ?? [], count: count ?? 0 };
     }
     if (data.section === "withdraws") {
-      const { data: withdraws, count, error } = await supabaseAdmin.from("withdraw_requests").select("id, coins_amount, pkr_amount, method, account_number, account_title, status, created_at, profiles(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
+      const { data: withdraws, count, error } = await supabaseAdmin.from("withdraw_requests").select("id, coins_amount, usd_amount, pkr_amount, method, account_number, account_title, status, rejection_reason, created_at, profiles(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
       if (error) throw new Error("Could not load withdrawals");
       return { withdraws: withdraws ?? [], count: count ?? 0 };
     }
@@ -106,5 +106,43 @@ export const createSubAdmin = createServerFn({ method: "POST" }).middleware([req
     if (isMain) throw new Error("This account is already a main admin");
     const { error } = await supabaseAdmin.from("admin_permissions").upsert({ ...data, created_by: context.userId });
     if (error) throw new Error("Could not create sub-admin access");
+    return { ok: true };
+  });
+export const getEarningControls = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { authorizeAdmin } = await import("./admin.server");
+  await authorizeAdmin(context.supabase, context.userId, "settings");
+  const { data, error } = await context.supabase.from("app_settings").select("earning_enabled, earning_banner_text").eq("id", 1).single();
+  if (error) throw new Error("Could not load earning controls");
+  return data;
+});
+
+export const saveEarningControls = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ earning_enabled: z.boolean(), earning_banner_text: z.string().trim().min(1).max(120) }))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    await authorizeAdmin(context.supabase, context.userId, "settings");
+    const { error } = await context.supabase.from("app_settings").update({ ...data, updated_at: new Date().toISOString() }).eq("id", 1).select("id").single();
+    if (error) throw new Error("Could not save earning controls");
+    return { ok: true };
+  });
+
+export const setUserEarning = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.uuid(), disabled: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    await authorizeAdmin(context.supabase, context.userId, "users");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("profiles").update({ earning_disabled: data.disabled }).eq("id", data.id).select("id").single();
+    if (error) throw new Error("Could not update user earning");
+    return { ok: true };
+  });
+
+export const reviewWithdrawal = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.uuid(), decision: z.enum(["approved", "rejected"]), reason: z.string().trim().max(300).default("") }))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    await authorizeAdmin(context.supabase, context.userId, "withdraws");
+    const { error } = await context.supabase.rpc("review_cash_withdrawal", { p_id: data.id, p_decision: data.decision, p_reason: data.reason });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
