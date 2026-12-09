@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { adminRecordAction, createSubAdmin, getAdminAccess, getAdminDashboard, getRemoteConfig, listAdminRecords, saveRemoteConfig, getEarningControls, saveEarningControls, setUserEarning, reviewWithdrawal } from "@/lib/admin.functions";
 import { MonetizationSettingsPanel } from "@/components/admin/MonetizationSettings";
+import { MonetizationApplications } from "@/components/admin/MonetizationApplications";
 import { canManage, uploadUsage, UPLOAD_LIMITS, type AdminAccess, type RemoteConfig } from "@/lib/admin-rules";
 
 type Section = "dashboard" | "users" | "videos" | "withdraws" | "reports" | "settings" | "monetization" | "subadmins";
@@ -86,7 +87,12 @@ export function AdminPanel() {
     {menuOpen && <div className="fixed inset-0 z-30 bg-background/80 lg:hidden" onClick={() => setMenuOpen(false)} />}
     <div className="lg:pl-64"><header className="flex h-20 items-center justify-between gap-4 border-b border-border px-5 md:px-10"><div className="flex items-center gap-3"><Button size="icon" variant="ghost" className="lg:hidden" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={20} /></Button><span className="text-sm text-muted-foreground">Admin console <span className="mx-3 text-border">/</span><span className="text-foreground">{active?.label}</span></span></div><span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Live</span></header>
       <main className="mx-auto max-w-7xl px-5 py-8 md:px-10 md:py-10"><div className="mb-8"><p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-primary">Sidoo control center</p><h1 className="text-3xl font-semibold">{current === "dashboard" ? "Dashboard" : active?.label}</h1></div>
-        {current === "dashboard" ? <Dashboard access={access} navigate={setSection} /> : current === "monetization" ? <MonetizationSettingsPanel access={access} /> : current === "settings" ? <RemoteSettings /> : current === "subadmins" ? <SubAdmins /> : <Records section={current} />}
+        {current === "dashboard" ? <Dashboard access={access} navigate={setSection} /> : current === "monetization" ? (
+          <div className="space-y-4">
+            <MonetizationApplications />
+            <MonetizationSettingsPanel access={access} />
+          </div>
+        ) : current === "settings" ? <RemoteSettings /> : current === "subadmins" ? <SubAdmins /> : <Records section={current} />}
       </main><footer className="mx-5 flex flex-wrap justify-between gap-3 border-t border-border py-6 text-[11px] text-muted-foreground md:mx-10"><span>Sidoo Admin Console</span><span>{access.mainAdmin ? "Full administrator access" : "Restricted administrator access"}</span></footer>
     </div>
   </div>;
