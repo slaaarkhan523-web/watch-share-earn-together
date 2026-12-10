@@ -11,6 +11,15 @@ export function canManage(access: AdminAccess, permission: AdminPermission | "se
   return access.mainAdmin || (permission !== "settings" && access[permission]);
 }
 
+export function isAnyAdmin(access: AdminAccess) { return access.mainAdmin || access.users || access.videos || access.withdraws; }
+
+/** Sub-admin approval never completes a withdrawal; it waits for the main admin. */
+export function withdrawalApprovalOutcome(access: AdminAccess, status: string): "approve" | "forward" | "denied" {
+  if (access.mainAdmin) return ["pending", "waiting_approval", "pending_main_approval"].includes(status) ? "approve" : "denied";
+  if (access.withdraws) return ["pending", "waiting_approval"].includes(status) ? "forward" : "denied";
+  return "denied";
+}
+
 export function uploadUsage(used: number, limit = 2) {
   return { label: `Aaj ${used}/${limit === 0 ? "Unlimited" : limit}`, exhausted: limit !== 0 && used >= limit, message: "Aaj ki limit khatam ho gay" };
 }

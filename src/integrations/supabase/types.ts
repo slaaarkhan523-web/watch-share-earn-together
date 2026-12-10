@@ -1569,6 +1569,7 @@ export type Database = {
           rejection_reason: string | null
           sent_at: string | null
           status: string
+          sub_admin_approved_by: string | null
           usd_amount: number
           user_id: string
         }
@@ -1585,6 +1586,7 @@ export type Database = {
           rejection_reason?: string | null
           sent_at?: string | null
           status?: string
+          sub_admin_approved_by?: string | null
           usd_amount?: number
           user_id: string
         }
@@ -1600,10 +1602,25 @@ export type Database = {
           rejection_reason?: string | null
           sent_at?: string | null
           status?: string
+          sub_admin_approved_by?: string | null
           usd_amount?: number
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "withdraw_requests_sub_admin_approved_by_fkey"
+            columns: ["sub_admin_approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "withdraw_requests_sub_admin_approved_by_fkey"
+            columns: ["sub_admin_approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "withdraw_requests_user_id_fkey"
             columns: ["user_id"]

@@ -39,7 +39,7 @@ export const listAdminRecords = createServerFn({ method: "POST" }).middleware([r
       return { videos: videos ?? [], count: count ?? 0 };
     }
     if (data.section === "withdraws") {
-      const { data: withdraws, count, error } = await supabaseAdmin.from("withdraw_requests").select("id, coins_amount, usd_amount, pkr_amount, method, account_number, account_title, status, rejection_reason, created_at, profiles(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
+      const { data: withdraws, count, error } = await supabaseAdmin.from("withdraw_requests").select("id, coins_amount, usd_amount, pkr_amount, method, account_number, account_title, status, rejection_reason, created_at, profiles!withdraw_requests_user_id_fkey(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
       if (error) throw new Error("Could not load withdrawals");
       return { withdraws: withdraws ?? [], count: count ?? 0 };
     }
@@ -105,19 +105,6 @@ export const saveRemoteConfig = createServerFn({ method: "POST" }).middleware([r
   return { ok: true };
 });
 
-export const createSubAdmin = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ user_id: z.uuid(), manage_users: z.boolean(), manage_videos: z.boolean(), manage_withdraws: z.boolean() }).refine(data => data.manage_users || data.manage_videos || data.manage_withdraws, "Select at least one permission"))
-  .handler(async ({ data, context }) => {
-    const { authorizeAdmin } = await import("./admin.server");
-    await authorizeAdmin(context.supabase, context.userId, "settings");
-    throw new Error("Only the owner account can be an admin");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: isMain } = await supabaseAdmin.rpc("has_role", { _user_id: data.user_id, _role: "admin" });
-    if (isMain) throw new Error("This account is already a main admin");
-    const { error } = await supabaseAdmin.from("admin_permissions").upsert({ ...data, created_by: context.userId });
-    if (error) throw new Error("Could not create sub-admin access");
-    return { ok: true };
-  });
 export const getEarningControls = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { authorizeAdmin } = await import("./admin.server");
   await authorizeAdmin(context.supabase, context.userId, "settings");
@@ -151,8 +138,67 @@ export const reviewWithdrawal = createServerFn({ method: "POST" }).middleware([r
   .inputValidator(z.object({ id: z.uuid(), decision: z.enum(["approved", "rejected"]), reason: z.string().trim().max(300).default("") }))
   .handler(async ({ data, context }) => {
     const { authorizeAdmin } = await import("./admin.server");
-    await authorizeAdmin(context.supabase, context.userId, "withdraws");
+    const { withdrawalApprovalOutcome } = await import("./admin-rules");
+    const access = await authorizeAdmin(context.supabase, context.userId, "withdraws");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error: rowError } = await supabaseAdmin.from("withdraw_requests").select("status").eq("id", data.id).single();
+    if (rowError || !row) throw new Error("Withdrawal not found");
+    if (!access.mainAdmin) {
+      if (data.decision !== "approved" || withdrawalApprovalOutcome(access, row.status) !== "forward") throw new Error("Only the Main Admin can finish this withdrawal");
+      const { error } = await supabaseAdmin.from("withdraw_requests").update({ status: "pending_main_approval", sub_admin_approved_by: context.userId }).eq("id", data.id).in("status", ["pending", "waiting_approval"]).select("id").single();
+      if (error) throw new Error("Could not send for Main Admin approval");
+      return { ok: true, forwarded: true };
+    }
+    if (withdrawalApprovalOutcome(access, row.status) !== "approve") throw new Error("This withdrawal cannot be reviewed");
+    if (row.status === "pending_main_approval") {
+      const { error } = await supabaseAdmin.from("withdraw_requests").update({ status: "pending" }).eq("id", data.id).eq("status", "pending_main_approval");
+      if (error) throw new Error("Could not review withdrawal");
+    }
     const { error } = await context.supabase.rpc("review_cash_withdrawal", { p_id: data.id, p_decision: data.decision, p_reason: data.reason });
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (row.status === "pending_main_approval") await supabaseAdmin.from("withdraw_requests").update({ status: "pending_main_approval" }).eq("id", data.id).eq("status", "pending");
+      throw new Error(error.message);
+    }
+    return { ok: true, forwarded: false };
+  });
+
+export const listTeam = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { authorizeAdmin } = await import("./admin.server");
+  const { ADMIN_EMAIL } = await import("./admin-rules");
+  const access = await authorizeAdmin(context.supabase, context.userId);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  let query = supabaseAdmin.from("admin_permissions").select("user_id, manage_users, manage_videos, manage_withdraws, created_at, profiles(username, display_name, avatar_url)").order("created_at", { ascending: true }).limit(100);
+  if (!access.mainAdmin) query = query.eq("user_id", context.userId);
+  const { data, error } = await query;
+  if (error) throw new Error("Could not load team");
+  const subadmins = await Promise.all((data ?? []).map(async row => {
+    const { data: u } = await supabaseAdmin.auth.admin.getUserById(row.user_id);
+    const self = row.user_id === context.userId;
+    return { user_id: row.user_id, name: row.profiles?.display_name || row.profiles?.username || "Sub-Admin", avatar_url: row.profiles?.avatar_url ?? null, email: u.user?.email ?? "", self,
+      permissions: access.mainAdmin || self ? { manage_users: row.manage_users, manage_videos: row.manage_videos, manage_withdraws: row.manage_withdraws } : null };
+  }));
+  return { mainAdmin: { name: "Main Admin", email: ADMIN_EMAIL, self: access.mainAdmin }, subadmins };
+});
+
+export const saveSubAdmin = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ email: z.email().max(255), manage_users: z.boolean(), manage_videos: z.boolean(), manage_withdraws: z.boolean() }).refine(d => d.manage_users || d.manage_videos || d.manage_withdraws, "Select at least one permission"))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    const { isAdminEmail } = await import("./admin-rules");
+    await authorizeAdmin(context.supabase, context.userId, "settings");
+    if (isAdminEmail(data.email)) throw new Error("This is the Main Admin account");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const email = data.email.trim().toLowerCase();
+    let userId: string | null = null;
+    for (let page = 1; page <= 20 && !userId; page++) {
+      const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw new Error("Could not look up user");
+      userId = list.users.find(u => (u.email ?? "").toLowerCase() === email)?.id ?? null;
+      if (list.users.length < 1000) break;
+    }
+    if (!userId) throw new Error("No Sidoo account uses this email");
+    const { email: _e, ...perms } = data;
+    const { error } = await supabaseAdmin.from("admin_permissions").upsert({ user_id: userId, ...perms, created_by: context.userId });
+    if (error) throw new Error("Could not save sub-admin");
     return { ok: true };
   });

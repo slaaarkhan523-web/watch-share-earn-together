@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAdminAccess } from "@/lib/admin.functions";
-import { ADMIN_EMAIL, isAdminEmail } from "@/lib/admin-rules";
+import { ADMIN_EMAIL } from "@/lib/admin-rules";
 
 export const Route = createFileRoute("/admin_/login")({
   head: () => ({ meta: [{ title: "Admin Login — Sidoo" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -26,13 +26,12 @@ function AdminLogin() {
 
   async function login(e: FormEvent) {
     e.preventDefault(); setError("");
-    if (!isAdminEmail(email)) { setError("This account cannot sign in to the admin panel."); return; }
     setBusy(true);
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (signInError) { setError("Email or password is incorrect."); return; }
       const access = await accessFn().catch(() => null);
-      if (!access?.mainAdmin) { await supabase.auth.signOut(); setError("This account cannot sign in to the admin panel."); return; }
+      if (!access || !(access.mainAdmin || access.users || access.videos || access.withdraws)) { await supabase.auth.signOut(); setError("This account cannot sign in to the admin panel."); return; }
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
       await navigate({ to: "/admin" });
     } finally { setBusy(false); }
@@ -49,7 +48,7 @@ function AdminLogin() {
   return <div className="admin-theme min-h-screen bg-background text-foreground">
     <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-7"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Film size={23} /></div><span className="font-display text-2xl font-bold">Sidoo<span className="text-primary">.</span></span></div><span className="flex items-center gap-2 text-xs text-muted-foreground"><Shield size={14} /> Secure access</span></header>
     <main className="mx-auto flex max-w-md px-6 py-12 md:py-24">
-      <section className="w-full rounded-lg border border-border bg-card p-7 md:p-9"><LockKeyhole className="mb-6 text-primary" size={28} /><h1 className="text-2xl font-semibold">Admin Login</h1><p className="mt-2 text-sm text-muted-foreground">Owner account only.</p>
+      <section className="w-full rounded-lg border border-border bg-card p-7 md:p-9"><LockKeyhole className="mb-6 text-primary" size={28} /><h1 className="text-2xl font-semibold">Admin Login</h1><p className="mt-2 text-sm text-muted-foreground">Main Admin and Sub-Admins only.</p>
         <form onSubmit={e => void login(e)} className="mt-7 space-y-5">
           <label className="block space-y-2 text-sm"><span>Email address</span><Input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} className="h-12 bg-background" /></label>
           <label className="block space-y-2 text-sm"><span>Password</span><Input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="h-12 bg-background" /></label>

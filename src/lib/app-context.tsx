@@ -53,10 +53,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setIsVip(false);
       return;
     }
-    const [{ data: prof }, { data: roles }, { data: vip }] = await Promise.all([
+    const [{ data: prof }, { data: roles }, { data: vip }, { data: subAdmin }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", u.id).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", u.id),
       supabase.from("vip_memberships").select("active").eq("user_id", u.id).maybeSingle(),
+      supabase.from("admin_permissions").select("user_id").eq("user_id", u.id).maybeSingle(),
     ]);
     if (prof) {
       setProfile(prof);
@@ -64,7 +65,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLanguageState(prof.language);
       }
     }
-    setIsAdmin(isAdminEmail(u.email) && Boolean(roles?.some((r) => r.role === "admin")));
+    setIsAdmin((isAdminEmail(u.email) && Boolean(roles?.some((r) => r.role === "admin"))) || (Boolean(subAdmin) && !prof?.is_banned));
     setIsVip(vip?.active === true);
   }, []);
 

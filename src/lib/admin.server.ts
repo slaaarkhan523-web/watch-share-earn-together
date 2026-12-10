@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { canManage, type AdminAccess, type AdminPermission } from "./admin-rules";
+import { canManage, isAnyAdmin, type AdminAccess, type AdminPermission } from "./admin-rules";
 
 export async function adminAccess(client: SupabaseClient<Database>, userId: string): Promise<AdminAccess> {
   const [{ data: mainAdmin, error: roleError }, { data: permissions, error: permissionError }, { data: profile }] = await Promise.all([
@@ -9,13 +9,12 @@ export async function adminAccess(client: SupabaseClient<Database>, userId: stri
     client.from("profiles").select("is_banned").eq("id", userId).maybeSingle(),
   ]);
   if (roleError || permissionError || profile?.is_banned) throw new Error("Admin access unavailable");
-  void permissions; // sub-admins are retired: only the owner admin has access
   const main = mainAdmin === true;
-  return { mainAdmin: main, users: main, videos: main, withdraws: main };
+  return { mainAdmin: main, users: main || permissions?.manage_users === true, videos: main || permissions?.manage_videos === true, withdraws: main || permissions?.manage_withdraws === true };
 }
 
 export async function authorizeAdmin(client: SupabaseClient<Database>, userId: string, permission?: AdminPermission | "settings") {
   const access = await adminAccess(client, userId);
-  if (!access.mainAdmin || (permission && !canManage(access, permission))) throw new Error("Admin access required");
+  if (!isAnyAdmin(access) || (permission && !canManage(access, permission))) throw new Error("Admin access required");
   return access;
 }

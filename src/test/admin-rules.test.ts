@@ -42,3 +42,14 @@ describe("owner-only admin", () => {
     expect(isAdminEmail(null)).toBe(false);
   });
 });
+import { withdrawalApprovalOutcome } from "../lib/admin-rules";
+describe("sub-admin withdrawal approval", () => {
+  const sub = { mainAdmin: false, users: false, videos: false, withdraws: true };
+  it("sends a sub-admin approval to Pending Main Admin Approval", () => {
+    expect(withdrawalApprovalOutcome(sub, "pending")).toBe("forward");
+    expect(withdrawalApprovalOutcome(sub, "pending_main_approval")).toBe("denied");
+  });
+  it("lets only the main admin finish the approval", () => {
+    expect(withdrawalApprovalOutcome({ ...sub, mainAdmin: true }, "pending_main_approval")).toBe("approve");
+  });
+});
