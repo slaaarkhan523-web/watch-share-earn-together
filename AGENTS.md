@@ -33,3 +33,4 @@ use the editor.
 - Never simulate AdMob impressions or credit browser timer rewards; real delivery needs a native SDK and provider-verified server completion.
 - Store VIP entitlements separately with admin-only writes, and reward completions with service-only atomic crediting; client input cannot establish paid eligibility.
 - Direct messages use participant-scoped policies and bounded reads; conversations must not expose other users' private messages.
+- Keep Google OAuth on the managed Lovable helper with account-selection parameters at the sign-in call; this preserves preview session handling and prevents silent account reuse.
