@@ -10,9 +10,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { EarningCenter, useEarningOverview } from "@/components/EarningCenter";
-import { BoostBadge, BoostButton, PostBoostMenu, useMyBoosts, usePostEarnings } from "@/components/BoostControls";
-import { StreakRewards } from "@/components/StreakRewards";
+import { BoostBadge, PostBoostMenu, useMyBoosts, usePostEarnings } from "@/components/BoostControls";
 import { Button } from "@/components/ui/button";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
@@ -35,12 +33,10 @@ export const Route = createFileRoute("/profile")({
 function ProfilePage() {
   const { user, profile, isAdmin, setAuthModalOpen } = useApp();
   const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
-  const earning = useEarningOverview();
   const boosts = useMyBoosts();
   const postEarnings = usePostEarnings();
   const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const [unread, setUnread] = useState(0);
-  const [refCount, setRefCount] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -53,8 +49,6 @@ function ProfilePage() {
       });
     void supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false)
       .then(({ count }) => setUnread(count ?? 0));
-    void supabase.from("referrals").select("id", { count: "exact", head: true }).eq("inviter_id", user.id)
-      .then(({ count }) => setRefCount(count ?? 0));
   }, [user]);
 
   useEffect(() => {
@@ -115,6 +109,10 @@ function ProfilePage() {
 
             <div className="mt-4 grid w-full grid-cols-4 gap-2 rounded-2xl border border-border bg-card p-3">
               <div>
+                <p className="text-base font-extrabold text-foreground">{myVideos.length}</p>
+                <p className="text-[10px] text-muted-foreground">Videos</p>
+              </div>
+              <div>
                 <p className="text-base font-extrabold text-foreground">{profile.followers_count}</p>
                 <p className="text-[10px] text-muted-foreground">Followers</p>
               </div>
@@ -123,24 +121,12 @@ function ProfilePage() {
                 <p className="text-[10px] text-muted-foreground">Following</p>
               </div>
               <div>
-                <p className="text-base font-extrabold text-sidoo-gold">{profile.coins_balance}</p>
-                <p className="text-[10px] text-muted-foreground">Coins</p>
-              </div>
-              <div>
-                <p className="text-base font-extrabold text-sidoo-green">
-                  ${(earning.data?.displayCashUsd ?? 0).toFixed(2)}
-                </p>
-                <p className="text-[10px] text-muted-foreground">Cash Balance</p>
+                <p className="text-base font-extrabold text-foreground">{profile.total_likes}</p>
+                <p className="text-[10px] text-muted-foreground">Likes</p>
               </div>
             </div>
           </div>
 
-          <BoostBadge expiresAt={boosts.data?.find(b => b.kind === "profile")?.expires_at ?? null} kind="profile" />
-          <BoostButton kind="profile" />
-          <StreakRewards />
-          <EarningCenter />
-
-          <p className="mt-4 text-center text-xs text-muted-foreground">Total Likes {profile.total_likes} · Total Views {profile.total_views} · Referrals {refCount}</p>
 
           {/* Saved Videos */}
           <div className="mt-5 space-y-2.5">

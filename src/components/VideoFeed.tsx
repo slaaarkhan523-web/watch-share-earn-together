@@ -19,7 +19,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { recordReferralVideoWatch } from "@/lib/earning.functions";
 import { BoostBadge, PostBoostMenu } from "@/components/BoostControls";
-import { EarningStatusBanner } from "@/components/EarningStatusBanner";
 import { useApp } from "@/lib/app-context";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
@@ -53,18 +52,9 @@ const FEED_PAGE = 8;
 // The page itself scrolls (not an inner box) and never rests at the very top, so phone
 // app wrappers and browsers never see a "pull down to refresh" gesture on the feed.
 const TOP_GAP = 2;
-const POSITION_KEY = "sidoo.feed.position";
 // Lives for the whole app session so the feed keeps its videos and position across pages.
 const feedCache: { videos: FeedVideo[]; index: number; exhausted: boolean; inflight: Promise<void> | null } = { videos: [], index: 0, exhausted: false, inflight: null };
 
-function readSavedPosition(): { id: string; index: number } | null {
-  try {
-    const raw = window.localStorage.getItem(POSITION_KEY);
-    if (!raw) return null;
-    const v = JSON.parse(raw) as { id?: unknown; index?: unknown };
-    return typeof v.id === "string" && typeof v.index === "number" ? { id: v.id, index: v.index } : null;
-  } catch { return null; }
-}
 
 /** Keeps one broken video from taking down the whole feed. */
 class SlideBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -127,8 +117,6 @@ export function VideoFeed() {
   useEffect(() => { feedCache.videos = videos; }, [videos]);
   useEffect(() => {
     feedCache.index = activeIndex;
-    const current = feedItems[activeIndex]?.video;
-    if (current) { try { window.localStorage.setItem(POSITION_KEY, JSON.stringify({ id: current.id, index: activeIndex })); } catch { /* storage full or blocked */ } }
   }, [activeIndex, feedItems.length]);
 
   // The page scrolls with snapping only while the feed is open.
@@ -140,17 +128,10 @@ export function VideoFeed() {
       requestAnimationFrame(() => scrollToIndex(feedCache.index));
     } else {
       void (async () => {
-        const saved = readSavedPosition();
         await loadPage();
-        let target = 0;
-        for (let tries = 0; saved && tries < 10; tries++) {
-          const found = feedCache.videos.findIndex((v) => v.id === saved.id);
-          if (found >= 0) { target = found; break; }
-          if (feedCache.exhausted || feedCache.videos.length > saved.index) { target = Math.min(saved.index, feedCache.videos.length - 1); break; }
-          await loadPage();
-        }
         if (cancelled) return;
-        target = Math.max(0, target);
+        // A fresh app open always starts at the newest video.
+        const target = 0;
         feedCache.index = target;
         setActiveIndex(target);
         setFeedLoading(false);
@@ -285,7 +266,13 @@ export function VideoFeed() {
     completedIds.current.add(video.id);
     if (!user) return;
     await referralWatch({ data: { videoId: video.id } }).catch(() => {});
-    if (!video.is_sample) await supabase.rpc("record_video_view", { p_video_id: video.id });
+  };
+  const viewedIds = useRef(new Set<string>());
+  const handleView = async (video: FeedVideo) => {
+    if (video.is_sample || viewedIds.current.has(video.id)) return;
+    viewedIds.current.add(video.id);
+    const { data } = await supabase.rpc("record_video_view", { p_video_id: video.id });
+    if (typeof data === "number" && data > 0) setVideos((prev) => prev.map((v) => (v.id === video.id ? { ...v, views_count: data } : v)));
   };
 
   const handleLike = async (video: FeedVideo) => {
@@ -456,7 +443,6 @@ export function VideoFeed() {
         </button>
       </div>
 
-      <div className="fixed inset-x-4 top-16 z-30 mx-auto max-w-lg"><EarningStatusBanner /></div>
       {/* Vertical Snap Scroll Feed */}
       <div ref={feedRef} className="w-full pb-16" style={{ paddingTop: TOP_GAP }}>
         {videos.length === 0 && <div className="flex h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
@@ -494,6 +480,7 @@ export function VideoFeed() {
                 onEnded={() => void handleWatchComplete(video)}
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget;
+                  if (v.currentTime >= 3) void handleView(video);
                   if (v.duration > 0 && v.currentTime >= v.duration - 0.2) {
                     void handleWatchComplete(video);
                   }
