@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { BoostBadge } from "@/components/BoostControls";
+import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AuthModal } from "@/components/AuthModal";
 
 export const Route = createFileRoute("/search")({
@@ -27,6 +28,7 @@ const TRENDING_TAGS = ["#sidoo", "#pakistan", "#cricket", "#streetfood", "#funny
 function SearchPage() {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"videos" | "users" | "hashtags">("videos");
+  const blocked = useBlockedIds();
   const [videos, setVideos] = useState<Array<{ id: string; title: string; views_count: number; category: string; hashtags: string[] }>>([]);
   const [users, setUsers] = useState<Array<{ id: string; username: string; display_name: string; followers_count: number; is_verified: boolean; boost_expires_at: string | null }>>([]);
 
@@ -154,7 +156,7 @@ function SearchPage() {
               No creators found.
             </p>
           ) : (
-            users.map((u) => (
+            users.filter((u) => !blocked.has(u.id)).map((u) => (
               <div
                 key={u.id}
                 className="flex items-center justify-between rounded-xl border border-border bg-card p-3"
@@ -174,7 +176,7 @@ function SearchPage() {
                     </p>
                   </div>
                 </div>
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <div className="flex items-center gap-1"><ReportBlockButtons userId={u.id} username={u.username} /></div>
               </div>
             ))
           )}

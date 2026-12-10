@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Film, Music2, Upload as UploadIcon } from "lucide-react";
+import { Camera, Film, Music2, Upload as UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
@@ -30,6 +31,10 @@ function UploadPage() {
   const { user, profile, setAuthModalOpen, refreshProfile } = useApp();
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
+  const [prompt, setPrompt] = useState<"camera" | "gallery" | null>(null);
+  const [galleryAllowed, setGalleryAllowed] = useState(false);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [hashtags, setHashtags] = useState("#sidoo #trending");
@@ -107,12 +112,16 @@ function UploadPage() {
         </div>
       ) : (
         <form onSubmit={handleUpload} className="mt-5 space-y-4">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center hover:border-primary/60">
+          {prompt && <PermissionPrompt kinds={prompt === "camera" ? ["camera", "mic"] : ["gallery"]} onCancel={() => setPrompt(null)} onAllow={() => { const target = prompt === "camera" ? cameraRef.current : galleryRef.current; if (prompt === "gallery") setGalleryAllowed(true); setPrompt(null); target?.click(); }} />}
+          <input ref={cameraRef} type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <Button type="button" variant="secondary" className="w-full" onClick={() => setPrompt("camera")}><Camera className="mr-2 h-4 w-4" /> Record with Camera</Button>
+          <label onClick={(e) => { if (!galleryAllowed) { e.preventDefault(); setPrompt("gallery"); } }} className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center hover:border-primary/60">
             <UploadIcon className="h-8 w-8 text-primary" />
             <span className="mt-2 text-sm font-semibold text-foreground">
               {file ? file.name : "Tap to select MP4 / WebM video (max 50 MB)"}
             </span>
             <input
+              ref={galleryRef}
               type="file"
               accept="video/*"
               className="hidden"

@@ -14,10 +14,12 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ChatsRouteImport } from './routes/chats'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
@@ -48,6 +50,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -66,6 +73,11 @@ const SearchRoute = SearchRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UploadRoute = UploadRouteImport.update({
@@ -95,10 +107,12 @@ export interface FileRoutesByFullPath {
   '/chats': typeof ChatsRoute
   '/leaderboard': typeof LeaderboardRoute
   '/notifications': typeof NotificationsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/upload': typeof UploadRoute
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
@@ -110,10 +124,12 @@ export interface FileRoutesByTo {
   '/chats': typeof ChatsRoute
   '/leaderboard': typeof LeaderboardRoute
   '/notifications': typeof NotificationsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/upload': typeof UploadRoute
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
@@ -126,10 +142,12 @@ export interface FileRoutesById {
   '/chats': typeof ChatsRoute
   '/leaderboard': typeof LeaderboardRoute
   '/notifications': typeof NotificationsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/upload': typeof UploadRoute
   '/wallet': typeof WalletRoute
   '/admin_/login': typeof AdminLoginRoute
@@ -143,10 +161,12 @@ export interface FileRouteTypes {
     | '/chats'
     | '/leaderboard'
     | '/notifications'
+    | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/search'
     | '/settings'
+    | '/terms'
     | '/upload'
     | '/wallet'
     | '/admin/login'
@@ -158,10 +178,12 @@ export interface FileRouteTypes {
     | '/chats'
     | '/leaderboard'
     | '/notifications'
+    | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/search'
     | '/settings'
+    | '/terms'
     | '/upload'
     | '/wallet'
     | '/admin/login'
@@ -173,10 +195,12 @@ export interface FileRouteTypes {
     | '/chats'
     | '/leaderboard'
     | '/notifications'
+    | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/search'
     | '/settings'
+    | '/terms'
     | '/upload'
     | '/wallet'
     | '/admin_/login'
@@ -189,10 +213,12 @@ export interface RootRouteChildren {
   ChatsRoute: typeof ChatsRoute
   LeaderboardRoute: typeof LeaderboardRoute
   NotificationsRoute: typeof NotificationsRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  TermsRoute: typeof TermsRoute
   UploadRoute: typeof UploadRoute
   WalletRoute: typeof WalletRoute
   AdminLoginRoute: typeof AdminLoginRoute
@@ -236,6 +262,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -262,6 +295,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/upload': {
@@ -301,10 +341,12 @@ const rootRouteChildren: RootRouteChildren = {
   ChatsRoute: ChatsRoute,
   LeaderboardRoute: LeaderboardRoute,
   NotificationsRoute: NotificationsRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  TermsRoute: TermsRoute,
   UploadRoute: UploadRoute,
   WalletRoute: WalletRoute,
   AdminLoginRoute: AdminLoginRoute,

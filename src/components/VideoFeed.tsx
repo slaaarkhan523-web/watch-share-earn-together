@@ -21,6 +21,7 @@ import { recordReferralVideoWatch } from "@/lib/earning.functions";
 import { BoostBadge, PostBoostMenu } from "@/components/BoostControls";
 import { EarningStatusBanner } from "@/components/EarningStatusBanner";
 import { useApp } from "@/lib/app-context";
+import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
 import { canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
 import { Button } from "@/components/ui/button";
@@ -295,7 +296,8 @@ export function VideoFeed() {
     setCommentText("");
   };
 
-  const feedItems = videos.map(video => ({ kind: "video" as const, video }));
+  const blocked = useBlockedIds();
+  const feedItems = videos.filter(video => !blocked.has(video.user_id)).map(video => ({ kind: "video" as const, video }));
 
   return (
     <div className="relative h-[calc(100dvh-4rem)] w-full overflow-hidden bg-background">
@@ -412,6 +414,7 @@ export function VideoFeed() {
                 >
                   <Flag className="h-5 w-5" />
                 </button>
+                {!video.is_sample && <ReportBlockButtons userId={video.user_id} username={video.creator_username} compact />}
               </div>
 
               {/* Bottom Left Creator & Caption */}

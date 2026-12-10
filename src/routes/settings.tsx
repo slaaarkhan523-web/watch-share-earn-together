@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Globe, LogOut } from "lucide-react";
+import { ArrowLeft, ChevronRight, Globe, LogOut, Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { deleteMyAccount } from "@/lib/account.functions";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
@@ -28,6 +30,21 @@ function SettingsPage() {
   const [displayName, setDisplayName] = useState(profile?.display_name ?? "");
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const deleteFn = useServerFn(deleteMyAccount);
+
+  const requestDataDelete = async () => {
+    if (!user) return;
+    const { error } = await supabase.from("data_delete_requests").insert({ user_id: user.id });
+    if (error) toast.error("Could not send request"); else toast.success("Data delete request sent to Sidoo Admin.");
+  };
+  const handleDelete = async () => {
+    setDeleting(true);
+    try { await deleteFn(); await signOut(); toast.success("Your account has been deleted."); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Could not delete account"); }
+    finally { setDeleting(false); setConfirmDelete(false); }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,17 +107,31 @@ function SettingsPage() {
         </form>
       )}
 
-      <div className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-xs text-muted-foreground">
-        <p className="font-bold text-foreground">Privacy Policy & Terms</p>
-        <p>
-          Cash earnings come only from verified ad views on your own videos after unlocking. Coins are for in-app use only and cannot be converted or withdrawn. Cash withdrawals require Admin approval.
-        </p>
+      <div className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
+        <Link to="/privacy" className="flex items-center justify-between p-4 text-sm font-bold text-foreground">Privacy Policy<ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
+        <Link to="/terms" className="flex items-center justify-between p-4 text-sm font-bold text-foreground">Terms of Service<ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
       </div>
 
       {user && (
         <Button variant="destructive" className="mt-4 w-full" onClick={() => void signOut()}>
           <LogOut className="mr-2 h-4 w-4" /> Sign Out
         </Button>
+      )}
+      {user && (
+        <div className="mt-4 space-y-2 rounded-2xl border border-destructive/40 bg-card p-4">
+          <Button variant="outline" className="w-full" onClick={() => void requestDataDelete()}>Request Data Delete</Button>
+          <Button variant="destructive" className="w-full" onClick={() => setConfirmDelete(true)}><Trash2 className="mr-2 h-4 w-4" /> Delete My Account</Button>
+        </div>
+      )}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-sm space-y-4 rounded-2xl border border-destructive/50 bg-card p-5">
+            <h2 id="delete-title" className="text-lg font-bold text-destructive">Delete My Account</h2>
+            <p className="text-sm font-semibold text-foreground">Apka Account + Videos + Coins + Earning sab delete ho jayega.</p>
+            <p className="text-xs text-muted-foreground">Your account, videos, coins and earnings will be permanently deleted. This cannot be undone.</p>
+            <div className="flex gap-2"><Button variant="secondary" className="flex-1" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</Button><Button variant="destructive" className="flex-1" disabled={deleting} onClick={() => void handleDelete()}>{deleting ? "Deleting..." : "Confirm Delete"}</Button></div>
+          </section>
+        </div>
       )}
       <BottomNav />
     </div>
