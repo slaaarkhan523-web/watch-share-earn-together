@@ -68,3 +68,12 @@ describe("cash withdrawals", () => {
     expect(PKR_PER_USD).toBe(275);
   });
 });
+
+describe("admin-set earning requirements", () => {
+  it("uses the admin's targets instead of the defaults", () => {
+    const req = { followers: 100, likes: 300, views: 1000, activeReferrals: 1 };
+    expect(evaluateEarningUnlock({ followers: 100, likes: 300, views: 1000, activeReferrals: 1 }, req).allMet).toBe(true);
+    expect(evaluateEarningUnlock({ followers: 99, likes: 300, views: 1000, activeReferrals: 1 }, req).allMet).toBe(false);
+    expect(evaluateEarningUnlock(complete, { ...req, followers: 600 }).allMet).toBe(false);
+  });
+});

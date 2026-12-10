@@ -32,7 +32,10 @@ function NotificationsPage() {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(30)
-      .then(({ data }) => setItems(data ?? []));
+      .then(({ data }) => {
+        setItems(data ?? []);
+        if ((data ?? []).some((n) => !n.is_read)) void supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
+      });
   }, [user]);
 
   return (
@@ -52,6 +55,7 @@ function NotificationsPage() {
         ) : (
           items.map((n) => (
             <div key={n.id} className="rounded-xl border border-border bg-card p-3.5">
+              {n.type === "broadcast" && <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Sidoo Team</p>}
               <p className="text-sm font-bold text-foreground">{n.title}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
             </div>

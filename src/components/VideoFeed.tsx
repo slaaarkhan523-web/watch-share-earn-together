@@ -134,6 +134,24 @@ export function VideoFeed() {
     void loadFeed().finally(() => setFeedLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (!user || videos.length === 0) { setLikedIds(new Set()); setSavedIds(new Set()); setFollowedIds(new Set()); return; }
+    const ids = videos.map((v) => v.id);
+    const authors = Array.from(new Set(videos.map((v) => v.user_id)));
+    void Promise.all([
+      supabase.from("video_likes").select("video_id").eq("user_id", user.id).in("video_id", ids),
+      supabase.from("video_saves").select("video_id").eq("user_id", user.id).in("video_id", ids),
+      supabase.from("follows").select("following_id").eq("follower_id", user.id).in("following_id", authors),
+    ]).then(([l, sv, f]) => {
+      setLikedIds(new Set((l.data ?? []).map((r) => r.video_id)));
+      setSavedIds(new Set((sv.data ?? []).map((r) => r.video_id)));
+      setFollowedIds(new Set((f.data ?? []).map((r) => r.following_id)));
+    });
+  }, [user, videos]);
+
+  const bump = (id: string, key: "likes_count" | "saves_count" | "comments_count" | "shares_count", delta: number) =>
+    setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, [key]: Math.max(0, v[key] + delta) } : v)));
+
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     const idx = Math.round(el.scrollTop / el.clientHeight);
@@ -151,12 +169,7 @@ export function VideoFeed() {
     completedIds.current.add(video.id);
     if (!user) return;
     await referralWatch({ data: { videoId: video.id } }).catch(() => {});
-    if (!video.is_sample) {
-      await supabase
-        .from("videos")
-        .update({ views_count: video.views_count + 1 })
-        .eq("id", video.id);
-    }
+    if (!video.is_sample) await supabase.rpc("record_video_view", { p_video_id: video.id });
   };
 
   const handleLike = async (video: FeedVideo) => {
@@ -171,11 +184,12 @@ export function VideoFeed() {
       else next.add(video.id);
       return next;
     });
-    if (!already) {
-      if (!video.is_sample) {
-        await supabase.from("video_likes").insert({ video_id: video.id, user_id: user.id });
-      }
-    }
+    bump(video.id, "likes_count", already ? -1 : 1);
+    if (video.is_sample) return;
+    const { error } = already
+      ? await supabase.from("video_likes").delete().eq("video_id", video.id).eq("user_id", user.id)
+      : await supabase.from("video_likes").upsert({ video_id: video.id, user_id: user.id }, { onConflict: "video_id,user_id", ignoreDuplicates: true });
+    if (error) toast.error("Could not save your like");
   };
 
   const handleSave = async (video: FeedVideo) => {
@@ -190,8 +204,12 @@ export function VideoFeed() {
       else next.add(video.id);
       return next;
     });
-    if (!already && !video.is_sample) {
-      await supabase.from("video_saves").insert({ video_id: video.id, user_id: user.id });
+    bump(video.id, "saves_count", already ? -1 : 1);
+    if (!video.is_sample) {
+      const { error } = already
+        ? await supabase.from("video_saves").delete().eq("video_id", video.id).eq("user_id", user.id)
+        : await supabase.from("video_saves").upsert({ video_id: video.id, user_id: user.id }, { onConflict: "video_id,user_id", ignoreDuplicates: true });
+      if (error) { toast.error("Could not save video"); return; }
     }
     toast.success(already ? "Removed from saved" : "Video saved!");
   };
@@ -201,6 +219,7 @@ export function VideoFeed() {
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(url).catch(() => {});
     }
+    if (!video.is_sample) { bump(video.id, "shares_count", 1); await supabase.rpc("record_video_share", { p_video_id: video.id }); }
     toast.success("Video link copied!");
   };
 
@@ -217,8 +236,11 @@ export function VideoFeed() {
       else next.add(video.user_id);
       return next;
     });
-    if (!already && !video.is_sample) {
-      await supabase.from("follows").insert({ follower_id: user.id, following_id: video.user_id });
+    if (!video.is_sample) {
+      const { error } = already
+        ? await supabase.from("follows").delete().eq("follower_id", user.id).eq("following_id", video.user_id)
+        : await supabase.from("follows").upsert({ follower_id: user.id, following_id: video.user_id }, { onConflict: "follower_id,following_id", ignoreDuplicates: true });
+      if (error) { toast.error("Could not update follow"); return; }
     }
     toast.success(already ? "Unfollowed" : `Following @${video.creator_username}`);
   };
@@ -283,6 +305,7 @@ export function VideoFeed() {
     if (!commentText.trim() || !commentVideoId) return;
     const isSample = commentVideoId.startsWith("sample-");
     if (!isSample) {
+      bump(commentVideoId, "comments_count", 1);
       await supabase.from("video_comments").insert({
         video_id: commentVideoId,
         user_id: user.id,
@@ -370,7 +393,7 @@ export function VideoFeed() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-background/60 backdrop-blur-md">
                     <Heart className={`h-6 w-6 ${liked ? "fill-primary text-primary" : "text-foreground"}`} />
                   </span>
-                  <span className="text-[11px] font-semibold">{video.likes_count + (liked ? 1 : 0)}</span>
+                  <span className="text-[11px] font-semibold">{video.likes_count}</span>
                 </button>
 
                 <button
@@ -392,7 +415,7 @@ export function VideoFeed() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-background/60 backdrop-blur-md">
                     <Bookmark className={`h-6 w-6 ${saved ? "fill-sidoo-gold text-sidoo-gold" : "text-foreground"}`} />
                   </span>
-                  <span className="text-[11px] font-semibold">{video.saves_count + (saved ? 1 : 0)}</span>
+                  <span className="text-[11px] font-semibold">{video.saves_count}</span>
                 </button>
 
                 <button
@@ -403,7 +426,7 @@ export function VideoFeed() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-background/60 backdrop-blur-md">
                     <Share2 className="h-6 w-6 text-foreground" />
                   </span>
-                  <span className="text-[11px] font-semibold">Share</span>
+                  <span className="text-[11px] font-semibold">{video.shares_count || "Share"}</span>
                 </button>
 
                 <button

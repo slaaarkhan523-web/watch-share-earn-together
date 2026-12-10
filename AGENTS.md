@@ -41,3 +41,5 @@ use the editor.
 - Public clients read and subscribe only to the trigger-synchronized app_public_settings projection; app_settings reads remain admin-scoped so platform statistics never reach visitors.
 - Admin access belongs only to the owner email (ADMIN_EMAIL in admin-rules, enforced by has_role and a user_roles trigger); sub-admin permissions are retired so no other account can reach /admin.
 - Account deletion runs server-side (account.functions deleteMyAccount) removing storage files and non-cascading rows before deleting the auth user; the owner admin cannot self-delete.
+- Engagement totals (likes/comments/saves/follows) are maintained by DB triggers and shares/views by RPCs; clients never write count columns.
+- Earning unlock targets live in the admin-only-writable earning_requirements row; code defaults are fallbacks only.

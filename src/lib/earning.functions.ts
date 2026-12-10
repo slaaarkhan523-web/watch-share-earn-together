@@ -26,7 +26,8 @@ export const getEarningOverview = createServerFn({ method: "POST" }).middleware(
   const { data, error } = await context.supabase.rpc("get_earning_overview");
   if (error) throw new Error("Could not load earning progress");
   const overview = overviewSchema.parse(data);
-  const unlock = evaluateEarningUnlock(overview.stats);
+  const { data: req } = await context.supabase.from("earning_requirements").select("min_followers, min_likes, min_views, min_referrals").eq("id", 1).maybeSingle();
+  const unlock = evaluateEarningUnlock(overview.stats, req ? { followers: req.min_followers, likes: req.min_likes, views: req.min_views, activeReferrals: req.min_referrals } : undefined);
   const earningActive = overview.earningEnabled && overview.userEarningEnabled;
   const withdrawEnabled = earningActive && unlock.allMet;
   return {

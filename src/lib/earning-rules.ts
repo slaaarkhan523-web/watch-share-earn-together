@@ -44,17 +44,19 @@ export function getCheckinReward(nextStreakDay: number): number {
   return VIEWER_RULES.checkinRewards[idx] ?? 50;
 }
 
-export function evaluateEarningUnlock(stats: EarningStats) {
+export type EarningRequirements = { followers: number; likes: number; views: number; activeReferrals: number };
+
+export function evaluateEarningUnlock(stats: EarningStats, req: EarningRequirements = EARNING_UNLOCK_REQUIREMENTS) {
   const definitions = [
-    { key: "followers", label: "Followers", current: stats.followers, target: EARNING_UNLOCK_REQUIREMENTS.followers },
-    { key: "likes", label: "Likes", current: stats.likes, target: EARNING_UNLOCK_REQUIREMENTS.likes },
-    { key: "views", label: "Views", current: stats.views, target: EARNING_UNLOCK_REQUIREMENTS.views },
-    { key: "activeReferrals", label: "Referrals", current: stats.activeReferrals, target: EARNING_UNLOCK_REQUIREMENTS.activeReferrals },
+    { key: "followers", label: "Followers", current: stats.followers, target: req.followers },
+    { key: "likes", label: "Likes", current: stats.likes, target: req.likes },
+    { key: "views", label: "Views", current: stats.views, target: req.views },
+    { key: "activeReferrals", label: "Referrals", current: stats.activeReferrals, target: req.activeReferrals },
   ] as const;
   const items = definitions.map((item) => ({
     ...item,
     current: Math.max(0, item.current),
-    percent: Math.min(100, Math.round((Math.max(0, item.current) / item.target) * 100)),
+    percent: item.target <= 0 ? 100 : Math.min(100, Math.round((Math.max(0, item.current) / item.target) * 100)),
     met: item.current >= item.target,
   }));
   return { items, allMet: items.every((item) => item.met) };

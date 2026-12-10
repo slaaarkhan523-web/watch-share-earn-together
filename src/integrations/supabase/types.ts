@@ -397,6 +397,34 @@ export type Database = {
           },
         ]
       }
+      broadcast_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          recipients: number
+          sent_by: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by: string
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string
+          title?: string
+        }
+        Relationships: []
+      }
       coin_reward_claims: {
         Row: {
           action: string
@@ -608,6 +636,34 @@ export type Database = {
         Update: {
           creator_rate_usd?: number
           id?: number
+        }
+        Relationships: []
+      }
+      earning_requirements: {
+        Row: {
+          id: number
+          min_followers: number
+          min_likes: number
+          min_referrals: number
+          min_views: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          min_followers?: number
+          min_likes?: number
+          min_referrals?: number
+          min_views?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          min_followers?: number
+          min_likes?: number
+          min_referrals?: number
+          min_views?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1661,6 +1717,10 @@ export type Database = {
         Args: { p_referral_id: string }
         Returns: undefined
       }
+      admin_broadcast_notification: {
+        Args: { p_body: string; p_title: string }
+        Returns: number
+      }
       admin_dashboard_totals: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1712,6 +1772,8 @@ export type Database = {
         Args: { p_video_id: string }
         Returns: number
       }
+      record_video_share: { Args: { p_video_id: string }; Returns: number }
+      record_video_view: { Args: { p_video_id: string }; Returns: number }
       request_cash_withdrawal: {
         Args: {
           p_account_number: string

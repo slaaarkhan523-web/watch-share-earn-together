@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { ActivitySync } from "@/components/ActivitySync";
+import { NotificationPopup } from "@/components/NotificationPopup";
 import { AppProvider } from "@/lib/app-context";
 
 function NotFoundComponent() {
@@ -134,6 +135,7 @@ function RootComponent() {
       <AppProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <ActivitySync />
+        <NotificationPopup />
         <Outlet />
         <Toaster position="top-center" richColors />
       </AppProvider>

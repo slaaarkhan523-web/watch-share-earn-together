@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ArrowDownLeft, ArrowRight, Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDollarSign, Film, Flag, LayoutDashboard, Loader2, LockKeyhole, LogOut, Menu, Plus, Search, Settings2, Shield, ShieldCheck, Trash2, Users, X, Zap } from "lucide-react";
+import { Activity, ArrowDownLeft, Bell, Send, ArrowRight, Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDollarSign, Film, Flag, LayoutDashboard, Loader2, LockKeyhole, LogOut, Menu, Plus, Search, Settings2, Shield, ShieldCheck, Trash2, Users, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { adminRecordAction, getAdminAccess, getAdminDashboard, getRemoteConfig, listAdminRecords, saveRemoteConfig, getEarningControls, saveEarningControls, setUserEarning, reviewWithdrawal } from "@/lib/admin.functions";
 import { canManage, uploadUsage, UPLOAD_LIMITS, type AdminAccess, type RemoteConfig } from "@/lib/admin-rules";
 
-type Section = "dashboard" | "users" | "videos" | "withdraws" | "reports" | "settings" | "boosts";
+type Section = "dashboard" | "users" | "videos" | "withdraws" | "reports" | "settings" | "boosts" | "notifications";
 const sections = [
   { id: "dashboard", label: "Overview", icon: LayoutDashboard },
   { id: "users", label: "Users", icon: Users },
@@ -23,6 +23,7 @@ const sections = [
   { id: "reports", label: "Reported videos", icon: Flag },
   { id: "settings", label: "Earning rates & config", icon: Settings2 },
   { id: "boosts", label: "Boost management", icon: Zap },
+  { id: "notifications", label: "Send Notification", icon: Bell },
 ] as const;
 
 function Brand() {
@@ -50,7 +51,7 @@ export function AdminPanel() {
   if (!user) return <Navigate to="/admin/login" />;
   if (!authorized) return <div className="admin-theme flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground"><LockKeyhole className="text-primary" size={36} /><h1 className="font-display text-4xl font-bold">Access Denied</h1><p className="max-w-sm text-sm text-muted-foreground">This account is not allowed to open the admin panel.</p><Button variant="outline" onClick={() => void navigate({ to: "/" })}>Back to Sidoo</Button></div>;
 
-  const available = sections.filter(item => item.id === "dashboard" || canManage(access, item.id === "boosts" ? "settings" : item.id === "reports" ? "videos" : item.id));
+  const available = sections.filter(item => item.id === "dashboard" || canManage(access, (item.id === "boosts" || item.id === "notifications") ? "settings" : item.id === "reports" ? "videos" : item.id));
   const active = available.find(item => item.id === section) ?? available[0];
   const current = active?.id ?? "dashboard";
   return <div className="admin-theme min-h-screen bg-background text-foreground">
@@ -63,7 +64,7 @@ export function AdminPanel() {
     {menuOpen && <div className="fixed inset-0 z-30 bg-background/80 lg:hidden" onClick={() => setMenuOpen(false)} />}
     <div className="lg:pl-64"><header className="flex h-20 items-center justify-between gap-4 border-b border-border px-5 md:px-10"><div className="flex items-center gap-3"><Button size="icon" variant="ghost" className="lg:hidden" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={20} /></Button><span className="text-sm text-muted-foreground">Admin console <span className="mx-3 text-border">/</span><span className="text-foreground">{active?.label}</span></span></div><span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Live</span></header>
       <main className="mx-auto max-w-7xl px-5 py-8 md:px-10 md:py-10"><div className="mb-8"><p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-primary">Sidoo control center</p><h1 className="text-3xl font-semibold">{current === "dashboard" ? "Dashboard" : active?.label}</h1></div>
-        {current === "dashboard" ? <Dashboard access={access} navigate={setSection} /> : current === "settings" ? <RemoteSettings /> : current === "boosts" ? <Boosts /> : <Records section={current} mainAdmin={access.mainAdmin} />}
+        {current === "dashboard" ? <Dashboard access={access} navigate={setSection} /> : current === "settings" ? <RemoteSettings /> : current === "boosts" ? <Boosts /> : current === "notifications" ? <SendNotifications /> : <Records section={current} mainAdmin={access.mainAdmin} />}
       </main><footer className="mx-5 flex flex-wrap justify-between gap-3 border-t border-border py-6 text-[11px] text-muted-foreground md:mx-10"><span>Sidoo Admin Console</span><span>{access.mainAdmin ? "Full administrator access" : "Restricted administrator access"}</span></footer>
     </div>
   </div>;
@@ -78,7 +79,7 @@ function Dashboard({ access, navigate }: { access: AdminAccess; navigate: (secti
   const revenue = query.data.revenue;
   return <><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((metric, index) => <div key={metric.label} className="rounded-lg border border-border bg-card p-5"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">{metric.label}</p><metric.icon size={17} className="text-primary" /></div><p className="mt-6 font-display text-3xl font-semibold">{metric.value}</p><p className="mt-3 text-[10px] uppercase tracking-widest text-muted-foreground">{index === 2 ? "Recorded AdMob revenue · USD" : "All time"}</p></div>)}</div>
     <section className="mt-6 rounded-lg border border-primary/50 bg-card p-6"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Total Platform Revenue</h2><span className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-muted-foreground"><LockKeyhole size={12} />Admin only</span></div><div className="mt-5 grid gap-4 sm:grid-cols-4">{[["Platform share", revenue.platform_usd], ["Creator share", revenue.creator_usd], ["Total ad revenue", revenue.total_usd]].map(([label, value]) => <div key={label as string}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 font-display text-2xl font-semibold">${(value as number).toFixed(4)}</p></div>)}<div><p className="text-xs text-muted-foreground">Verified ad views</p><p className="mt-2 font-display text-2xl font-semibold">{revenue.ad_views.toLocaleString()}</p></div></div></section>
-    <div className="mt-10 flex items-center justify-between border-b border-border pb-4"><h2 className="text-lg font-semibold">Management</h2><Activity size={18} className="text-muted-foreground" /></div><div className="grid gap-x-8 md:grid-cols-2">{sections.filter(item => item.id !== "dashboard" && canManage(access, item.id === "reports" ? "videos" : item.id === "boosts" ? "settings" : item.id)).map(item => <Button key={item.id} variant="ghost" className="h-20 justify-start gap-4 rounded-none border-b border-border px-0 hover:bg-transparent hover:text-primary" onClick={() => navigate(item.id)}><item.icon className="text-primary" size={21} /><span className="text-sm font-medium">{item.label}</span><ArrowRight className="ml-auto text-muted-foreground" size={17} /></Button>)}</div></>;
+    <div className="mt-10 flex items-center justify-between border-b border-border pb-4"><h2 className="text-lg font-semibold">Management</h2><Activity size={18} className="text-muted-foreground" /></div><div className="grid gap-x-8 md:grid-cols-2">{sections.filter(item => item.id !== "dashboard" && canManage(access, item.id === "reports" ? "videos" : (item.id === "boosts" || item.id === "notifications") ? "settings" : item.id)).map(item => <Button key={item.id} variant="ghost" className="h-20 justify-start gap-4 rounded-none border-b border-border px-0 hover:bg-transparent hover:text-primary" onClick={() => navigate(item.id)}><item.icon className="text-primary" size={21} /><span className="text-sm font-medium">{item.label}</span><ArrowRight className="ml-auto text-muted-foreground" size={17} /></Button>)}</div></>;
 }
 
 function Records({ section, mainAdmin }: { section: "users" | "videos" | "withdraws" | "reports"; mainAdmin: boolean }) {
@@ -123,7 +124,7 @@ function RemoteSettings() {
   const query = useQuery({ queryKey: ["admin", "settings"], queryFn: () => fn() });
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState retry={() => void query.refetch()} />;
-  return <><EarningControls /><EarningRateControl /><ConfigForm initial={query.data} /></>;
+  return <><EarningControls /><EarningRequirementsControl /><EarningRateControl /><ConfigForm initial={query.data} /></>;
 }
 
 function ConfigForm({ initial }: { initial: RemoteConfig }) {
@@ -185,4 +186,43 @@ function Boosts() {
   return <div><div className="overflow-x-auto rounded-lg border border-border"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-card text-xs text-muted-foreground"><tr><th className="px-5 py-3">User</th><th className="px-5 py-3">Type</th><th className="px-5 py-3">Package</th><th className="px-5 py-3">Ends</th><th className="px-5 py-3">Status</th><th className="px-5 py-3" /></tr></thead><tbody>
     {query.data.boosts?.map(b => { const live = !b.cancelled_at && new Date(b.expires_at).getTime() > now; return <tr key={b.id} className="border-t border-border"><td className="px-5 py-4">@{b.profiles?.username ?? "Unknown"}</td><td className="px-5 py-4">{b.kind === "profile" ? "Profile" : `Post${b.videos?.title ? ` · ${b.videos.title}` : ""}`}</td><td className="px-5 py-4">{b.hours}h · {b.coins_spent} coins</td><td className="px-5 py-4 text-xs text-muted-foreground">{new Date(b.expires_at).toLocaleString()}</td><td className="px-5 py-4"><Status label={b.cancelled_at ? "Cancelled" : live ? "Active" : "Expired"} /></td><td className="px-5 py-4 text-right">{live && <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancel(b.id)}>Cancel</Button>}</td></tr>; })}
   </tbody></table></div><Pagination page={page} count={query.data.count} change={setPage} /></div>;
+}
+
+function EarningRequirementsControl() {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["earning-requirements"], queryFn: async () => { const { data, error } = await supabase.from("earning_requirements").select("min_followers, min_likes, min_views, min_referrals").eq("id", 1).single(); if (error) throw error; return data; } });
+  const [draft, setDraft] = useState<Record<string, number> | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (query.isPending) return <Loading />;
+  if (query.isError) return <ErrorState retry={() => void query.refetch()} />;
+  const values = { ...query.data, ...draft };
+  const fields = [["min_followers", "Min Followers Required"], ["min_likes", "Min Likes Required"], ["min_views", "Min Views Required"], ["min_referrals", "Min Referrals Required"]] as const;
+  async function save(e: FormEvent) {
+    e.preventDefault(); setBusy(true);
+    const { error } = await supabase.from("earning_requirements").update({ min_followers: values.min_followers, min_likes: values.min_likes, min_views: values.min_views, min_referrals: values.min_referrals, updated_at: new Date().toISOString() }).eq("id", 1);
+    setBusy(false);
+    if (error) { toast.error("Could not save requirements"); return; }
+    setDraft(null); await client.invalidateQueries({ queryKey: ["earning-requirements"] }); toast.success("Earning requirements saved for all users");
+  }
+  return <section className="my-4 rounded-lg border border-border bg-card p-6"><h2 className="text-lg font-bold">Earning Requirements</h2><p className="mt-1 text-sm text-muted-foreground">Users must reach all four to unlock earning. Changes apply to everyone immediately.</p>
+    <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={e => void save(e)}>{fields.map(([key, label]) => <Field key={key} label={label}><Input type="number" min={0} required value={values[key]} onChange={e => setDraft(prev => ({ ...prev, [key]: Math.max(0, Math.floor(Number(e.target.value) || 0)) }))} /></Field>)}<div className="sm:col-span-2"><Button type="submit" disabled={busy}>Save requirements</Button></div></form></section>;
+}
+
+function SendNotifications() {
+  const client = useQueryClient();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const history = useQuery({ queryKey: ["admin", "broadcasts"], queryFn: async () => { const { data, error } = await supabase.from("broadcast_notifications").select("id, title, body, recipients, created_at").order("created_at", { ascending: false }).limit(50); if (error) throw error; return data; } });
+  async function send(e: FormEvent) {
+    e.preventDefault(); setBusy(true);
+    const { data, error } = await supabase.rpc("admin_broadcast_notification", { p_title: title, p_body: body });
+    setBusy(false);
+    if (error) { toast.error("Could not send notification"); return; }
+    toast.success(`Sent to ${data} users`); setTitle(""); setBody("");
+    await client.invalidateQueries({ queryKey: ["admin", "broadcasts"] });
+  }
+  return <div className="space-y-6"><section className="rounded-lg border border-border bg-card p-6"><h2 className="text-lg font-bold">Send Notification</h2><p className="mt-1 text-sm text-muted-foreground">Goes to every user from Sidoo Team, in their bell and as a popup.</p>
+    <form className="mt-4 space-y-3" onSubmit={e => void send(e)}><Field label="Title"><Input value={title} maxLength={120} required onChange={e => setTitle(e.target.value)} /></Field><Field label="Message"><textarea value={body} maxLength={1000} required onChange={e => setBody(e.target.value)} rows={4} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></Field><Button type="submit" disabled={busy}><Send size={15} />Send to All Users</Button></form></section>
+    <section><h3 className="mb-3 text-sm font-bold">History</h3>{history.isPending ? <Loading /> : history.isError ? <ErrorState retry={() => void history.refetch()} /> : history.data.length === 0 ? <EmptyState icon={Bell} text="No notifications sent yet" /> : <div className="space-y-2">{history.data.map(h => <div key={h.id} className="rounded-lg border border-border bg-card p-4"><div className="flex flex-wrap justify-between gap-2"><p className="font-semibold">{h.title}</p><p className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleString()} · {h.recipients} users</p></div><p className="mt-1 text-sm text-muted-foreground">{h.body}</p></div>)}</div>}</section></div>;
 }

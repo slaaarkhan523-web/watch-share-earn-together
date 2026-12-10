@@ -38,6 +38,24 @@ function ProfilePage() {
   const earning = useEarningOverview();
   const boosts = useMyBoosts();
   const postEarnings = usePostEarnings();
+  const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
+  const [unread, setUnread] = useState(0);
+  const [refCount, setRefCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    void supabase.from("video_saves").select("video_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(60)
+      .then(async ({ data }) => {
+        const ids = (data ?? []).map((r) => r.video_id);
+        if (ids.length === 0) { setSavedVideos([]); return; }
+        const { data: vids } = await supabase.from("videos").select("id, title, views_count, likes_count").in("id", ids).eq("is_removed", false);
+        setSavedVideos(ids.map((id) => (vids ?? []).find((v) => v.id === id)).filter((v): v is NonNullable<typeof v> => Boolean(v)));
+      });
+    void supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false)
+      .then(({ count }) => setUnread(count ?? 0));
+    void supabase.from("referrals").select("id", { count: "exact", head: true }).eq("inviter_id", user.id)
+      .then(({ count }) => setRefCount(count ?? 0));
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -59,8 +77,9 @@ function ProfilePage() {
           <Link to="/leaderboard" className="rounded-lg bg-secondary p-2 text-foreground" aria-label="Leaderboard">
             <Trophy className="h-4 w-4 text-sidoo-gold" />
           </Link>
-          <Link to="/notifications" className="rounded-lg bg-secondary p-2 text-foreground" aria-label="Notifications">
+          <Link to="/notifications" className="relative rounded-lg bg-secondary p-2 text-foreground" aria-label="Notifications">
             <Bell className="h-4 w-4" />
+            {unread > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">{unread > 9 ? "9+" : unread}</span>}
           </Link>
           <Link to="/settings" className="rounded-lg bg-secondary p-2 text-foreground" aria-label="Settings">
             <Settings className="h-4 w-4" />
@@ -120,6 +139,26 @@ function ProfilePage() {
           <BoostButton kind="profile" />
           <StreakRewards />
           <EarningCenter />
+
+          <p className="mt-4 text-center text-xs text-muted-foreground">Total Likes {profile.total_likes} · Total Views {profile.total_views} · Referrals {refCount}</p>
+
+          {/* Saved Videos */}
+          <div className="mt-5 space-y-2.5">
+            <h3 className="text-base font-bold text-foreground">Saved Videos ({savedVideos.length})</h3>
+            {savedVideos.length === 0 ? (
+              <p className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">No saved videos yet.</p>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                {savedVideos.map((v) => (
+                  <div key={v.id} className="rounded-xl border border-border bg-card p-2.5">
+                    <Film className="h-5 w-5 text-primary" />
+                    <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
+                    <p className="text-[10px] text-muted-foreground">{v.likes_count} likes · {v.views_count} views</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* My Videos */}
           <div className="mt-5 space-y-2.5">
