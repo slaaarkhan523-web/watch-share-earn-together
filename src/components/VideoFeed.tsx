@@ -16,6 +16,10 @@ import {
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { recordReferralVideoWatch } from "@/lib/earning.functions";
+import { BoostBadge, PostBoostMenu } from "@/components/BoostControls";
+import { EarningStatusBanner } from "@/components/EarningStatusBanner";
 import { useApp } from "@/lib/app-context";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
 import { canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
@@ -39,6 +43,7 @@ export interface FeedVideo {
   creator_name: string;
   creator_username: string;
   creator_verified: boolean;
+  boost_expires_at?: string | null;
   is_sample?: boolean;
 }
 
@@ -50,12 +55,9 @@ export function VideoFeed() {
     appSettings,
     isVip,
     setAuthModalOpen,
-    awardWatchVideo,
-    awardLikeVideo,
-    awardCommentVideo,
-    awardShareVideo,
   } = useApp();
 
+  const referralWatch = useServerFn(recordReferralVideoWatch);
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [muted, setMuted] = useState(true);
@@ -80,9 +82,9 @@ export function VideoFeed() {
   useEffect(() => {
     const loadFeed = async () => {
       const { data } = await supabase
-        .from("videos")
-        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count")
-        .eq("is_removed", false)
+        .from("discovery_videos")
+        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count, boost_expires_at")
+        .order("boost_expires_at", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
         .limit(30);
 
@@ -95,8 +97,8 @@ export function VideoFeed() {
         const authorById = new Map((authors ?? []).map((a) => [a.id, a] as const));
 
         const resolved: FeedVideo[] = await Promise.all(
-          data.map(async (v) => {
-            let finalUrl = v.video_url;
+          data.filter((v): v is typeof v & { id: string; user_id: string } => Boolean(v.id && v.user_id)).map(async (v) => {
+            let finalUrl = v.video_url ?? "";
             if (v.storage_path) {
               const { data: signed } = await supabase.storage
                 .from("videos")
@@ -105,19 +107,20 @@ export function VideoFeed() {
             }
             const p = authorById.get(v.user_id) ?? null;
             return {
+              boost_expires_at: v.boost_expires_at,
               id: v.id,
               user_id: v.user_id,
-              title: v.title,
-              description: v.description,
-              hashtags: v.hashtags,
-              category: v.category,
-              music_name: v.music_name,
+              title: v.title ?? "",
+              description: v.description ?? "",
+              hashtags: v.hashtags ?? [],
+              category: v.category ?? "",
+              music_name: v.music_name ?? "Original Sound",
               video_url: finalUrl,
-              views_count: v.views_count,
-              likes_count: v.likes_count,
-              comments_count: v.comments_count,
-              shares_count: v.shares_count,
-              saves_count: v.saves_count,
+              views_count: v.views_count ?? 0,
+              likes_count: v.likes_count ?? 0,
+              comments_count: v.comments_count ?? 0,
+              shares_count: v.shares_count ?? 0,
+              saves_count: v.saves_count ?? 0,
               creator_name: p?.display_name || "Sidoo Creator",
               creator_username: p?.username || "creator",
               creator_verified: Boolean(p?.is_verified),
@@ -146,7 +149,7 @@ export function VideoFeed() {
     if (completedIds.current.has(video.id)) return;
     completedIds.current.add(video.id);
     if (!user) return;
-    await awardWatchVideo();
+    await referralWatch({ data: { videoId: video.id } }).catch(() => {});
     if (!video.is_sample) {
       await supabase
         .from("videos")
@@ -171,7 +174,6 @@ export function VideoFeed() {
       if (!video.is_sample) {
         await supabase.from("video_likes").insert({ video_id: video.id, user_id: user.id });
       }
-      await awardLikeVideo();
     }
   };
 
@@ -198,11 +200,7 @@ export function VideoFeed() {
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(url).catch(() => {});
     }
-    if (user) {
-      await awardShareVideo();
-    } else {
-      toast.success("Video link copied!");
-    }
+    toast.success("Video link copied!");
   };
 
   const handleFollow = async (video: FeedVideo) => {
@@ -243,8 +241,8 @@ export function VideoFeed() {
     setCommentVideoId(video.id);
     if (video.is_sample) {
       setComments([
-        { id: "c1", username: "ali_pk", content: "Amazing video! Earned +5 coins watching." },
-        { id: "c2", username: "sara_yt", content: "10 min fast withdraw works great!" },
+        { id: "c1", username: "ali_pk", content: "Amazing video!" },
+        { id: "c2", username: "sara_yt", content: "Love this creator!" },
       ]);
       return;
     }
@@ -295,7 +293,6 @@ export function VideoFeed() {
       ...prev,
     ]);
     setCommentText("");
-    await awardCommentVideo();
   };
 
   const feedItems = videos.map(video => ({ kind: "video" as const, video }));
@@ -321,6 +318,7 @@ export function VideoFeed() {
         </button>
       </div>
 
+      <div className="absolute inset-x-4 top-16 z-30 mx-auto max-w-lg"><EarningStatusBanner /></div>
       {/* Vertical Snap Scroll Feed */}
       <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll">
         {videos.length === 0 && <div className="flex h-full flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
@@ -403,7 +401,7 @@ export function VideoFeed() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-background/60 backdrop-blur-md">
                     <Share2 className="h-6 w-6 text-foreground" />
                   </span>
-                  <span className="text-[11px] font-semibold">+10</span>
+                  <span className="text-[11px] font-semibold">Share</span>
                 </button>
 
                 <button
@@ -420,9 +418,11 @@ export function VideoFeed() {
               <div className="absolute bottom-20 left-4 right-20 z-20 space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-bold text-foreground">@{video.creator_username}</span>
+                  <BoostBadge kind="post" expiresAt={video.boost_expires_at ?? null} />
                   {video.creator_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                 </div>
                 <p className="text-sm font-semibold text-foreground">{video.title}</p>
+                {video.user_id === user?.id && <div className="flex items-center gap-2"><PostBoostMenu videoId={video.id} /><Link to="/post/$videoId" params={{ videoId: video.id }} className="text-xs font-bold text-primary">Post Earnings</Link></div>}
                 <p className="line-clamp-2 text-xs text-muted-foreground">{video.description}</p>
                 <div className="flex flex-wrap gap-1.5 text-xs font-medium text-sidoo-cyan">
                   {video.hashtags.map((tag) => (
@@ -452,7 +452,7 @@ export function VideoFeed() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/70 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-t-2xl border-t border-border bg-card p-4">
             <div className="flex items-center justify-between pb-3">
-              <h3 className="text-sm font-bold text-foreground">Comments (+3 Coins each, max 10/day)</h3>
+              <h3 className="text-sm font-bold text-foreground">Comments</h3>
               <button type="button" onClick={() => setCommentVideoId(null)}>
                 <X className="h-5 w-5 text-muted-foreground" />
               </button>

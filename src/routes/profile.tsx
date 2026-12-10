@@ -1,21 +1,19 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Award,
   BadgeCheck,
   Bell,
-  CheckCircle2,
   Film,
   Settings,
   Shield,
   Trophy,
 } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { coinsToPkr, evaluateEarningUnlock } from "@/lib/earning-rules";
+import { EarningCenter, useEarningOverview } from "@/components/EarningCenter";
+import { BoostBadge, BoostButton, PostBoostMenu, useMyBoosts, usePostEarnings } from "@/components/BoostControls";
+import { StreakRewards } from "@/components/StreakRewards";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
@@ -35,9 +33,11 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
-  const { user, profile, isAdmin, appSettings, setAuthModalOpen, refreshProfile } = useApp();
+  const { user, profile, isAdmin, setAuthModalOpen } = useApp();
   const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
-  const [applying, setApplying] = useState(false);
+  const earning = useEarningOverview();
+  const boosts = useMyBoosts();
+  const postEarnings = usePostEarnings();
 
   useEffect(() => {
     if (!user) return;
@@ -47,41 +47,9 @@ function ProfilePage() {
       .eq("user_id", user.id)
       .eq("is_removed", false)
       .order("created_at", { ascending: false })
+      .limit(100)
       .then(({ data }) => setMyVideos(data ?? []));
   }, [user]);
-
-  const totalViews = myVideos.reduce((acc, v) => acc + v.views_count, profile?.total_views ?? 0);
-  const totalLikes = myVideos.reduce((acc, v) => acc + v.likes_count, profile?.total_likes ?? 0);
-  const unlock = evaluateEarningUnlock({
-    followers: profile?.followers_count ?? 0,
-    views: totalViews,
-    likes: totalLikes,
-    activeReferrals: 0,
-  });
-  const pkrPer1000 = Number(appSettings?.coins_per_1000_pkr ?? 100);
-
-  const handleApplyCreator = async () => {
-    if (!user || !profile) return;
-    setApplying(true);
-    try {
-      const { error } = await supabase.from("creator_applications").insert({
-        user_id: user.id,
-        status: "under_review",
-        followers_snapshot: profile.followers_count,
-        views_snapshot: totalViews,
-        likes_snapshot: totalLikes,
-        videos_snapshot: myVideos.length,
-      });
-      if (error) throw error;
-      await supabase.from("profiles").update({ creator_status: "under_review" }).eq("id", user.id);
-      await refreshProfile();
-      toast.success("Application submitted! Status: Under Review - 24 to 48 Hours.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not submit application");
-    } finally {
-      setApplying(false);
-    }
-  };
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
@@ -141,76 +109,17 @@ function ProfilePage() {
               </div>
               <div>
                 <p className="text-base font-extrabold text-sidoo-green">
-                  {coinsToPkr(profile.total_earned_coins, pkrPer1000)}
+                  ${(earning.data?.displayCashUsd ?? 0).toFixed(2)}
                 </p>
-                <p className="text-[10px] text-muted-foreground">Earned PKR</p>
+                <p className="text-[10px] text-muted-foreground">Cash Balance</p>
               </div>
             </div>
           </div>
 
-          {/* Creator Earning Center */}
-          <div className="mt-5 rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-primary" />
-                <h3 className="text-base font-bold text-foreground">Creator Earning Center</h3>
-              </div>
-              {profile.is_creator_unlocked && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-sidoo-green/20 px-2.5 py-0.5 text-[10px] font-bold text-sidoo-green">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Unlocked
-                </span>
-              )}
-            </div>
-
-            {profile.is_creator_unlocked ? (
-              <div className="mt-3 space-y-3">
-                <div className="rounded-xl bg-sidoo-green/15 p-3 text-xs font-semibold text-sidoo-green">
-                  Creator Earning Unlocked • Verified Blue Badge Active • 60% AdMob Revenue Share
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-xl bg-secondary p-3">
-                    <p className="text-muted-foreground">Total Views</p>
-                    <p className="mt-0.5 text-lg font-extrabold text-foreground">{totalViews.toLocaleString()}</p>
-                  </div>
-                  <div className="rounded-xl bg-secondary p-3">
-                    <p className="text-muted-foreground">Estimated Balance</p>
-                    <p className="mt-0.5 text-lg font-extrabold text-sidoo-green">$0.00</p>
-                  </div>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  1,000 eligible ad views = $1 total • Creator $0.50 • Admin $0.50
-                </p>
-              </div>
-            ) : (
-              <div className="mt-3 space-y-3">
-                {unlock.items.map((item) => (
-                  <div key={item.key} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-foreground">{item.label}</span>
-                      <span className="font-bold text-muted-foreground">
-                        {`${item.current}/${item.target} (${item.percent}%)`}
-                      </span>
-                    </div>
-                    <Progress value={item.percent} className="h-2" />
-                  </div>
-                ))}
-
-                {profile.creator_status === "under_review" ? (
-                  <div className="rounded-xl bg-sidoo-gold/15 p-3 text-center text-xs font-bold text-sidoo-gold">
-                    Under Review - 24 to 48 Hours
-                  </div>
-                ) : (
-                  <Button
-                    disabled={!unlock.allMet || applying}
-                    onClick={() => void handleApplyCreator()}
-                    className="bg-sidoo-gradient w-full font-bold text-primary-foreground disabled:opacity-50"
-                  >
-                    {applying ? "Submitting..." : "Apply for Creator Earning"}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
+          <BoostBadge expiresAt={boosts.data?.find(b => b.kind === "profile")?.expires_at ?? null} kind="profile" />
+          <BoostButton kind="profile" />
+          <StreakRewards />
+          <EarningCenter />
 
           {/* My Videos */}
           <div className="mt-5 space-y-2.5">
@@ -223,9 +132,12 @@ function ProfilePage() {
               <div className="grid grid-cols-3 gap-2">
                 {myVideos.map((v) => (
                   <div key={v.id} className="rounded-xl border border-border bg-card p-2.5">
-                    <Film className="h-5 w-5 text-primary" />
+                    <div className="flex items-center justify-between"><Film className="h-5 w-5 text-primary" /><PostBoostMenu videoId={v.id} /></div>
                     <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
                     <p className="text-[10px] text-muted-foreground">{v.views_count} views</p>
+                    <BoostBadge kind="post" expiresAt={boosts.data?.find(b => b.video_id === v.id)?.expires_at ?? null} />
+                    <p className="mt-2 text-xs text-sidoo-green">This Post Earned ${(postEarnings.data?.find(p => p.videoId === v.id)?.earnedUsd ?? 0).toFixed(2)}</p>
+                    <Link to="/post/$videoId" params={{ videoId: v.id }} className="mt-2 block text-xs font-bold text-primary">Post Earnings</Link>
                   </div>
                 ))}
               </div>

@@ -21,8 +21,6 @@ export const remoteConfigSchema = z.object({
   app_name: z.string().trim().min(1).max(60),
   logo_url: httpsUrl,
   announcement: z.string().max(1000),
-  coins_per_1000_pkr: z.number().positive().max(1000000),
-  minimum_withdraw_coins: z.number().int().min(0).max(2147483647),
   daily_upload_limit: z.number().refine(value => UPLOAD_LIMITS.some(limit => limit === value)),
 });
 export type RemoteConfig = z.infer<typeof remoteConfigSchema>;

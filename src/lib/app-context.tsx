@@ -3,11 +3,8 @@ import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import {
-  VIEWER_RULES,
-  calculateWatchReward,
-  getCheckinReward,
-} from "@/lib/earning-rules";
+import { useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import type { Language } from "@/lib/i18n";
 
 export type Profile = Tables<"profiles">;
@@ -27,17 +24,13 @@ interface AppContextValue {
   refreshProfile: () => Promise<void>;
   refreshSettings: () => Promise<void>;
   signOut: () => Promise<void>;
-  awardWatchVideo: () => Promise<number>;
-  awardLikeVideo: () => Promise<number>;
-  awardCommentVideo: () => Promise<number>;
-  awardShareVideo: () => Promise<number>;
-  awardRewardedAd: () => Promise<number>;
   claimDailyCheckin: () => Promise<{ ok: boolean; coins: number; message: string }>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -111,171 +104,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast.success("Signed out");
   }, []);
 
-  const getFreshDailyCounters = (p: Profile) => {
-    const today = new Date().toISOString().slice(0, 10);
-    if (p.daily_reset_date !== today) {
-      return {
-        today,
-        daily_watch_coins: 0,
-        daily_videos_watched: 0,
-        daily_likes_count: 0,
-        daily_comments_count: 0,
-      };
-    }
-    return {
-      today,
-      daily_watch_coins: p.daily_watch_coins,
-      daily_videos_watched: p.daily_videos_watched,
-      daily_likes_count: p.daily_likes_count,
-      daily_comments_count: p.daily_comments_count,
-    };
-  };
-
-  const awardWatchVideo = useCallback(async () => {
-    if (!user || !profile) return 0;
-    const c = getFreshDailyCounters(profile);
-    const reward = calculateWatchReward(c.daily_watch_coins, c.daily_videos_watched);
-    if (reward.hitCap || reward.totalCoins <= 0) {
-      toast.info("Daily watch limit reached (500 Coins/day)");
-      return 0;
-    }
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        coins_balance: profile.coins_balance + reward.totalCoins,
-        total_earned_coins: profile.total_earned_coins + reward.totalCoins,
-        daily_watch_coins: c.daily_watch_coins + reward.totalCoins,
-        daily_videos_watched: c.daily_videos_watched + 1,
-        daily_reset_date: c.today,
-      })
-      .eq("id", user.id);
-    if (error) return 0;
-
-    await supabase.from("coin_transactions").insert({
-      user_id: user.id,
-      amount: reward.totalCoins,
-      type: reward.bonusCoins > 0 ? "daily_bonus" : "watch_video",
-      description:
-        reward.bonusCoins > 0
-          ? `Watched video (+${reward.watchCoins}) + 10-Video Daily Bonus (+${reward.bonusCoins})`
-          : `Watched full video (+${reward.watchCoins} Coins)`,
-    });
-    await loadUserProfile(user);
-    toast.success(
-      reward.bonusCoins > 0
-        ? `+${reward.totalCoins} Coins! (Includes 10-Video Daily Bonus)`
-        : `+${reward.watchCoins} Coins for watching!`,
-    );
-    return reward.totalCoins;
-  }, [user, profile, loadUserProfile]);
-
-  const awardLikeVideo = useCallback(async () => {
-    if (!user || !profile) return 0;
-    const c = getFreshDailyCounters(profile);
-    if (c.daily_likes_count >= VIEWER_RULES.dailyLikeCap) return 0;
-    const coins = VIEWER_RULES.likeVideoCoins;
-    await supabase
-      .from("profiles")
-      .update({
-        coins_balance: profile.coins_balance + coins,
-        total_earned_coins: profile.total_earned_coins + coins,
-        daily_likes_count: c.daily_likes_count + 1,
-        daily_reset_date: c.today,
-      })
-      .eq("id", user.id);
-    await supabase.from("coin_transactions").insert({
-      user_id: user.id,
-      amount: coins,
-      type: "like_video",
-      description: `Liked a video (+${coins} Coins)`,
-    });
-    await loadUserProfile(user);
-    toast.success(`+${coins} Coins for liking!`);
-    return coins;
-  }, [user, profile, loadUserProfile]);
-
-  const awardCommentVideo = useCallback(async () => {
-    if (!user || !profile) return 0;
-    const c = getFreshDailyCounters(profile);
-    if (c.daily_comments_count >= VIEWER_RULES.dailyCommentCap) return 0;
-    const coins = VIEWER_RULES.commentVideoCoins;
-    await supabase
-      .from("profiles")
-      .update({
-        coins_balance: profile.coins_balance + coins,
-        total_earned_coins: profile.total_earned_coins + coins,
-        daily_comments_count: c.daily_comments_count + 1,
-        daily_reset_date: c.today,
-      })
-      .eq("id", user.id);
-    await supabase.from("coin_transactions").insert({
-      user_id: user.id,
-      amount: coins,
-      type: "comment_video",
-      description: `Commented on a video (+${coins} Coins)`,
-    });
-    await loadUserProfile(user);
-    toast.success(`+${coins} Coins for commenting!`);
-    return coins;
-  }, [user, profile, loadUserProfile]);
-
-  const awardShareVideo = useCallback(async () => {
-    if (!user || !profile) return 0;
-    const coins = VIEWER_RULES.shareVideoCoins;
-    await supabase
-      .from("profiles")
-      .update({
-        coins_balance: profile.coins_balance + coins,
-        total_earned_coins: profile.total_earned_coins + coins,
-      })
-      .eq("id", user.id);
-    await supabase.from("coin_transactions").insert({
-      user_id: user.id,
-      amount: coins,
-      type: "share_video",
-      description: `Shared a video (+${coins} Coins)`,
-    });
-    await loadUserProfile(user);
-    toast.success(`+${coins} Coins for sharing!`);
-    return coins;
-  }, [user, profile, loadUserProfile]);
-
-  const awardRewardedAd = useCallback(async () => {
-    toast.info("AdMob rewards require a verified native ad completion.");
-    return 0;
-  }, []);
-
+  // Only claimed streaks and provider-verified rewarded ads mint new coins.
   const claimDailyCheckin = useCallback(async () => {
-    if (!user || !profile) {
-      setAuthModalOpen(true);
-      return { ok: false, coins: 0, message: "Sign in to claim Daily Check-in" };
-    }
-    const today = new Date().toISOString().slice(0, 10);
-    if (profile.last_checkin_date === today) {
-      return { ok: false, coins: 0, message: "Already checked in today!" };
-    }
-    const nextStreak = (profile.checkin_streak % 7) + 1;
-    const coins = getCheckinReward(nextStreak);
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        coins_balance: profile.coins_balance + coins,
-        total_earned_coins: profile.total_earned_coins + coins,
-        checkin_streak: nextStreak,
-        last_checkin_date: today,
-      })
-      .eq("id", user.id);
-    if (error) return { ok: false, coins: 0, message: error.message };
-    await supabase.from("coin_transactions").insert({
-      user_id: user.id,
-      amount: coins,
-      type: "daily_checkin",
-      description: `Daily Check-in Day ${nextStreak} (+${coins} Coins)`,
-    });
+    if (!user) { setAuthModalOpen(true); return { ok: false, coins: 0, message: "Sign in to claim your streak" }; }
+    const { data, error } = await supabase.rpc("claim_daily_streak");
+    if (error) { toast.error(error.message); return { ok: false, coins: 0, message: error.message }; }
+    const result = z.object({ ok: z.boolean(), coins: z.number(), message: z.string() }).parse(data);
     await loadUserProfile(user);
-    toast.success(`Day ${nextStreak} Check-in: +${coins} Coins!`);
-    return { ok: true, coins, message: `Claimed +${coins} Coins!` };
-  }, [user, profile, loadUserProfile]);
+    if (result.ok) toast.success(result.message); else toast.info(result.message);
+    return result;
+  }, [user, loadUserProfile]);
+
+  useEffect(() => {
+    const refreshEarnings = () => {
+      void queryClient.invalidateQueries({ queryKey: ["earning-overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["post-earnings"] });
+      void queryClient.invalidateQueries({ queryKey: ["own-post"] });
+    };
+    const channel = supabase.channel(`app-state-${user?.id ?? "public"}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_settings", filter: "id=eq.1" }, () => { void refreshSettings(); refreshEarnings(); });
+    if (user) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => { void loadUserProfile(user); refreshEarnings(); });
+    channel.subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [user, refreshSettings, loadUserProfile, queryClient]);
 
   return (
     <AppContext.Provider
@@ -293,11 +144,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refreshProfile,
         refreshSettings,
         signOut,
-        awardWatchVideo,
-        awardLikeVideo,
-        awardCommentVideo,
-        awardShareVideo,
-        awardRewardedAd,
         claimDailyCheckin,
       }}
     >

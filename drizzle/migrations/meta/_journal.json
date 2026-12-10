@@ -50,6 +50,34 @@
       "when": 1796714098669,
       "tag": "0006_referral_activation_name_only",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796914937807,
+      "tag": "0007_coins_boosts_and_private_creator_rates",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796914995495,
+      "tag": "0008_apply_private_rates_to_future_verified_ads",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796915116142,
+      "tag": "0009_disable_all_non_streak_non_ad_coin_bonuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796915404659,
+      "tag": "0010_private_rate_access_and_bounded_post_totals",
+      "breakpoints": true
     }
   ]
 }

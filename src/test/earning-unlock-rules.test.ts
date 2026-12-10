@@ -31,14 +31,15 @@ describe("earning unlock", () => {
 describe("referral activity", () => {
   it("activates only after the profile and three-video requirements are recorded", () => {
     expect(REFERRAL_RULES.requiredVideos).toBe(3);
-    expect(REFERRAL_RULES.firstActivationCoins).toBe(500);
+    expect(REFERRAL_RULES.firstActivationCoins).toBe(0);
     expect(referralStatus(null, new Date().toISOString())).toBe("inactive");
   });
 
   it("becomes inactive after 15 continuous days and active again on a new app open", () => {
     const now = new Date("2026-12-31T00:00:00.000Z");
     expect(referralStatus("2026-01-01T00:00:00.000Z", "2026-12-15T00:00:00.000Z", now)).toBe("inactive");
-    expect(referralStatus("2026-01-01T00:00:00.000Z", "2026-12-16T00:00:00.000Z", now)).toBe("active");
+    expect(referralStatus("2026-01-01T00:00:00.000Z", "2026-12-16T00:00:00.000Z", now)).toBe("inactive");
+    expect(referralStatus("2026-01-01T00:00:00.000Z", "2026-12-17T00:00:00.000Z", now)).toBe("active");
     expect(referralStatus("2026-01-01T00:00:00.000Z", now.toISOString(), now)).toBe("active");
   });
 });

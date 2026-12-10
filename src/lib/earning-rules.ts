@@ -1,16 +1,7 @@
 export const VIEWER_RULES = {
-  watchVideoCoins: 5,
-  watch10DailyBonusCoins: 20,
-  dailyWatchCoinCap: 500,
-  likeVideoCoins: 2,
-  dailyLikeCap: 20,
-  commentVideoCoins: 3,
-  dailyCommentCap: 10,
-  shareVideoCoins: 10,
-  rewardedAdCoins: 5,
-  dailyRewardedAdCap: 5,
-  referralCoins: 500,
-  checkinRewards: [50, 60, 80, 100, 120, 150, 200] as const,
+  rewardedAdCoins: 50,
+  dailyRewardedAdCap: 10,
+  checkinRewards: [50, 100, 150, 200, 300, 400, 500] as const,
 } as const;
 
 export const EARNING_UNLOCK_REQUIREMENTS = {
@@ -23,7 +14,7 @@ export const EARNING_UNLOCK_REQUIREMENTS = {
 export const REFERRAL_RULES = {
   requiredVideos: 3,
   inactiveAfterDays: 15,
-  firstActivationCoins: 500,
+  firstActivationCoins: 0,
 } as const;
 
 export const AD_REVENUE_RULES = {
@@ -36,10 +27,6 @@ export const AD_REVENUE_RULES = {
 export const MIN_WITHDRAW_USD = 2;
 export const PKR_PER_USD = 275;
 
-export const CREATOR_COIN_RULES = {
-  perVideoUploadCoins: 20,
-} as const;
-
 export type EarningStats = {
   followers: number;
   likes: number;
@@ -47,29 +34,14 @@ export type EarningStats = {
   activeReferrals: number;
 };
 
-export function coinsToPkr(coins: number, pkrPer1000Coins = 100): number {
-  if (coins <= 0 || !Number.isFinite(coins)) return 0;
-  return Number(((coins / 1000) * pkrPer1000Coins).toFixed(2));
-}
-
 export function usdToPkr(usd: number): number {
   if (!Number.isFinite(usd) || usd <= 0) return 0;
   return Number((usd * PKR_PER_USD).toFixed(2));
 }
 
 export function getCheckinReward(nextStreakDay: number): number {
-  const idx = Math.max(0, Math.min(6, (nextStreakDay - 1) % 7));
+  const idx = Math.max(0, Math.min(6, Math.floor(nextStreakDay) - 1));
   return VIEWER_RULES.checkinRewards[idx] ?? 50;
-}
-
-export function calculateWatchReward(currentDailyWatchCoins: number, currentDailyVideosWatched: number) {
-  const remaining = Math.max(0, VIEWER_RULES.dailyWatchCoinCap - currentDailyWatchCoins);
-  if (remaining <= 0) return { watchCoins: 0, bonusCoins: 0, totalCoins: 0, hitCap: true };
-  const watchCoins = Math.min(VIEWER_RULES.watchVideoCoins, remaining);
-  const nextVideoCount = currentDailyVideosWatched + 1;
-  const earnedBonus = nextVideoCount === 10 ? VIEWER_RULES.watch10DailyBonusCoins : 0;
-  const bonusCoins = Math.min(earnedBonus, Math.max(0, remaining - watchCoins));
-  return { watchCoins, bonusCoins, totalCoins: watchCoins + bonusCoins, hitCap: false };
 }
 
 export function evaluateEarningUnlock(stats: EarningStats) {

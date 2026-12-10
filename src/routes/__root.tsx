@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { ActivitySync } from "@/components/ActivitySync";
 import { AppProvider } from "@/lib/app-context";
 
 function NotFoundComponent() {
@@ -84,10 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Sidoo — Short Video & Real Earning App" },
-      { name: "description", content: "Watch short videos, create content, and earn real AdMob-shared coins with 10-minute fast withdrawal." },
+      { name: "description", content: "Watch short videos, use in-app coins for boosts, and unlock cash earnings from verified ads on your own videos." },
       { name: "author", content: "Sidoo" },
       { property: "og:title", content: "Sidoo — Short Video & Real Earning App" },
-      { property: "og:description", content: "Watch short videos, create content, and earn real AdMob-shared coins with 10-minute fast withdrawal." },
+      { property: "og:description", content: "Watch short videos, use in-app coins for boosts, and unlock cash earnings from verified ads on your own videos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -132,6 +133,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <ActivitySync />
         <Outlet />
         <Toaster position="top-center" richColors />
       </AppProvider>

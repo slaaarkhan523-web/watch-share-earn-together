@@ -93,7 +93,7 @@ function SettingsPage() {
       <div className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-xs text-muted-foreground">
         <p className="font-bold text-foreground">Privacy Policy & Terms</p>
         <p>
-          Sidoo shares real AdMob revenue (60% Creators / 40% Platform). All withdrawals require manual Admin approval.
+          Cash earnings come only from verified ad views on your own videos after unlocking. Coins are for in-app use only and cannot be converted or withdrawn. Cash withdrawals require Admin approval.
         </p>
       </div>
 

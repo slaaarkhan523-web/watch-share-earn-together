@@ -4,7 +4,6 @@ import { Film, Music2, Upload as UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { CREATOR_COIN_RULES } from "@/lib/earning-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,9 +14,9 @@ export const Route = createFileRoute("/upload")({
   head: () => ({
     meta: [
       { title: "Upload Video — Sidoo" },
-      { name: "description", content: "Upload short videos to Sidoo and earn coins from views and uploads." },
+      { name: "description", content: "Upload short videos to Sidoo and grow your audience." },
       { property: "og:title", content: "Upload Video — Sidoo" },
-      { property: "og:description", content: "Upload short videos to Sidoo and earn coins from views and uploads." },
+      { property: "og:description", content: "Upload short videos to Sidoo and grow your audience." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -81,23 +80,8 @@ function UploadPage() {
       });
       if (dbErr) throw dbErr;
 
-      const bonus = CREATOR_COIN_RULES.perVideoUploadCoins;
-      await supabase
-        .from("profiles")
-        .update({
-          coins_balance: profile.coins_balance + bonus,
-          total_earned_coins: profile.total_earned_coins + bonus,
-        })
-        .eq("id", user.id);
-      await supabase.from("coin_transactions").insert({
-        user_id: user.id,
-        amount: bonus,
-        type: "creator_upload",
-        description: `Uploaded video "${title.trim()}" (+${bonus} Coins)`,
-      });
-
       await refreshProfile();
-      toast.success(`Video published! +${bonus} Coins added to your wallet.`);
+      toast.success("Video published!");
       void navigate({ to: "/" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
@@ -110,7 +94,7 @@ function UploadPage() {
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
       <h1 className="text-2xl font-extrabold text-foreground">Upload Short Video</h1>
       <p className="mt-1 text-xs text-muted-foreground">
-        Stored in persistent cloud storage. Earn +{CREATOR_COIN_RULES.perVideoUploadCoins} Coins per upload!
+        Stored in persistent cloud storage. Grow your audience with your own videos.
       </p>
 
       {!user ? (
@@ -189,7 +173,7 @@ function UploadPage() {
             disabled={uploading}
             className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground"
           >
-            {uploading ? "Uploading Video..." : "Publish Video (+20 Coins)"}
+            {uploading ? "Uploading Video..." : "Publish Video"}
           </Button>
         </form>
       )}

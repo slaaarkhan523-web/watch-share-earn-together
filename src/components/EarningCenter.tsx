@@ -14,7 +14,7 @@ import { EarningStatusBanner } from "@/components/EarningStatusBanner";
 export function useEarningOverview() {
   const { user } = useApp();
   const fn = useServerFn(getEarningOverview);
-  return useQuery({ queryKey: ["earning-overview", user?.id], queryFn: () => fn(), enabled: Boolean(user) });
+  return useQuery({ queryKey: ["earning-overview", user?.id], queryFn: () => fn(), enabled: Boolean(user), refetchInterval: user ? 15000 : false });
 }
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -55,7 +55,7 @@ export function EarningCenter() {
             <div className="rounded-xl bg-secondary p-3"><p className="text-muted-foreground">Cash earnings</p><p className="mt-0.5 text-lg font-extrabold text-sidoo-green">{usd(query.data.displayCashUsd)}</p></div>
             <div className="rounded-xl bg-secondary p-3"><p className="text-muted-foreground">Verified ad views</p><p className="mt-0.5 text-lg font-extrabold text-foreground">{query.data.totalAdViews.toLocaleString()}</p></div>
           </div>
-          <p className="text-[11px] text-muted-foreground">Money comes only from verified ad views: 1,000 ad views = $1 (you $0.50, Sidoo $0.50). Video views count only for unlocking.</p>
+          <p className="text-[11px] text-muted-foreground">Cash comes only from verified ad views on your own videos after earning unlocks. Coins are for in-app use only; video views count toward unlocking.</p>
           <div className="flex items-center justify-between gap-2 rounded-xl bg-secondary p-3">
             <div className="min-w-0"><p className="text-xs text-muted-foreground">Your referral code</p><p className="truncate font-bold text-foreground">{profile?.referral_code ?? "—"}</p></div>
             <Button size="sm" variant="outline" onClick={() => void copy()}><Copy className="mr-1 h-3.5 w-3.5" />Copy link</Button>

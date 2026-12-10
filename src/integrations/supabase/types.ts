@@ -77,6 +77,13 @@ export type Database = {
             foreignKeyName: "ad_revenue_events_video_id_fkey"
             columns: ["video_id"]
             isOneToOne: false
+            referencedRelation: "discovery_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_revenue_events_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
             referencedRelation: "videos"
             referencedColumns: ["id"]
           },
@@ -242,6 +249,135 @@ export type Database = {
         }
         Relationships: []
       }
+      boosts: {
+        Row: {
+          cancelled_at: string | null
+          coins_spent: number
+          created_at: string
+          expires_at: string
+          hours: number
+          id: string
+          kind: string
+          starts_at: string
+          user_id: string
+          video_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          coins_spent: number
+          created_at?: string
+          expires_at: string
+          hours: number
+          id?: string
+          kind: string
+          starts_at?: string
+          user_id: string
+          video_id?: string | null
+        }
+        Update: {
+          cancelled_at?: string | null
+          coins_spent?: number
+          created_at?: string
+          expires_at?: string
+          hours?: number
+          id?: string
+          kind?: string
+          starts_at?: string
+          user_id?: string
+          video_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "boosts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "boosts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "boosts_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "discovery_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "boosts_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_reward_claims: {
+        Row: {
+          action: string
+          coins: number
+          created_at: string
+          id: string
+          reward_date: string
+          user_id: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          coins: number
+          created_at?: string
+          id?: string
+          reward_date?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          action?: string
+          coins?: number
+          created_at?: string
+          id?: string
+          reward_date?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_reward_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_reward_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_reward_claims_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "discovery_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_reward_claims_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coin_transactions: {
         Row: {
           amount: number
@@ -339,6 +475,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      earning_rate_settings: {
+        Row: {
+          creator_rate_usd: number
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          creator_rate_usd?: number
+          id?: number
+        }
+        Update: {
+          creator_rate_usd?: number
+          id?: number
+        }
+        Relationships: []
       }
       follows: {
         Row: {
@@ -629,6 +781,13 @@ export type Database = {
             foreignKeyName: "referral_watch_videos_video_id_fkey"
             columns: ["video_id"]
             isOneToOne: false
+            referencedRelation: "discovery_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_watch_videos_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
             referencedRelation: "videos"
             referencedColumns: ["id"]
           },
@@ -734,6 +893,37 @@ export type Database = {
           },
         ]
       }
+      user_earning_rates: {
+        Row: {
+          creator_rate_usd: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          creator_rate_usd: number
+          user_id: string
+        }
+        Update: {
+          creator_rate_usd?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_earning_rates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_earning_rates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -820,6 +1010,13 @@ export type Database = {
             foreignKeyName: "video_comments_video_id_fkey"
             columns: ["video_id"]
             isOneToOne: false
+            referencedRelation: "discovery_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_comments_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
             referencedRelation: "videos"
             referencedColumns: ["id"]
           },
@@ -858,6 +1055,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_likes_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "discovery_videos"
             referencedColumns: ["id"]
           },
           {
@@ -914,6 +1118,13 @@ export type Database = {
             foreignKeyName: "video_reports_video_id_fkey"
             columns: ["video_id"]
             isOneToOne: false
+            referencedRelation: "discovery_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_reports_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
             referencedRelation: "videos"
             referencedColumns: ["id"]
           },
@@ -952,6 +1163,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_saves_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "discovery_videos"
             referencedColumns: ["id"]
           },
           {
@@ -1124,10 +1342,48 @@ export type Database = {
       }
     }
     Views: {
+      discovery_videos: {
+        Row: {
+          boost_expires_at: string | null
+          category: string | null
+          comments_count: number | null
+          created_at: string | null
+          description: string | null
+          hashtags: string[] | null
+          id: string | null
+          likes_count: number | null
+          music_name: string | null
+          saves_count: number | null
+          shares_count: number | null
+          storage_path: string | null
+          title: string | null
+          user_id: string | null
+          video_url: string | null
+          views_count: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "videos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles_public: {
         Row: {
           avatar_url: string | null
           bio: string | null
+          boost_expires_at: string | null
           created_at: string | null
           display_name: string | null
           followers_count: number | null
@@ -1144,6 +1400,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          boost_expires_at?: never
           created_at?: string | null
           display_name?: string | null
           followers_count?: number | null
@@ -1159,6 +1416,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          boost_expires_at?: never
           created_at?: string | null
           display_name?: string | null
           followers_count?: number | null
@@ -1183,6 +1441,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      award_engagement_coins: {
+        Args: { p_action: string; p_video_id: string }
+        Returns: number
+      }
+      buy_boost: {
+        Args: { p_hours: number; p_kind: string; p_video_id?: string }
+        Returns: string
+      }
+      cancel_boost: { Args: { p_id: string }; Returns: boolean }
+      claim_daily_streak: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_referral: {
         Args: { p_code: string; p_device_id: string }
         Returns: string
@@ -1206,6 +1474,8 @@ export type Database = {
       }
       earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
       get_earning_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_post_earnings: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_single_post_earning: { Args: { p_video_id: string }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

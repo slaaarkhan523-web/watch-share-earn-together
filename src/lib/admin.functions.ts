@@ -83,7 +83,7 @@ export const adminRecordAction = createServerFn({ method: "POST" }).middleware([
 export const getRemoteConfig = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { authorizeAdmin } = await import("./admin.server");
   await authorizeAdmin(context.supabase, context.userId, "settings");
-  const { data, error } = await context.supabase.from("app_settings").select("app_name, logo_url, announcement, coins_per_1000_pkr, minimum_withdraw_coins, daily_upload_limit").eq("id", 1).single();
+  const { data, error } = await context.supabase.from("app_settings").select("app_name, logo_url, announcement, daily_upload_limit").eq("id", 1).single();
   if (error) throw new Error("Could not load remote configuration");
   return data;
 });

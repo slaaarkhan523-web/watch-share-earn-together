@@ -26,7 +26,7 @@ describe("daily upload limit", () => {
   });
   it("allows exactly the requested configurable limits", () => {
     expect(UPLOAD_LIMITS).toEqual([1, 2, 3, 5, 10, 0]);
-    const config = { app_name: "Sidoo", logo_url: "", announcement: "", coins_per_1000_pkr: 100, minimum_withdraw_coins: 0, daily_upload_limit: 4 };
+    const config = { app_name: "Sidoo", logo_url: "", announcement: "", daily_upload_limit: 4 };
     expect(remoteConfigSchema.safeParse(config).success).toBe(false);
     for (const limit of UPLOAD_LIMITS) expect(remoteConfigSchema.safeParse({ ...config, daily_upload_limit: limit }).success).toBe(true);
   });
