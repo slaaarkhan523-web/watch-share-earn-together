@@ -59,10 +59,13 @@ function UploadPage() {
 
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop() || "mp4";
+      toast.info("Optimizing video…");
+      const { compressVideo } = await import("@/lib/video-compress");
+      const ready = await compressVideo(file).catch(() => file);
+      const ext = ready.name.split(".").pop() || "mp4";
       const storagePath = `${user.id}/${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage.from("videos").upload(storagePath, file, {
-        contentType: file.type || "video/mp4",
+      const { error: uploadErr } = await supabase.storage.from("videos").upload(storagePath, ready, {
+        contentType: ready.type || "video/mp4",
       });
       if (uploadErr) throw uploadErr;
 

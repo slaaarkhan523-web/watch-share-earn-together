@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <div className="mx-auto h-dvh max-w-lg overflow-hidden bg-background">
+    <div className="mx-auto min-h-dvh max-w-lg bg-background">
       <SplashScreen />
       <VideoFeed />
       <BottomNav />

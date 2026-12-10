@@ -44,5 +44,6 @@ use the editor.
 - Engagement totals (likes/comments/saves/follows) are maintained by DB triggers and shares/views by RPCs; clients never write count columns.
 - Earning unlock targets live in the admin-only-writable earning_requirements row; code defaults are fallbacks only.
 - Payout sources live in the service-only payout_sources table (API keys never returned to clients); approvals record the source name and transaction ID on the withdrawal so history keeps the old source.
-- For You feed keeps a module-level session cache (videos, index, engagement) and pages with range(); never refetch loaded videos so position survives navigation.
+- For You feed scrolls the page itself (html.feed-snap, 2px top gap, downward-drag guard) with a module-level cache and a localStorage position; only the current video and its neighbours hold a src, so phone wrappers never pull-to-refresh and memory stays low.
+- Uploads compress to max 720p / ~5 MB in the browser (src/lib/video-compress.ts) and fall back to the original file if compression fails.
 - Payout error helper uses AI Gateway (openai/gpt-6-astra, streamed server-side) for Main Admin only and only explains; it never triggers payouts.

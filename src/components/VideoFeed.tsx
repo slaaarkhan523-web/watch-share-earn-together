@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   Bookmark,
@@ -50,8 +50,34 @@ export interface FeedVideo {
 
 
 const FEED_PAGE = 8;
+// The page itself scrolls (not an inner box) and never rests at the very top, so phone
+// app wrappers and browsers never see a "pull down to refresh" gesture on the feed.
+const TOP_GAP = 2;
+const POSITION_KEY = "sidoo.feed.position";
 // Lives for the whole app session so the feed keeps its videos and position across pages.
-const feedCache: { videos: FeedVideo[]; index: number; exhausted: boolean } = { videos: [], index: 0, exhausted: false };
+const feedCache: { videos: FeedVideo[]; index: number; exhausted: boolean; inflight: Promise<void> | null } = { videos: [], index: 0, exhausted: false, inflight: null };
+
+function readSavedPosition(): { id: string; index: number } | null {
+  try {
+    const raw = window.localStorage.getItem(POSITION_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { id?: unknown; index?: unknown };
+    return typeof v.id === "string" && typeof v.index === "number" ? { id: v.id, index: v.index } : null;
+  } catch { return null; }
+}
+
+/** Keeps one broken video from taking down the whole feed. */
+class SlideBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override render() {
+    if (this.state.failed) {
+      return <div className="snap-feed-item flex h-[calc(100svh-4rem)] w-full flex-col items-center justify-center gap-3 bg-background px-6 text-center"><p className="text-sm text-muted-foreground">This video couldn't be shown.</p><Button variant="outline" size="sm" onClick={() => this.setState({ failed: false })}>Try again</Button></div>;
+    }
+    return this.props.children;
+  }
+}
+function RenderSlide({ render }: { render: () => ReactNode }) { return <>{render()}</>; }
 
 export function VideoFeed() {
   const {
@@ -79,23 +105,82 @@ export function VideoFeed() {
   const completedIds = useRef(new Set<string>());
   const checkedIds = useRef(new Set<string>());
   const [feedLoading, setFeedLoading] = useState(feedCache.videos.length === 0);
+  const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
+  // Where each video was paused, so it resumes there instead of from the start.
+  const positionsRef = useRef(new Map<string, number>());
+  const blocked = useBlockedIds();
+  const feedItems = videos.filter(video => !blocked.has(video.user_id)).map(video => ({ kind: "video" as const, video }));
+
+  const itemHeight = () => feedRef.current?.querySelector<HTMLElement>(".snap-feed-item")?.offsetHeight || window.innerHeight - 64;
+  const scrollToIndex = (i: number) => window.scrollTo({ top: TOP_GAP + i * itemHeight(), behavior: "instant" as ScrollBehavior });
+
+  // Play only the current video. Videos far away drop their file from memory but stay on the page.
   useEffect(() => {
-    feedRef.current?.querySelectorAll('video').forEach((video, index) => {
-      if (index === activeIndex) void video.play().catch(() => {});
-      else video.pause();
+    feedRef.current?.querySelectorAll("video").forEach((video) => {
+      const i = Number(video.dataset["index"]);
+      if (i === activeIndex) void video.play().catch(() => {});
+      else if (!video.paused) video.pause();
+      if (Math.abs(i - activeIndex) > 1 && !video.getAttribute("src") && video.currentSrc) video.load();
     });
-  }, [activeIndex, videos]);
+  }, [activeIndex, videos, failedIds]);
 
   useEffect(() => { feedCache.videos = videos; }, [videos]);
-  useEffect(() => { feedCache.index = activeIndex; }, [activeIndex]);
-  // Restore the position the user left (back from Profile/Comments etc.)
   useEffect(() => {
-    const el = feedRef.current;
-    if (el && feedCache.index > 0) el.scrollTop = feedCache.index * el.clientHeight;
+    feedCache.index = activeIndex;
+    const current = feedItems[activeIndex]?.video;
+    if (current) { try { window.localStorage.setItem(POSITION_KEY, JSON.stringify({ id: current.id, index: activeIndex })); } catch { /* storage full or blocked */ } }
+  }, [activeIndex, feedItems.length]);
+
+  // The page scrolls with snapping only while the feed is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("feed-snap");
+    let cancelled = false;
+    if (feedCache.videos.length > 0) {
+      requestAnimationFrame(() => scrollToIndex(feedCache.index));
+    } else {
+      void (async () => {
+        const saved = readSavedPosition();
+        await loadPage();
+        let target = 0;
+        for (let tries = 0; saved && tries < 10; tries++) {
+          const found = feedCache.videos.findIndex((v) => v.id === saved.id);
+          if (found >= 0) { target = found; break; }
+          if (feedCache.exhausted || feedCache.videos.length > saved.index) { target = Math.min(saved.index, feedCache.videos.length - 1); break; }
+          await loadPage();
+        }
+        if (cancelled) return;
+        target = Math.max(0, target);
+        feedCache.index = target;
+        setActiveIndex(target);
+        setFeedLoading(false);
+        requestAnimationFrame(() => scrollToIndex(target));
+      })();
+    }
+    return () => { cancelled = true; root.classList.remove("feed-snap"); };
   }, []);
 
-  const loadPage = async () => {
-    if (loadingMoreRef.current || feedCache.exhausted) return;
+  // Block the downward drag at the first video so nothing can treat it as pull-to-refresh.
+  useEffect(() => {
+    let startY = 0;
+    const onStart = (e: TouchEvent) => { startY = e.touches[0]?.clientY ?? 0; };
+    const onMove = (e: TouchEvent) => {
+      const y = e.touches[0]?.clientY ?? 0;
+      const inFeed = e.target instanceof Node && feedRef.current?.contains(e.target);
+      if (inFeed && y > startY && window.scrollY <= TOP_GAP + 1 && e.cancelable) e.preventDefault();
+    };
+    document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: false });
+    return () => { document.removeEventListener("touchstart", onStart); document.removeEventListener("touchmove", onMove); };
+  }, []);
+
+  const loadPage = (): Promise<void> => {
+    if (feedCache.inflight) return feedCache.inflight;
+    if (feedCache.exhausted) return Promise.resolve();
+    feedCache.inflight = fetchPage().finally(() => { feedCache.inflight = null; });
+    return feedCache.inflight;
+  };
+  const fetchPage = async () => {
     loadingMoreRef.current = true;
     const offset = feedCache.videos.length;
     try {
@@ -146,14 +231,12 @@ export function VideoFeed() {
             };
           }),
         );
-        setVideos((prev) => { const seen = new Set(prev.map((v) => v.id)); return [...prev, ...resolved.filter((v) => !seen.has(v.id))]; });
+        const seen = new Set(feedCache.videos.map((v) => v.id));
+        feedCache.videos = [...feedCache.videos, ...resolved.filter((v) => !seen.has(v.id))];
+        setVideos(feedCache.videos);
       }
     } finally { loadingMoreRef.current = false; }
   };
-  useEffect(() => {
-    if (feedCache.videos.length > 0) return;
-    void loadPage().finally(() => setFeedLoading(false));
-  }, []);
   useEffect(() => {
     if (videos.length > 0 && activeIndex >= videos.length - 3) void loadPage();
   }, [activeIndex, videos.length]);
@@ -179,18 +262,23 @@ export function VideoFeed() {
   const bump = (id: string, key: "likes_count" | "saves_count" | "comments_count" | "shares_count", delta: number) =>
     setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, [key]: Math.max(0, v[key] + delta) } : v)));
 
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    if (el.clientHeight === 0) return;
-    const idx = Math.max(0, Math.min(Math.round(el.scrollTop / el.clientHeight), videos.length - 1));
-    if (idx !== activeIndex) {
-      setActiveIndex(idx);
-      scrollCountRef.current += 1;
-      if (canShowAd(appSettings, isVip, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
-        setInterstitialOpen(true);
+  useEffect(() => {
+    const onScroll = () => {
+      if (feedItems.length === 0) return;
+      const h = itemHeight();
+      if (!h) return;
+      const idx = Math.max(0, Math.min(Math.round((window.scrollY - TOP_GAP) / h), feedItems.length - 1));
+      if (idx !== activeIndex) {
+        setActiveIndex(idx);
+        scrollCountRef.current += 1;
+        if (canShowAd(appSettings, isVip, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
+          setInterstitialOpen(true);
+        }
       }
-    }
-  };
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [activeIndex, feedItems.length, appSettings, isVip]);
 
   const handleWatchComplete = async (video: FeedVideo) => {
     if (completedIds.current.has(video.id)) return;
@@ -347,11 +435,8 @@ export function VideoFeed() {
     setCommentText("");
   };
 
-  const blocked = useBlockedIds();
-  const feedItems = videos.filter(video => !blocked.has(video.user_id)).map(video => ({ kind: "video" as const, video }));
-
   return (
-    <div className="relative h-[calc(100dvh-4rem)] w-full overflow-hidden bg-background">
+    <div className="relative w-full bg-background">
       {/* Top Floating Bar */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto flex max-w-lg items-center justify-between px-4 pt-3">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-background/70 px-3 py-1.5 text-xs font-bold backdrop-blur-md">
@@ -371,25 +456,41 @@ export function VideoFeed() {
         </button>
       </div>
 
-      <div className="absolute inset-x-4 top-16 z-30 mx-auto max-w-lg"><EarningStatusBanner /></div>
+      <div className="fixed inset-x-4 top-16 z-30 mx-auto max-w-lg"><EarningStatusBanner /></div>
       {/* Vertical Snap Scroll Feed */}
-      <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll overscroll-none">
-        {videos.length === 0 && <div className="flex h-full flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
+      <div ref={feedRef} className="w-full pb-16" style={{ paddingTop: TOP_GAP }}>
+        {videos.length === 0 && <div className="flex h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
         {feedItems.map((item, idx) => {
           const { video } = item;
           const liked = likedIds.has(video.id);
           const saved = savedIds.has(video.id);
           const followed = followedIds.has(video.user_id);
 
+          const near = Math.abs(idx - activeIndex) <= 1;
+          const failed = failedIds.has(video.id);
+
           return (
-            <div key={video.id} className="snap-feed-item relative flex h-full w-full items-center justify-center bg-background">
+            <SlideBoundary key={video.id}><RenderSlide render={() => (
+            <div className="snap-feed-item relative flex h-[calc(100svh-4rem)] w-full items-center justify-center bg-background">
+              {failed ? (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
+                  <p className="text-sm text-muted-foreground">This video couldn't load.</p>
+                  <Button variant="outline" size="sm" onClick={() => setFailedIds((p) => { const n = new Set(p); n.delete(video.id); return n; })}>Try again</Button>
+                </div>
+              ) : (
               <video
-                src={video.video_url}
+                data-index={idx}
+                src={near ? video.video_url : undefined}
                 className="h-full w-full object-cover"
-                autoPlay={idx === activeIndex}
-                preload={Math.abs(idx - activeIndex) <= 1 ? "auto" : Math.abs(idx - activeIndex) <= 10 ? "metadata" : "none"}
+                preload={idx === activeIndex || idx === activeIndex + 1 ? "auto" : near ? "metadata" : "none"}
                 muted={muted}
                 playsInline
+                onLoadedMetadata={(e) => {
+                  const t = positionsRef.current.get(video.id);
+                  if (t && t < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = t;
+                }}
+                onPause={(e) => { if (e.currentTarget.currentTime > 0) positionsRef.current.set(video.id, e.currentTarget.currentTime); }}
+                onError={(e) => { if (e.currentTarget.getAttribute("src")) setFailedIds((p) => new Set(p).add(video.id)); }}
                 onEnded={() => void handleWatchComplete(video)}
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget;
@@ -398,6 +499,7 @@ export function VideoFeed() {
                   }
                 }}
               />
+              )}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-background/30" />
 
               {/* Right Action Rail */}
@@ -489,6 +591,7 @@ export function VideoFeed() {
                 </div>
               </div>
             </div>
+            )} /></SlideBoundary>
           );
         })}
       </div>

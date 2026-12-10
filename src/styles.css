@@ -212,6 +212,13 @@
   -webkit-text-fill-color: transparent;
 }
 
+html.feed-snap {
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+html.feed-snap::-webkit-scrollbar {
+  display: none;
+}
 .snap-feed {
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
