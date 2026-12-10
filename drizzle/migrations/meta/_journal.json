@@ -78,6 +78,27 @@
       "when": 1796915404659,
       "tag": "0010_private_rate_access_and_bounded_post_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796916095582,
+      "tag": "0011_protect_platform_statistics_and_publish_display_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796916128280,
+      "tag": "0012_require_complete_public_display_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796916199217,
+      "tag": "0013_limit_public_settings_to_read_only_configuration",
+      "breakpoints": true
     }
   ]
 }

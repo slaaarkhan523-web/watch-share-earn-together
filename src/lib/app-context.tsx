@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Language } from "@/lib/i18n";
 
 export type Profile = Tables<"profiles">;
-export type AppSettings = Tables<"app_settings">;
+export type AppSettings = Tables<"app_public_settings">;
 
 interface AppContextValue {
   user: User | null;
@@ -41,7 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const refreshSettings = useCallback(async () => {
-    const { data } = await supabase.from("app_settings").select("*").eq("id", 1).maybeSingle();
+    const { data } = await supabase.from("app_public_settings").select("*").eq("id", 1).maybeSingle();
     if (data) setAppSettings(data);
   }, []);
 
@@ -122,7 +122,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ["own-post"] });
     };
     const channel = supabase.channel(`app-state-${user?.id ?? "public"}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_settings", filter: "id=eq.1" }, () => { void refreshSettings(); refreshEarnings(); });
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_public_settings", filter: "id=eq.1" }, () => { void refreshSettings(); refreshEarnings(); });
     if (user) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => { void loadUserProfile(user); refreshEarnings(); });
     channel.subscribe();
     return () => { void supabase.removeChannel(channel); };

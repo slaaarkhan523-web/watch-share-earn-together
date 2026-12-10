@@ -8,5 +8,6 @@
 - [x] Connect cash-only wallet, creator progress, activity/referrals, and admin controls in the existing design.
 - [x] Verify 30 rule tests and For You/Search/Chats/Profile in the browser; fix build errors.
 - [ ] Live purchase/claim/admin-save checks were not run: test-account creation was declined, and existing balances/settings are left untouched.
-- [ ] Publish after checks; creator and platform shares remain equal for all future verified ads.
+- [x] Request publishing after checks; deployment completion is not yet confirmed. Creator and platform shares remain equal for all future verified ads.
+- [x] Restrict platform statistics to admins while preserving public display settings and live updates; verify anonymous API denial, 32 tests, public pages, and no critical security scan findings.
 - [ ] Real AdMob delivery awaits a native SDK and provider-verified completion integration; no simulated rewards.

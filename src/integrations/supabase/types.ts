@@ -146,6 +146,85 @@ export type Database = {
           },
         ]
       }
+      app_public_settings: {
+        Row: {
+          admob_app_id: string
+          admob_banner_id: string
+          admob_interstitial_id: string
+          admob_native_id: string
+          admob_rewarded_id: string
+          ads_enabled: boolean
+          announcement: string
+          app_name: string
+          banner_enabled: boolean
+          chat_ad_interval: number
+          custom_banner_enabled: boolean
+          custom_banner_link: string
+          custom_banner_photo: string
+          daily_upload_limit: number
+          earning_banner_text: string
+          earning_enabled: boolean
+          id: number
+          interstitial_enabled: boolean
+          logo_url: string
+          native_enabled: boolean
+          rewarded_enabled: boolean
+          updated_at: string
+          video_ad_interval: number
+        }
+        ComputedFields: never
+        Insert: {
+          admob_app_id: string
+          admob_banner_id: string
+          admob_interstitial_id: string
+          admob_native_id: string
+          admob_rewarded_id: string
+          ads_enabled: boolean
+          announcement: string
+          app_name: string
+          banner_enabled: boolean
+          chat_ad_interval: number
+          custom_banner_enabled: boolean
+          custom_banner_link: string
+          custom_banner_photo: string
+          daily_upload_limit: number
+          earning_banner_text: string
+          earning_enabled: boolean
+          id: number
+          interstitial_enabled: boolean
+          logo_url: string
+          native_enabled: boolean
+          rewarded_enabled: boolean
+          updated_at: string
+          video_ad_interval: number
+        }
+        Update: {
+          admob_app_id?: string
+          admob_banner_id?: string
+          admob_interstitial_id?: string
+          admob_native_id?: string
+          admob_rewarded_id?: string
+          ads_enabled?: boolean
+          announcement?: string
+          app_name?: string
+          banner_enabled?: boolean
+          chat_ad_interval?: number
+          custom_banner_enabled?: boolean
+          custom_banner_link?: string
+          custom_banner_photo?: string
+          daily_upload_limit?: number
+          earning_banner_text?: string
+          earning_enabled?: boolean
+          id?: number
+          interstitial_enabled?: boolean
+          logo_url?: string
+          native_enabled?: boolean
+          rewarded_enabled?: boolean
+          updated_at?: string
+          video_ad_interval?: number
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           admob_app_id: string

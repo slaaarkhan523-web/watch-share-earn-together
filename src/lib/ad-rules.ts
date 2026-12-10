@@ -2,7 +2,7 @@ import type { Tables } from '@/integrations/supabase/types';
 
 export type AdFormat = 'banner' | 'interstitial' | 'rewarded' | 'native';
 export const AD_REWARD = { coins: 50, dailyAds: 10, dailyCoins: 500 } as const;
-export function canShowAd(settings: Tables<'app_settings'> | null, isVip: boolean, format: AdFormat): boolean {
+export function canShowAd(settings: Pick<Tables<'app_public_settings'>, 'ads_enabled' | 'banner_enabled' | 'interstitial_enabled' | 'rewarded_enabled' | 'native_enabled'> | null, isVip: boolean, format: AdFormat): boolean {
   return Boolean(settings?.ads_enabled && !isVip && settings[`${format}_enabled`]);
 }
 export function shouldShowInterstitial(count: number, interval: number): boolean {
