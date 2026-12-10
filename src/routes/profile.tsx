@@ -188,11 +188,7 @@ function ProfilePage() {
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-foreground">{item.label}</span>
                       <span className="font-bold text-muted-foreground">
-                        {item.key === "violations"
-                          ? item.met
-                            ? "Clean (100%)"
-                            : `${item.current} violations`
-                          : `${item.current}/${item.target} (${item.percent}%)`}
+                        {`${item.current}/${item.target} (${item.percent}%)`}
                       </span>
                     </div>
                     <Progress value={item.percent} className="h-2" />

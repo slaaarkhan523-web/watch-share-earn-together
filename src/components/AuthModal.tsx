@@ -27,7 +27,7 @@ export function AuthModal() {
     setBusy(true);
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
@@ -36,7 +36,12 @@ export function AuthModal() {
           },
         });
         if (error) throw error;
-        toast.success("Account created! Check your email to confirm your account.");
+        if (data.user && data.user.identities?.length === 0) throw new Error("This email is already registered. Please sign in.");
+        if (!data.session) {
+          const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+          if (signInError) throw signInError;
+        }
+        toast.success("Account created! Welcome to Sidoo.");
         setAuthModalOpen(false);
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -48,7 +53,15 @@ export function AuthModal() {
         setAuthModalOpen(false);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Authentication failed");
+      const msg = err instanceof Error ? err.message : "Authentication failed";
+      const lower = msg.toLowerCase();
+      toast.error(
+        lower.includes("invalid login credentials")
+          ? "Wrong email or password. Please try again."
+          : lower.includes("already registered") || lower.includes("already exists")
+            ? "This email is already registered. Please sign in."
+            : msg,
+      );
     } finally {
       setBusy(false);
     }
