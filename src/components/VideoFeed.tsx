@@ -49,6 +49,10 @@ export interface FeedVideo {
 }
 
 
+const FEED_PAGE = 8;
+// Lives for the whole app session so the feed keeps its videos and position across pages.
+const feedCache: { videos: FeedVideo[]; index: number; exhausted: boolean } = { videos: [], index: 0, exhausted: false };
+
 export function VideoFeed() {
   const {
     user,
@@ -59,8 +63,9 @@ export function VideoFeed() {
   } = useApp();
 
   const referralWatch = useServerFn(recordReferralVideoWatch);
-  const [videos, setVideos] = useState<FeedVideo[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const loadingMoreRef = useRef(false);
+  const [videos, setVideos] = useState<FeedVideo[]>(feedCache.videos);
+  const [activeIndex, setActiveIndex] = useState(feedCache.index);
   const [muted, setMuted] = useState(true);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
@@ -72,7 +77,8 @@ export function VideoFeed() {
   const scrollCountRef = useRef(0);
   const feedRef = useRef<HTMLDivElement>(null);
   const completedIds = useRef(new Set<string>());
-  const [feedLoading, setFeedLoading] = useState(true);
+  const checkedIds = useRef(new Set<string>());
+  const [feedLoading, setFeedLoading] = useState(feedCache.videos.length === 0);
   useEffect(() => {
     feedRef.current?.querySelectorAll('video').forEach((video, index) => {
       if (index === activeIndex) void video.play().catch(() => {});
@@ -80,14 +86,26 @@ export function VideoFeed() {
     });
   }, [activeIndex, videos]);
 
+  useEffect(() => { feedCache.videos = videos; }, [videos]);
+  useEffect(() => { feedCache.index = activeIndex; }, [activeIndex]);
+  // Restore the position the user left (back from Profile/Comments etc.)
   useEffect(() => {
-    const loadFeed = async () => {
+    const el = feedRef.current;
+    if (el && feedCache.index > 0) el.scrollTop = feedCache.index * el.clientHeight;
+  }, []);
+
+  const loadPage = async () => {
+    if (loadingMoreRef.current || feedCache.exhausted) return;
+    loadingMoreRef.current = true;
+    const offset = feedCache.videos.length;
+    try {
       const { data } = await supabase
         .from("discovery_videos")
         .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count, boost_expires_at")
         .order("boost_expires_at", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
-        .limit(30);
+        .range(offset, offset + FEED_PAGE - 1);
+      if (!data || data.length < FEED_PAGE) feedCache.exhausted = true;
 
       if (data && data.length > 0) {
         const authorIds = Array.from(new Set(data.map((v) => v.user_id)));
@@ -103,7 +121,7 @@ export function VideoFeed() {
             if (v.storage_path) {
               const { data: signed } = await supabase.storage
                 .from("videos")
-                .createSignedUrl(v.storage_path, 3600);
+                .createSignedUrl(v.storage_path, 21600);
               if (signed?.signedUrl) finalUrl = signed.signedUrl;
             }
             const p = authorById.get(v.user_id) ?? null;
@@ -128,24 +146,33 @@ export function VideoFeed() {
             };
           }),
         );
-        setVideos(resolved);
+        setVideos((prev) => { const seen = new Set(prev.map((v) => v.id)); return [...prev, ...resolved.filter((v) => !seen.has(v.id))]; });
       }
-    };
-    void loadFeed().finally(() => setFeedLoading(false));
+    } finally { loadingMoreRef.current = false; }
+  };
+  useEffect(() => {
+    if (feedCache.videos.length > 0) return;
+    void loadPage().finally(() => setFeedLoading(false));
   }, []);
+  useEffect(() => {
+    if (videos.length > 0 && activeIndex >= videos.length - 3) void loadPage();
+  }, [activeIndex, videos.length]);
 
   useEffect(() => {
-    if (!user || videos.length === 0) { setLikedIds(new Set()); setSavedIds(new Set()); setFollowedIds(new Set()); return; }
-    const ids = videos.map((v) => v.id);
-    const authors = Array.from(new Set(videos.map((v) => v.user_id)));
+    if (!user) { checkedIds.current.clear(); setLikedIds(new Set()); setSavedIds(new Set()); setFollowedIds(new Set()); return; }
+    const fresh = videos.filter((v) => !checkedIds.current.has(v.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((v) => checkedIds.current.add(v.id));
+    const ids = fresh.map((v) => v.id);
+    const authors = Array.from(new Set(fresh.map((v) => v.user_id)));
     void Promise.all([
       supabase.from("video_likes").select("video_id").eq("user_id", user.id).in("video_id", ids),
       supabase.from("video_saves").select("video_id").eq("user_id", user.id).in("video_id", ids),
       supabase.from("follows").select("following_id").eq("follower_id", user.id).in("following_id", authors),
     ]).then(([l, sv, f]) => {
-      setLikedIds(new Set((l.data ?? []).map((r) => r.video_id)));
-      setSavedIds(new Set((sv.data ?? []).map((r) => r.video_id)));
-      setFollowedIds(new Set((f.data ?? []).map((r) => r.following_id)));
+      setLikedIds((p) => new Set([...p, ...(l.data ?? []).map((r) => r.video_id)]));
+      setSavedIds((p) => new Set([...p, ...(sv.data ?? []).map((r) => r.video_id)]));
+      setFollowedIds((p) => new Set([...p, ...(f.data ?? []).map((r) => r.following_id)]));
     });
   }, [user, videos]);
 
@@ -345,7 +372,7 @@ export function VideoFeed() {
 
       <div className="absolute inset-x-4 top-16 z-30 mx-auto max-w-lg"><EarningStatusBanner /></div>
       {/* Vertical Snap Scroll Feed */}
-      <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll">
+      <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll overscroll-contain">
         {videos.length === 0 && <div className="flex h-full flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
         {feedItems.map((item, idx) => {
           const { video } = item;
@@ -359,7 +386,7 @@ export function VideoFeed() {
                 src={video.video_url}
                 className="h-full w-full object-cover"
                 autoPlay={idx === activeIndex}
-                preload="metadata"
+                preload={Math.abs(idx - activeIndex) <= 2 ? "auto" : "metadata"}
                 muted={muted}
                 playsInline
                 onEnded={() => void handleWatchComplete(video)}
