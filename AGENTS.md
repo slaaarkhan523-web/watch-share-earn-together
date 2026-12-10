@@ -34,3 +34,7 @@ use the editor.
 - Store VIP entitlements separately with admin-only writes, and reward completions with service-only atomic crediting; client input cannot establish paid eligibility.
 - Direct messages use participant-scoped policies and bounded reads; conversations must not expose other users' private messages.
 - Keep Google OAuth on the managed Lovable helper with account-selection parameters at the sign-in call; this preserves preview session handling and prevents silent account reuse.
+- Mint coins only through claim_daily_streak and service-verified ad rewards; atomic server coin spending prevents forged boosts and never changes cash balances.
+- Boost functions use authenticated RPCs and discovery views expose only currently active promotion expiry; expiry-based filtering avoids polling jobs and enforces one active boost per kind.
+- Store creator rates in admin-only rate tables, never public settings or profiles; owner earning APIs return aggregates only to avoid exposing configured rates.
+- Post earnings pages fetch ownership-scoped single-post aggregates; profile summaries remain bounded to avoid unbounded growth.
