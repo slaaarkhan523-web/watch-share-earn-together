@@ -181,7 +181,8 @@ export function VideoFeed() {
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
-    const idx = Math.round(el.scrollTop / el.clientHeight);
+    if (el.clientHeight === 0) return;
+    const idx = Math.max(0, Math.min(Math.round(el.scrollTop / el.clientHeight), videos.length - 1));
     if (idx !== activeIndex) {
       setActiveIndex(idx);
       scrollCountRef.current += 1;
@@ -372,7 +373,7 @@ export function VideoFeed() {
 
       <div className="absolute inset-x-4 top-16 z-30 mx-auto max-w-lg"><EarningStatusBanner /></div>
       {/* Vertical Snap Scroll Feed */}
-      <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll overscroll-contain">
+      <div ref={feedRef} onScroll={handleScroll} className="snap-feed h-full w-full overflow-y-scroll overscroll-none">
         {videos.length === 0 && <div className="flex h-full flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
         {feedItems.map((item, idx) => {
           const { video } = item;
@@ -386,7 +387,7 @@ export function VideoFeed() {
                 src={video.video_url}
                 className="h-full w-full object-cover"
                 autoPlay={idx === activeIndex}
-                preload={Math.abs(idx - activeIndex) <= 2 ? "auto" : "metadata"}
+                preload={Math.abs(idx - activeIndex) <= 1 ? "auto" : Math.abs(idx - activeIndex) <= 10 ? "metadata" : "none"}
                 muted={muted}
                 playsInline
                 onEnded={() => void handleWatchComplete(video)}
