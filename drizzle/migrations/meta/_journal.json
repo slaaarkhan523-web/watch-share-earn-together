@@ -99,6 +99,13 @@
       "when": 1796916199217,
       "tag": "0013_limit_public_settings_to_read_only_configuration",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796917834598,
+      "tag": "0014_single_owner_admin",
+      "breakpoints": true
     }
   ]
 }

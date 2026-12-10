@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ArrowDownLeft, ArrowRight, Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDollarSign, Film, Flag, LayoutDashboard, Loader2, LockKeyhole, LogOut, Menu, Plus, Search, Settings2, Shield, ShieldCheck, Trash2, Users, X } from "lucide-react";
+import { Activity, ArrowDownLeft, ArrowRight, Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDollarSign, Film, Flag, LayoutDashboard, Loader2, LockKeyhole, LogOut, Menu, Plus, Search, Settings2, Shield, ShieldCheck, Trash2, Users, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
@@ -10,18 +11,18 @@ import { Input } from "@/components/ui/input";
 import { EarningRateControl, UserRateButton } from "@/components/admin/EarningRateControl";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { adminRecordAction, createSubAdmin, getAdminAccess, getAdminDashboard, getRemoteConfig, listAdminRecords, saveRemoteConfig, getEarningControls, saveEarningControls, setUserEarning, reviewWithdrawal } from "@/lib/admin.functions";
+import { adminRecordAction, getAdminAccess, getAdminDashboard, getRemoteConfig, listAdminRecords, saveRemoteConfig, getEarningControls, saveEarningControls, setUserEarning, reviewWithdrawal } from "@/lib/admin.functions";
 import { canManage, uploadUsage, UPLOAD_LIMITS, type AdminAccess, type RemoteConfig } from "@/lib/admin-rules";
 
-type Section = "dashboard" | "users" | "videos" | "withdraws" | "reports" | "settings" | "subadmins";
+type Section = "dashboard" | "users" | "videos" | "withdraws" | "reports" | "settings" | "boosts";
 const sections = [
   { id: "dashboard", label: "Overview", icon: LayoutDashboard },
   { id: "users", label: "Users", icon: Users },
   { id: "videos", label: "Videos", icon: Film },
   { id: "withdraws", label: "Withdrawals", icon: ArrowDownLeft },
   { id: "reports", label: "Reported videos", icon: Flag },
-  { id: "settings", label: "Remote config", icon: Settings2 },
-  { id: "subadmins", label: "Sub-admins", icon: ShieldCheck },
+  { id: "settings", label: "Earning rates & config", icon: Settings2 },
+  { id: "boosts", label: "Boost management", icon: Zap },
 ] as const;
 
 function Brand() {
@@ -34,44 +35,22 @@ export function AdminPanel() {
   const accessFn = useServerFn(getAdminAccess);
   const [section, setSection] = useState<Section>("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [signingIn, setSigningIn] = useState(false);
-  const [loginError, setLoginError] = useState("");
+  const navigate = useNavigate();
   const accessQuery = useQuery({ queryKey: ["admin", "access", user?.id], queryFn: () => accessFn(), enabled: Boolean(user), retry: false });
   const access = accessQuery.data;
-  const authorized = access && (access.mainAdmin || access.users || access.videos || access.withdraws);
-
-  async function login(e: FormEvent) {
-    e.preventDefault(); setSigningIn(true); setLoginError("");
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) { setLoginError("Email or password is incorrect."); return; }
-      setPassword(""); await queryClient.invalidateQueries({ queryKey: ["admin"] });
-    } catch { setLoginError("Sign-in is unavailable. Please try again."); }
-    finally { setSigningIn(false); }
-  }
+  const authorized = access?.mainAdmin === true;
   async function logout() {
     await queryClient.cancelQueries({ queryKey: ["admin"] });
     queryClient.removeQueries({ queryKey: ["admin"] });
-    await supabase.auth.signOut(); setSection("dashboard");
+    await supabase.auth.signOut(); setSection("dashboard"); await navigate({ to: "/admin/login" });
   }
 
   if (loading || (user && accessQuery.isPending)) return <div className="admin-theme flex min-h-screen items-center justify-center bg-background text-foreground"><Loader2 className="animate-spin text-primary" /></div>;
 
-  if (!authorized) return <div className="admin-theme min-h-screen bg-background text-foreground">
-    <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-7"><Brand /><span className="flex items-center gap-2 text-xs text-muted-foreground"><Shield size={14} /> Secure access</span></header>
-    <main className="mx-auto grid max-w-6xl gap-12 px-6 py-12 md:grid-cols-2 md:items-center md:gap-20 md:py-24">
-      <div><div className="mb-7 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary"><span className="h-2 w-2 rounded-full bg-primary" /> Sidoo administration</div><h1 className="font-display text-5xl font-bold leading-tight md:text-6xl">Your app.<br />Your control<span className="text-primary">.</span></h1><div className="mt-9 flex gap-5 border-t border-border pt-6 text-muted-foreground"><Users size={22} /><Film size={22} /><CircleDollarSign size={22} /><ShieldCheck size={22} /></div></div>
-      <section className="rounded-lg border border-border bg-card p-7 md:p-9"><LockKeyhole className="mb-6 text-primary" size={28} /><h2 className="text-2xl font-semibold">Admin sign in</h2><p className="mt-2 text-sm text-muted-foreground">Authorized accounts only.</p>
-        {user && <div role="alert" className="mt-5 rounded-md border border-primary/30 bg-primary/10 p-3 text-sm">{accessQuery.isError ? "Admin access could not be checked. Try again." : "This account does not have admin access."}<Button variant="link" className="block h-auto px-0 py-2 text-primary" onClick={() => void logout()}>Use another account</Button></div>}
-        <form onSubmit={e => void login(e)} className="mt-7 space-y-5"><label className="block space-y-2 text-sm"><span>Email address</span><Input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="h-12 bg-background" /></label><label className="block space-y-2 text-sm"><span>Password</span><Input type="password" autoComplete="current-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" className="h-12 bg-background" /></label>{loginError && <p role="alert" className="text-sm text-primary">{loginError}</p>}<Button type="submit" disabled={signingIn} className="h-12 w-full">{signingIn ? <Loader2 className="animate-spin" /> : <>Sign in <ArrowRight size={17} /></>}</Button></form>
-        <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck size={14} /> Password-protected · Permission-controlled</p>
-      </section>
-    </main><footer className="mx-auto max-w-7xl border-t border-border px-6 py-6 text-xs text-muted-foreground">Sidoo Admin Console</footer>
-  </div>;
+  if (!user) return <Navigate to="/admin/login" />;
+  if (!authorized) return <div className="admin-theme flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground"><LockKeyhole className="text-primary" size={36} /><h1 className="font-display text-4xl font-bold">Access Denied</h1><p className="max-w-sm text-sm text-muted-foreground">This account is not allowed to open the admin panel.</p><Button variant="outline" onClick={() => void navigate({ to: "/" })}>Back to Sidoo</Button></div>;
 
-  const available = sections.filter(item => item.id === "dashboard" || canManage(access, item.id === "subadmins" ? "settings" : item.id === "reports" ? "videos" : item.id));
+  const available = sections.filter(item => item.id === "dashboard" || canManage(access, item.id === "boosts" ? "settings" : item.id === "reports" ? "videos" : item.id));
   const active = available.find(item => item.id === section) ?? available[0];
   const current = active?.id ?? "dashboard";
   return <div className="admin-theme min-h-screen bg-background text-foreground">
@@ -79,12 +58,12 @@ export function AdminPanel() {
       <div className="flex items-center justify-between"><Brand /><Button size="icon" variant="ghost" aria-label="Close navigation" className="lg:hidden" onClick={() => setMenuOpen(false)}><X size={18} /></Button></div>
       <p className="mb-3 mt-12 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Workspace</p>
       <nav className="space-y-1">{available.map(item => <Button key={item.id} variant="ghost" onClick={() => { setSection(item.id); setMenuOpen(false); }} className={`h-11 w-full justify-start gap-3 px-3 ${current === item.id ? "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary" : "text-muted-foreground"}`}><item.icon size={18} />{item.label}{current === item.id && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}</Button>)}</nav>
-      <div className="mt-auto border-t border-border pt-6"><div className="mb-4 flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-md bg-secondary"><Shield size={18} className="text-primary" /></div><div className="min-w-0"><p className="text-sm font-semibold">{access.mainAdmin ? "Main admin" : "Sub-admin"}</p><p className="truncate text-xs text-muted-foreground">{user?.email}</p></div></div><Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={() => void logout()}><LogOut size={17} />Sign out</Button></div>
+      <div className="mt-auto border-t border-border pt-6"><div className="mb-4 flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-md bg-secondary"><Shield size={18} className="text-primary" /></div><div className="min-w-0"><p className="text-sm font-semibold">Main admin</p><p className="truncate text-xs text-muted-foreground">{user?.email}</p></div></div><Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={() => void logout()}><LogOut size={17} />Admin Logout</Button></div>
     </aside>
     {menuOpen && <div className="fixed inset-0 z-30 bg-background/80 lg:hidden" onClick={() => setMenuOpen(false)} />}
     <div className="lg:pl-64"><header className="flex h-20 items-center justify-between gap-4 border-b border-border px-5 md:px-10"><div className="flex items-center gap-3"><Button size="icon" variant="ghost" className="lg:hidden" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={20} /></Button><span className="text-sm text-muted-foreground">Admin console <span className="mx-3 text-border">/</span><span className="text-foreground">{active?.label}</span></span></div><span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Live</span></header>
       <main className="mx-auto max-w-7xl px-5 py-8 md:px-10 md:py-10"><div className="mb-8"><p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-primary">Sidoo control center</p><h1 className="text-3xl font-semibold">{current === "dashboard" ? "Dashboard" : active?.label}</h1></div>
-        {current === "dashboard" ? <Dashboard access={access} navigate={setSection} /> : current === "settings" ? <RemoteSettings /> : current === "subadmins" ? <SubAdmins /> : <Records section={current} mainAdmin={access.mainAdmin} />}
+        {current === "dashboard" ? <Dashboard access={access} navigate={setSection} /> : current === "settings" ? <RemoteSettings /> : current === "boosts" ? <Boosts /> : <Records section={current} mainAdmin={access.mainAdmin} />}
       </main><footer className="mx-5 flex flex-wrap justify-between gap-3 border-t border-border py-6 text-[11px] text-muted-foreground md:mx-10"><span>Sidoo Admin Console</span><span>{access.mainAdmin ? "Full administrator access" : "Restricted administrator access"}</span></footer>
     </div>
   </div>;
@@ -96,8 +75,10 @@ function Dashboard({ access, navigate }: { access: AdminAccess; navigate: (secti
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState retry={() => void query.refetch()} />;
   const metrics = [{ label: "Total users", value: query.data.users.toLocaleString(), icon: Users }, { label: "Total videos", value: query.data.videos.toLocaleString(), icon: Film }, { label: "Total earnings", value: `$${query.data.earnings.toFixed(2)}`, icon: CircleDollarSign }, { label: "Total withdrawals", value: query.data.withdraws.toLocaleString(), icon: ArrowDownLeft }];
+  const revenue = query.data.revenue;
   return <><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((metric, index) => <div key={metric.label} className="rounded-lg border border-border bg-card p-5"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">{metric.label}</p><metric.icon size={17} className="text-primary" /></div><p className="mt-6 font-display text-3xl font-semibold">{metric.value}</p><p className="mt-3 text-[10px] uppercase tracking-widest text-muted-foreground">{index === 2 ? "Recorded AdMob revenue · USD" : "All time"}</p></div>)}</div>
-    <div className="mt-10 flex items-center justify-between border-b border-border pb-4"><h2 className="text-lg font-semibold">Management</h2><Activity size={18} className="text-muted-foreground" /></div><div className="grid gap-x-8 md:grid-cols-2">{sections.filter(item => item.id !== "dashboard" && canManage(access, item.id === "reports" ? "videos" : item.id === "subadmins" ? "settings" : item.id)).map(item => <Button key={item.id} variant="ghost" className="h-20 justify-start gap-4 rounded-none border-b border-border px-0 hover:bg-transparent hover:text-primary" onClick={() => navigate(item.id)}><item.icon className="text-primary" size={21} /><span className="text-sm font-medium">{item.label}</span><ArrowRight className="ml-auto text-muted-foreground" size={17} /></Button>)}</div></>;
+    <section className="mt-6 rounded-lg border border-primary/50 bg-card p-6"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Total Platform Revenue</h2><span className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-muted-foreground"><LockKeyhole size={12} />Admin only</span></div><div className="mt-5 grid gap-4 sm:grid-cols-4">{[["Platform share", revenue.platform_usd], ["Creator share", revenue.creator_usd], ["Total ad revenue", revenue.total_usd]].map(([label, value]) => <div key={label as string}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 font-display text-2xl font-semibold">${(value as number).toFixed(4)}</p></div>)}<div><p className="text-xs text-muted-foreground">Verified ad views</p><p className="mt-2 font-display text-2xl font-semibold">{revenue.ad_views.toLocaleString()}</p></div></div></section>
+    <div className="mt-10 flex items-center justify-between border-b border-border pb-4"><h2 className="text-lg font-semibold">Management</h2><Activity size={18} className="text-muted-foreground" /></div><div className="grid gap-x-8 md:grid-cols-2">{sections.filter(item => item.id !== "dashboard" && canManage(access, item.id === "reports" ? "videos" : item.id === "boosts" ? "settings" : item.id)).map(item => <Button key={item.id} variant="ghost" className="h-20 justify-start gap-4 rounded-none border-b border-border px-0 hover:bg-transparent hover:text-primary" onClick={() => navigate(item.id)}><item.icon className="text-primary" size={21} /><span className="text-sm font-medium">{item.label}</span><ArrowRight className="ml-auto text-muted-foreground" size={17} /></Button>)}</div></>;
 }
 
 function Records({ section, mainAdmin }: { section: "users" | "videos" | "withdraws" | "reports"; mainAdmin: boolean }) {
@@ -160,26 +141,6 @@ function ConfigForm({ initial }: { initial: RemoteConfig }) {
   </form>;
 }
 
-function SubAdmins() {
-  const [page, setPage] = useState(0);
-  const [search, setSearch] = useState("");
-  const [term, setTerm] = useState("");
-  const [chosen, setChosen] = useState<{ id: string; username: string } | null>(null);
-  const [permissions, setPermissions] = useState({ manage_users: true, manage_videos: false, manage_withdraws: false });
-  const [busy, setBusy] = useState(false);
-  const list = useServerFn(listAdminRecords);
-  const create = useServerFn(createSubAdmin);
-  const remove = useServerFn(adminRecordAction);
-  const client = useQueryClient();
-  const query = useQuery({ queryKey: ["admin", "subadmins", page], queryFn: () => list({ data: { section: "subadmins", page, search: "" } }) });
-  const candidates = useQuery({ queryKey: ["admin", "candidates", term], queryFn: () => list({ data: { section: "users", page: 0, search: term } }), enabled: term.length > 0 });
-  async function submit(e: FormEvent) { e.preventDefault(); if (!chosen) return; setBusy(true); try { await create({ data: { user_id: chosen.id, ...permissions } }); toast.success("Sub-admin access saved"); setChosen(null); setTerm(""); setSearch(""); await client.invalidateQueries({ queryKey: ["admin", "subadmins"] }); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create sub-admin"); } finally { setBusy(false); } }
-  async function revoke(id: string) { setBusy(true); try { await remove({ data: { action: "remove-subadmin", id } }); await client.invalidateQueries({ queryKey: ["admin"] }); toast.success("Sub-admin access removed"); } catch { toast.error("Could not remove access"); } finally { setBusy(false); } }
-  return <><section className="mb-9 max-w-2xl border-b border-border pb-8"><h2 className="text-lg font-semibold">Create sub-admin</h2><p className="mt-2 text-sm text-muted-foreground">Choose an existing Sidoo account.</p><div className="mt-5 flex gap-2"><Input aria-label="Search sub-admin account" placeholder="Search username" value={search} onChange={e => setSearch(e.target.value)} /><Button size="icon" variant="secondary" aria-label="Find account" onClick={() => setTerm(search)}><Search size={17} /></Button></div>{candidates.isFetching && <p className="mt-3 text-xs text-muted-foreground">Finding accounts…</p>}{candidates.isError && <p role="alert" className="mt-3 text-xs text-primary">Account search failed. Try again.</p>}{candidates.data?.users && !chosen && <div className="mt-2 max-h-44 overflow-y-auto">{candidates.data.users.length === 0 ? <p className="py-3 text-xs text-muted-foreground">No accounts found.</p> : candidates.data.users.map(candidate => <Button key={candidate.id} variant="ghost" className="w-full justify-start" disabled={candidate.is_banned} onClick={() => setChosen({ id: candidate.id, username: candidate.username })}>@{candidate.username}{candidate.is_banned && " · Blocked"}<Plus size={14} className="ml-auto" /></Button>)}</div>}
-    <form onSubmit={e => void submit(e)} className="mt-5">{chosen && <p className="mb-4 flex items-center gap-2 text-sm text-primary"><Check size={15} />@{chosen.username}<Button variant="ghost" size="icon" aria-label="Clear selected account" onClick={() => setChosen(null)}><X size={14} /></Button></p>}<div className="space-y-4">{([["manage_users", "Manage users"], ["manage_videos", "Manage videos & reports"], ["manage_withdraws", "View withdrawals"]] as const).map(([key, label]) => <label key={key} className="flex items-center justify-between text-sm"><span>{label}</span><Switch checked={permissions[key]} onCheckedChange={checked => setPermissions(value => ({ ...value, [key]: checked }))} /></label>)}</div><div className="mt-6 flex flex-wrap items-center justify-between gap-4"><p className="flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole size={13} />Settings access is never granted.</p><Button type="submit" disabled={!chosen || busy || !Object.values(permissions).some(Boolean)}><Plus size={16} />Create sub-admin</Button></div></form></section>
-    <h2 className="mb-5 text-lg font-semibold">Active sub-admins</h2>{query.isPending ? <Loading /> : query.isError ? <ErrorState retry={() => void query.refetch()} /> : query.data.count === 0 ? <EmptyState icon={ShieldCheck} text="No sub-admins yet" /> : <div className="divide-y divide-border">{query.data.subadmins?.map(admin => <div key={admin.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5"><div><p className="text-sm font-semibold">{admin.profiles?.display_name || admin.profiles?.username}</p><p className="mt-1 text-xs text-muted-foreground">@{admin.profiles?.username} · {[admin.manage_users && "Users", admin.manage_videos && "Videos", admin.manage_withdraws && "Withdrawals"].filter(Boolean).join(" / ")}</p></div><Button variant="outline" size="sm" disabled={busy} onClick={() => void revoke(admin.user_id)}><Trash2 size={14} />Remove access</Button></div>)}</div>}<Pagination page={page} count={query.data?.count ?? 0} change={setPage} /></>;
-}
-
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="block space-y-2 text-xs text-muted-foreground"><span>{label}</span><div className="text-foreground">{children}</div></label>; }
 function Status({ label }: { label: string }) { return <span className={`inline-flex items-center gap-1.5 text-xs capitalize ${["blocked", "removed", "rejected"].includes(label.toLowerCase()) ? "text-primary" : "text-muted-foreground"}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{label}</span>; }
 function Loading() { return <div className="flex h-48 items-center justify-center"><Loader2 className="animate-spin text-primary" size={23} /></div>; }
@@ -207,4 +168,21 @@ function EarningControls() {
     <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-bold">EARNING FOR WHOLE APP: {enabled ? "ON" : "OFF"}</h2><p className="mt-1 text-sm text-muted-foreground">{enabled ? "Cash earning and withdrawals are open for unlocked users." : "Everyone sees the banner and withdrawals are closed. Coins and progress keep counting."}</p></div><Switch aria-label="Earning for whole app" className="scale-150" checked={enabled} disabled={busy} onCheckedChange={checked => void save({ earning_enabled: checked, earning_banner_text: banner })} /></div>
     <form className="mt-5 flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void save({ earning_enabled: enabled, earning_banner_text: banner }); }}><Field label="Banner text"><Input value={banner} maxLength={120} required onChange={e => setText(e.target.value)} className="sm:w-80" /></Field><Button type="submit" variant="secondary" disabled={busy}>Save banner text</Button></form>
   </section>;
+}
+
+function Boosts() {
+  const [page, setPage] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const list = useServerFn(listAdminRecords);
+  const act = useServerFn(adminRecordAction);
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["admin", "boosts", page], queryFn: () => list({ data: { section: "boosts", page, search: "" } }) });
+  async function cancel(id: string) { setBusy(true); try { await act({ data: { action: "cancel-boost", id } }); toast.success("Boost cancelled"); await client.invalidateQueries({ queryKey: ["admin", "boosts"] }); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not cancel boost"); } finally { setBusy(false); } }
+  if (query.isPending) return <Loading />;
+  if (query.isError) return <ErrorState retry={() => void query.refetch()} />;
+  if (query.data.count === 0) return <EmptyState icon={Zap} text="No boosts yet" />;
+  const now = Date.now();
+  return <div><div className="overflow-x-auto rounded-lg border border-border"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-card text-xs text-muted-foreground"><tr><th className="px-5 py-3">User</th><th className="px-5 py-3">Type</th><th className="px-5 py-3">Package</th><th className="px-5 py-3">Ends</th><th className="px-5 py-3">Status</th><th className="px-5 py-3" /></tr></thead><tbody>
+    {query.data.boosts?.map(b => { const live = !b.cancelled_at && new Date(b.expires_at).getTime() > now; return <tr key={b.id} className="border-t border-border"><td className="px-5 py-4">@{b.profiles?.username ?? "Unknown"}</td><td className="px-5 py-4">{b.kind === "profile" ? "Profile" : `Post${b.videos?.title ? ` · ${b.videos.title}` : ""}`}</td><td className="px-5 py-4">{b.hours}h · {b.coins_spent} coins</td><td className="px-5 py-4 text-xs text-muted-foreground">{new Date(b.expires_at).toLocaleString()}</td><td className="px-5 py-4"><Status label={b.cancelled_at ? "Cancelled" : live ? "Active" : "Expired"} /></td><td className="px-5 py-4 text-right">{live && <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancel(b.id)}>Cancel</Button>}</td></tr>; })}
+  </tbody></table></div><Pagination page={page} count={query.data.count} change={setPage} /></div>;
 }

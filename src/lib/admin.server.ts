@@ -9,11 +9,13 @@ export async function adminAccess(client: SupabaseClient<Database>, userId: stri
     client.from("profiles").select("is_banned").eq("id", userId).maybeSingle(),
   ]);
   if (roleError || permissionError || profile?.is_banned) throw new Error("Admin access unavailable");
-  return { mainAdmin: mainAdmin === true, users: permissions?.manage_users === true, videos: permissions?.manage_videos === true, withdraws: permissions?.manage_withdraws === true };
+  void permissions; // sub-admins are retired: only the owner admin has access
+  const main = mainAdmin === true;
+  return { mainAdmin: main, users: main, videos: main, withdraws: main };
 }
 
 export async function authorizeAdmin(client: SupabaseClient<Database>, userId: string, permission?: AdminPermission | "settings") {
   const access = await adminAccess(client, userId);
-  if (permission ? !canManage(access, permission) : !access.mainAdmin && !access.users && !access.videos && !access.withdraws) throw new Error("Admin access required");
+  if (!access.mainAdmin || (permission && !canManage(access, permission))) throw new Error("Admin access required");
   return access;
 }

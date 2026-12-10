@@ -34,3 +34,11 @@ describe("daily upload limit", () => {
     expect(uploadUsage(200, 0).exhausted).toBe(false);
   });
 });
+import { isAdminEmail } from "../lib/admin-rules";
+describe("owner-only admin", () => {
+  it("accepts only the owner email", () => {
+    expect(isAdminEmail(" SALSSLA0119@gmail.com ")).toBe(true);
+    expect(isAdminEmail("slaaarkhan523@gmail.com")).toBe(false);
+    expect(isAdminEmail(null)).toBe(false);
+  });
+});

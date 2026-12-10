@@ -12,16 +12,17 @@ export const getAdminDashboard = createServerFn({ method: "POST" }).middleware([
   const { authorizeAdmin } = await import("./admin.server");
   await authorizeAdmin(context.supabase, context.userId);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.rpc("admin_dashboard_totals");
-  if (error) throw new Error("Could not load dashboard");
-  return z.object({ users: z.number(), videos: z.number(), earnings: z.number(), withdraws: z.number() }).parse(data);
+  const [{ data, error }, { data: revenue, error: revenueError }] = await Promise.all([supabaseAdmin.rpc("admin_dashboard_totals"), supabaseAdmin.rpc("admin_revenue_totals")]);
+  if (error || revenueError) throw new Error("Could not load dashboard");
+  const totals = z.object({ users: z.number(), videos: z.number(), earnings: z.number(), withdraws: z.number() }).parse(data);
+  return { ...totals, revenue: z.object({ total_usd: z.number(), platform_usd: z.number(), creator_usd: z.number(), ad_views: z.number() }).parse(revenue) };
 });
 
 export const listAdminRecords = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ section: z.enum(["users", "videos", "withdraws", "reports", "subadmins"]), page: z.number().int().min(0).max(100000), search: z.string().max(100).default("") }))
+  .inputValidator(z.object({ section: z.enum(["users", "videos", "withdraws", "reports", "subadmins", "boosts"]), page: z.number().int().min(0).max(100000), search: z.string().max(100).default("") }))
   .handler(async ({ data, context }) => {
     const { authorizeAdmin } = await import("./admin.server");
-    await authorizeAdmin(context.supabase, context.userId, data.section === "reports" ? "videos" : data.section === "subadmins" ? "settings" : data.section);
+    await authorizeAdmin(context.supabase, context.userId, data.section === "reports" ? "videos" : data.section === "subadmins" || data.section === "boosts" ? "settings" : data.section);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const from = data.page * 20;
     if (data.section === "users") {
@@ -47,16 +48,21 @@ export const listAdminRecords = createServerFn({ method: "POST" }).middleware([r
       if (error) throw new Error("Could not load reports");
       return { reports: reports ?? [], count: count ?? 0 };
     }
+    if (data.section === "boosts") {
+      const { data: boosts, count, error } = await supabaseAdmin.from("boosts").select("id, kind, hours, coins_spent, starts_at, expires_at, cancelled_at, videos(title), profiles(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
+      if (error) throw new Error("Could not load boosts");
+      return { boosts: boosts ?? [], count: count ?? 0 };
+    }
     const { data: subadmins, count, error } = await supabaseAdmin.from("admin_permissions").select("user_id, manage_users, manage_videos, manage_withdraws, profiles(username, display_name)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
     if (error) throw new Error("Could not load sub-admins");
     return { subadmins: subadmins ?? [], count: count ?? 0 };
   });
 
 export const adminRecordAction = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ action: z.enum(["block", "unblock", "delete-video", "approve-video", "ignore-report", "remove-subadmin"]), id: z.uuid() }))
+  .inputValidator(z.object({ action: z.enum(["block", "unblock", "delete-video", "approve-video", "ignore-report", "remove-subadmin", "cancel-boost"]), id: z.uuid() }))
   .handler(async ({ data, context }) => {
     const { authorizeAdmin } = await import("./admin.server");
-    await authorizeAdmin(context.supabase, context.userId, data.action === "remove-subadmin" ? "settings" : data.action === "block" || data.action === "unblock" ? "users" : "videos");
+    await authorizeAdmin(context.supabase, context.userId, data.action === "remove-subadmin" || data.action === "cancel-boost" ? "settings" : data.action === "block" || data.action === "unblock" ? "users" : "videos");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (data.action === "block" || data.action === "unblock") {
       const { data: isMain } = await supabaseAdmin.rpc("has_role", { _user_id: data.id, _role: "admin" });
@@ -66,6 +72,9 @@ export const adminRecordAction = createServerFn({ method: "POST" }).middleware([
     } else if (data.action === "ignore-report") {
       const { error } = await supabaseAdmin.from("video_reports").update({ is_ignored: true }).eq("id", data.id).select("id").single();
       if (error) throw new Error("Could not ignore report");
+    } else if (data.action === "cancel-boost") {
+      const { error } = await supabaseAdmin.from("boosts").update({ cancelled_at: new Date().toISOString() }).eq("id", data.id).is("cancelled_at", null).select("id").single();
+      if (error) throw new Error("Could not cancel boost");
     } else if (data.action === "remove-subadmin") {
       const { error } = await supabaseAdmin.from("admin_permissions").delete().eq("user_id", data.id).select("user_id").single();
       if (error) throw new Error("Could not remove sub-admin");
@@ -101,6 +110,7 @@ export const createSubAdmin = createServerFn({ method: "POST" }).middleware([req
   .handler(async ({ data, context }) => {
     const { authorizeAdmin } = await import("./admin.server");
     await authorizeAdmin(context.supabase, context.userId, "settings");
+    throw new Error("Only the owner account can be an admin");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: isMain } = await supabaseAdmin.rpc("has_role", { _user_id: data.user_id, _role: "admin" });
     if (isMain) throw new Error("This account is already a main admin");

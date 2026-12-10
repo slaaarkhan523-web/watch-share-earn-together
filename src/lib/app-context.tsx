@@ -6,6 +6,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import type { Language } from "@/lib/i18n";
+import { isAdminEmail } from "@/lib/admin-rules";
 
 export type Profile = Tables<"profiles">;
 export type AppSettings = Tables<"app_public_settings">;
@@ -63,7 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLanguageState(prof.language);
       }
     }
-    setIsAdmin(Boolean(roles?.some((r) => r.role === "admin")));
+    setIsAdmin(isAdminEmail(u.email) && Boolean(roles?.some((r) => r.role === "admin")));
     setIsVip(vip?.active === true);
   }, []);
 

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const ADMIN_EMAIL = "salssla0119@gmail.com";
+export function isAdminEmail(email: string | null | undefined) { return (email ?? "").trim().toLowerCase() === ADMIN_EMAIL; }
+
 export const UPLOAD_LIMITS = [1, 2, 3, 5, 10, 0] as const;
 export type AdminPermission = "users" | "videos" | "withdraws";
 export type AdminAccess = { mainAdmin: boolean; users: boolean; videos: boolean; withdraws: boolean };

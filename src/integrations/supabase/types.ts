@@ -1520,6 +1520,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_revenue_totals: { Args: Record<PropertyKey, never>; Returns: Json }
       award_engagement_coins: {
         Args: { p_action: string; p_video_id: string }
         Returns: number

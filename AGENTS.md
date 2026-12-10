@@ -39,3 +39,4 @@ use the editor.
 - Store creator rates in admin-only rate tables, never public settings or profiles; owner earning APIs return aggregates only to avoid exposing configured rates.
 - Post earnings pages fetch ownership-scoped single-post aggregates; profile summaries remain bounded to avoid unbounded growth.
 - Public clients read and subscribe only to the trigger-synchronized app_public_settings projection; app_settings reads remain admin-scoped so platform statistics never reach visitors.
+- Admin access belongs only to the owner email (ADMIN_EMAIL in admin-rules, enforced by has_role and a user_roles trigger); sub-admin permissions are retired so no other account can reach /admin.
