@@ -141,6 +141,13 @@
       "when": 1796922241011,
       "tag": "0019_restore_sub_admins_with_main_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796922466244,
+      "tag": "0020_payout_sources",
+      "breakpoints": true
     }
   ]
 }

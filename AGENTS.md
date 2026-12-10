@@ -43,3 +43,4 @@ use the editor.
 - Account deletion runs server-side (account.functions deleteMyAccount) removing storage files and non-cascading rows before deleting the auth user; the owner admin cannot self-delete.
 - Engagement totals (likes/comments/saves/follows) are maintained by DB triggers and shares/views by RPCs; clients never write count columns.
 - Earning unlock targets live in the admin-only-writable earning_requirements row; code defaults are fallbacks only.
+- Payout sources live in the service-only payout_sources table (API keys never returned to clients); approvals record the source name and transaction ID on the withdrawal so history keeps the old source.

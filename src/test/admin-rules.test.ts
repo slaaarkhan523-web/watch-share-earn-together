@@ -53,3 +53,10 @@ describe("sub-admin withdrawal approval", () => {
     expect(withdrawalApprovalOutcome({ ...sub, mainAdmin: true }, "pending_main_approval")).toBe("approve");
   });
 });
+import { payoutBlocker } from "../lib/admin-rules";
+describe("payout source balance", () => {
+  it("blocks approval when the selected source has low balance", () => {
+    expect(payoutBlocker(500, 550)).toContain("Low balance");
+    expect(payoutBlocker(550, 550)).toBeNull();
+  });
+});

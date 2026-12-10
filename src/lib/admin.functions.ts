@@ -39,7 +39,7 @@ export const listAdminRecords = createServerFn({ method: "POST" }).middleware([r
       return { videos: videos ?? [], count: count ?? 0 };
     }
     if (data.section === "withdraws") {
-      const { data: withdraws, count, error } = await supabaseAdmin.from("withdraw_requests").select("id, coins_amount, usd_amount, pkr_amount, method, account_number, account_title, status, rejection_reason, created_at, profiles!withdraw_requests_user_id_fkey(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
+      const { data: withdraws, count, error } = await supabaseAdmin.from("withdraw_requests").select("id, coins_amount, usd_amount, pkr_amount, method, account_number, account_title, status, rejection_reason, created_at, payout_source, payout_transaction_id, profiles!withdraw_requests_user_id_fkey(username)", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + 19);
       if (error) throw new Error("Could not load withdrawals");
       return { withdraws: withdraws ?? [], count: count ?? 0 };
     }
@@ -135,13 +135,13 @@ export const setUserEarning = createServerFn({ method: "POST" }).middleware([req
   });
 
 export const reviewWithdrawal = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ id: z.uuid(), decision: z.enum(["approved", "rejected"]), reason: z.string().trim().max(300).default("") }))
+  .inputValidator(z.object({ id: z.uuid(), decision: z.enum(["approved", "rejected"]), reason: z.string().trim().max(300).default(""), transaction_id: z.string().trim().max(100).default("") }))
   .handler(async ({ data, context }) => {
     const { authorizeAdmin } = await import("./admin.server");
-    const { withdrawalApprovalOutcome } = await import("./admin-rules");
+    const { withdrawalApprovalOutcome, payoutBlocker, PAYOUT_SOURCES } = await import("./admin-rules");
     const access = await authorizeAdmin(context.supabase, context.userId, "withdraws");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error: rowError } = await supabaseAdmin.from("withdraw_requests").select("status").eq("id", data.id).single();
+    const { data: row, error: rowError } = await supabaseAdmin.from("withdraw_requests").select("status, pkr_amount").eq("id", data.id).single();
     if (rowError || !row) throw new Error("Withdrawal not found");
     if (!access.mainAdmin) {
       if (data.decision !== "approved" || withdrawalApprovalOutcome(access, row.status) !== "forward") throw new Error("Only the Main Admin can finish this withdrawal");
@@ -150,6 +150,15 @@ export const reviewWithdrawal = createServerFn({ method: "POST" }).middleware([r
       return { ok: true, forwarded: true };
     }
     if (withdrawalApprovalOutcome(access, row.status) !== "approve") throw new Error("This withdrawal cannot be reviewed");
+    let source: { kind: string; balance_pkr: number } | null = null;
+    if (data.decision === "approved") {
+      if (!data.transaction_id) throw new Error("Enter the Transaction ID of the payout");
+      const { data: src, error: srcError } = await supabaseAdmin.from("payout_sources").select("kind, balance_pkr").eq("is_selected", true).maybeSingle();
+      if (srcError || !src) throw new Error("Select a payout source first. Withdrawal kept as waiting.");
+      const blocker = payoutBlocker(Number(src.balance_pkr), Number(row.pkr_amount));
+      if (blocker) throw new Error(blocker);
+      source = { kind: src.kind, balance_pkr: Number(src.balance_pkr) };
+    }
     if (row.status === "pending_main_approval") {
       const { error } = await supabaseAdmin.from("withdraw_requests").update({ status: "pending" }).eq("id", data.id).eq("status", "pending_main_approval");
       if (error) throw new Error("Could not review withdrawal");
@@ -158,6 +167,10 @@ export const reviewWithdrawal = createServerFn({ method: "POST" }).middleware([r
     if (error) {
       if (row.status === "pending_main_approval") await supabaseAdmin.from("withdraw_requests").update({ status: "pending_main_approval" }).eq("id", data.id).eq("status", "pending");
       throw new Error(error.message);
+    }
+    if (source) {
+      await supabaseAdmin.from("withdraw_requests").update({ payout_source: PAYOUT_SOURCES[source.kind as keyof typeof PAYOUT_SOURCES], payout_transaction_id: data.transaction_id }).eq("id", data.id);
+      await supabaseAdmin.from("payout_sources").update({ balance_pkr: Math.max(0, source.balance_pkr - Number(row.pkr_amount)) }).eq("kind", source.kind);
     }
     return { ok: true, forwarded: false };
   });

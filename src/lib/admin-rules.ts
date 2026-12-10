@@ -36,3 +36,9 @@ export const remoteConfigSchema = z.object({
   daily_upload_limit: z.number().refine(value => UPLOAD_LIMITS.some(limit => limit === value)),
 });
 export type RemoteConfig = z.infer<typeof remoteConfigSchema>;
+export const PAYOUT_SOURCES = { bank: "Bank Account (Sidoo Business Account)", easypaisa: "Easypaisa (Business Account)", jazzcash: "JazzCash (Business Account)" } as const;
+export type PayoutKind = keyof typeof PAYOUT_SOURCES;
+/** Approval is allowed only when the selected source can cover the payout. */
+export function payoutBlocker(balancePkr: number, amountPkr: number): string | null {
+  return balancePkr < amountPkr ? `Low balance in payout source (Rs. ${balancePkr.toLocaleString()} available). Withdrawal kept as waiting.` : null;
+}

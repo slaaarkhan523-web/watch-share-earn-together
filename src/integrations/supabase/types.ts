@@ -818,6 +818,43 @@ export type Database = {
           },
         ]
       }
+      payout_sources: {
+        Row: {
+          account_number: string
+          account_title: string
+          api_key: string
+          balance_pkr: number
+          bank_name: string
+          is_selected: boolean
+          kind: string
+          merchant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_number?: string
+          account_title?: string
+          api_key?: string
+          balance_pkr?: number
+          bank_name?: string
+          is_selected?: boolean
+          kind: string
+          merchant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          account_number?: string
+          account_title?: string
+          api_key?: string
+          balance_pkr?: number
+          bank_name?: string
+          is_selected?: boolean
+          kind?: string
+          merchant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profile_reports: {
         Row: {
           created_at: string
@@ -1565,6 +1602,8 @@ export type Database = {
           created_at: string
           id: string
           method: string
+          payout_source: string | null
+          payout_transaction_id: string | null
           pkr_amount: number
           rejection_reason: string | null
           sent_at: string | null
@@ -1582,6 +1621,8 @@ export type Database = {
           created_at?: string
           id?: string
           method: string
+          payout_source?: string | null
+          payout_transaction_id?: string | null
           pkr_amount: number
           rejection_reason?: string | null
           sent_at?: string | null
@@ -1598,6 +1639,8 @@ export type Database = {
           created_at?: string
           id?: string
           method?: string
+          payout_source?: string | null
+          payout_transaction_id?: string | null
           pkr_amount?: number
           rejection_reason?: string | null
           sent_at?: string | null
