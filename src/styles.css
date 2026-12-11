@@ -230,3 +230,7 @@ html.feed-snap::-webkit-scrollbar {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
+
+.feed-control-bar {
+  background: oklch(0 0 0 / 65%);
+}

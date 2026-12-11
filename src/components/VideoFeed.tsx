@@ -9,8 +9,6 @@ import {
   Music2,
   Share2,
   UserPlus,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -27,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NotificationBell } from "@/components/NotificationBell";
 import { shareSidoo } from "@/lib/sidoo-share";
+import { FeedPlayback } from "@/components/FeedPlayback";
 
 export interface FeedVideo {
   id: string;
@@ -110,7 +109,7 @@ export function VideoFeed() {
   useEffect(() => {
     feedRef.current?.querySelectorAll("video").forEach((video) => {
       const i = Number(video.dataset["index"]);
-      if (i === activeIndex) void video.play().catch(() => {});
+      if (i === activeIndex && video.dataset["userPaused"] !== "true") void video.play().catch(() => {});
       else if (!video.paused) video.pause();
       if (Math.abs(i - activeIndex) > 1 && !video.getAttribute("src") && video.currentSrc) video.load();
     });
@@ -435,14 +434,7 @@ export function VideoFeed() {
         <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-bold tracking-wide text-foreground backdrop-blur-md">
           Sidoo • For You
         </span>
-        <div className="flex items-center gap-2"><NotificationBell /><button
-          type="button"
-          onClick={() => setMuted(!muted)}
-          className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full bg-background/70 text-foreground backdrop-blur-md"
-          aria-label={muted ? "Unmute" : "Mute"}
-        >
-          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-        </button></div>
+        <div className="flex items-center gap-2"><NotificationBell /></div>
       </div>
 
       {/* Vertical Snap Scroll Feed */}
@@ -466,13 +458,12 @@ export function VideoFeed() {
                   <Button variant="outline" size="sm" onClick={() => setFailedIds((p) => { const n = new Set(p); n.delete(video.id); return n; })}>Try again</Button>
                 </div>
               ) : (
-              <video
-                data-index={idx}
+              <FeedPlayback
+                index={idx}
                 src={near ? video.video_url : undefined}
-                className="h-full w-full object-cover"
                 preload={idx === activeIndex || idx === activeIndex + 1 ? "auto" : near ? "metadata" : "none"}
                 muted={muted}
-                playsInline
+                onToggleSound={() => setMuted((value) => !value)}
                 onLoadedMetadata={(e) => {
                   const t = positionsRef.current.get(video.id);
                   if (t && t < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = t;
@@ -489,7 +480,7 @@ export function VideoFeed() {
                 }}
               />
               )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-background/30" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-14 top-0 bg-gradient-to-t from-background/90 via-transparent to-background/30" />
 
               {/* Right Action Rail */}
               <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-4">
