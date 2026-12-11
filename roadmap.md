@@ -14,7 +14,7 @@
 
 # Sidoo branding, sharing and notifications
 - [ ] Exact logo, black splash and 512x512 icon: awaiting the missing image upload.
-- [ ] OneSignal closed-app push and first-login permission: awaiting destination choice, public App ID and secure provider connection.
+- [ ] OneSignal closed-app push and first-login permission for the existing Android/AppJet app: awaiting confirmation of AppJet push support, public App ID and secure provider connection. Do not enable website push or create a replacement Android app.
 - [x] Add persistent social alerts, a home bell and live private notification list; rollback tests passed for message/like/comment/follow, self-action and block suppression.
 - [x] Use the specified Play Store link and share text; preserve referral code in invites. Verified with the signed-in owner.
 - [x] Check changed screens and tests: home bell, private list, mobile invite and Main Admin announcement/history; 45 unit tests passed and build OK. No real broadcast or device push was sent.
