@@ -162,6 +162,13 @@
       "when": 1796975761047,
       "tag": "0022_align_social_notification_block_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796977836788,
+      "tag": "0023_push_notifications_via_onesignal",
+      "breakpoints": true
     }
   ]
 }

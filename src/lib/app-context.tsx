@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import type { Language } from "@/lib/i18n";
 import { isAdminEmail } from "@/lib/admin-rules";
+import { syncPushUser } from "@/lib/onesignal-native";
 
 export type Profile = Tables<"profiles">;
 export type AppSettings = Tables<"app_public_settings">;
@@ -78,6 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const u = session?.user ?? null;
       setUser(u);
+      syncPushUser(u?.id ?? null);
       void loadUserProfile(u).finally(() => setLoading(false));
     });
     void supabase.auth.getUser().then(({ data }) => {

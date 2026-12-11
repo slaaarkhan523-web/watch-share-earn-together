@@ -24,6 +24,7 @@ import { Route as UploadRouteImport } from './routes/upload'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as PostVideoIdRouteImport } from './routes/post/$videoId'
+import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -100,6 +101,11 @@ const PostVideoIdRoute = PostVideoIdRouteImport.update({
   path: '/post/$videoId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPushNotifyRoute = ApiPublicPushNotifyRouteImport.update({
+  id: '/api/public/push-notify',
+  path: '/api/public/push-notify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/admin_/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/post/$videoId'
+    | '/api/public/push-notify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/post/$videoId'
+    | '/api/public/push-notify'
   id:
     | '__root__'
     | '/'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin_/login'
     | '/post/$videoId'
+    | '/api/public/push-notify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,6 +235,7 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   AdminLoginRoute: typeof AdminLoginRoute
   PostVideoIdRoute: typeof PostVideoIdRoute
+  ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostVideoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push-notify': {
+      id: '/api/public/push-notify'
+      path: '/api/public/push-notify'
+      fullPath: '/api/public/push-notify'
+      preLoaderRoute: typeof ApiPublicPushNotifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -351,6 +371,7 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   AdminLoginRoute: AdminLoginRoute,
   PostVideoIdRoute: PostVideoIdRoute,
+  ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
