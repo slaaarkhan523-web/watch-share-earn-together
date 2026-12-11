@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BottomNav } from "@/components/BottomNav";
+import { shareSidoo } from "@/lib/sidoo-share";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -108,6 +109,7 @@ function SettingsPage() {
       )}
 
       <div className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
+        <button type="button" disabled={Boolean(user && !profile)} className="flex w-full items-center justify-between p-4 text-sm font-bold text-foreground disabled:opacity-50" onClick={() => { void shareSidoo(profile?.referral_code ?? undefined).then(result => { if (result !== "cancelled") toast.success(result === "copied" ? "Sidoo invite copied" : "Sidoo invite shared"); }).catch(error => toast.error(error instanceof Error ? error.message : "Could not share invite")); }}>Invite Friends<ChevronRight className="h-4 w-4 text-muted-foreground" /></button>
         <Link to="/privacy" className="flex items-center justify-between p-4 text-sm font-bold text-foreground">Privacy Policy<ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
         <Link to="/terms" className="flex items-center justify-between p-4 text-sm font-bold text-foreground">Terms of Service<ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
       </div>

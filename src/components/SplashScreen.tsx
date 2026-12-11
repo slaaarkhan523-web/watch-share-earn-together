@@ -19,7 +19,7 @@ export function SplashScreen() {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background px-6 text-center">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center" style={{ backgroundColor: "#000000" }}>
       <div className="bg-sidoo-gradient mb-5 flex h-24 w-24 items-center justify-center rounded-3xl shadow-2xl">
         <Play className="h-12 w-12 fill-primary-foreground text-primary-foreground" />
       </div>

@@ -25,6 +25,8 @@ import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponent
 import { canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NotificationBell } from "@/components/NotificationBell";
+import { shareSidoo } from "@/lib/sidoo-share";
 
 export interface FeedVideo {
   id: string;
@@ -318,12 +320,12 @@ export function VideoFeed() {
   };
 
   const handleShare = async (video: FeedVideo) => {
-    const url = `${window.location.origin}/?v=${video.id}`;
-    if (navigator.clipboard) {
-      await navigator.clipboard.writeText(url).catch(() => {});
-    }
+    let result;
+    try { result = await shareSidoo(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Could not share Sidoo"); return; }
+    if (result === "cancelled") return;
     if (!video.is_sample) { bump(video.id, "shares_count", 1); await supabase.rpc("record_video_share", { p_video_id: video.id }); }
-    toast.success("Video link copied!");
+    toast.success(result === "copied" ? "Sidoo link copied!" : "Sidoo shared!");
   };
 
   const handleFollow = async (video: FeedVideo) => {
@@ -433,14 +435,14 @@ export function VideoFeed() {
         <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-bold tracking-wide text-foreground backdrop-blur-md">
           Sidoo • For You
         </span>
-        <button
+        <div className="flex items-center gap-2"><NotificationBell /><button
           type="button"
           onClick={() => setMuted(!muted)}
           className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full bg-background/70 text-foreground backdrop-blur-md"
           aria-label={muted ? "Unmute" : "Mute"}
         >
           {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-        </button>
+        </button></div>
       </div>
 
       {/* Vertical Snap Scroll Feed */}

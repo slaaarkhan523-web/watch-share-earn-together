@@ -11,3 +11,10 @@
 - [x] Request publishing after checks; deployment completion is not yet confirmed. Creator and platform shares remain equal for all future verified ads.
 - [x] Restrict platform statistics to admins while preserving public display settings and live updates; verify anonymous API denial, 32 tests, public pages, and no critical security scan findings.
 - [ ] Real AdMob delivery awaits a native SDK and provider-verified completion integration; no simulated rewards.
+
+# Sidoo branding, sharing and notifications
+- [ ] Exact logo, black splash and 512x512 icon: awaiting the missing image upload.
+- [ ] OneSignal closed-app push and first-login permission: awaiting destination choice, public App ID and secure provider connection.
+- [x] Add persistent social alerts, a home bell and live private notification list; rollback tests passed for message/like/comment/follow, self-action and block suppression.
+- [x] Use the specified Play Store link and share text; preserve referral code in invites. Verified with the signed-in owner.
+- [x] Check changed screens and tests: home bell, private list, mobile invite and Main Admin announcement/history; 45 unit tests passed and build OK. No real broadcast or device push was sent.

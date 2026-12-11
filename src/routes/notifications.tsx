@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useApp } from "@/lib/app-context";
 import { BottomNav } from "@/components/BottomNav";
+import { AuthModal } from "@/components/AuthModal";
+import { Button } from "@/components/ui/button";
+import { prependNotification } from "@/lib/notification-list";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
@@ -21,33 +24,53 @@ export const Route = createFileRoute("/notifications")({
 });
 
 function NotificationsPage() {
-  const { user } = useApp();
+  const { user, setAuthModalOpen } = useApp();
   const [items, setItems] = useState<Tables<"notifications">[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    if (!user) return;
-    void supabase
+    setItems([]);
+    setFailed(false);
+    if (!user) { setLoading(false); return; }
+    let disposed = false;
+    setLoading(true);
+    const load = () => { void supabase
       .from("notifications")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(30)
-      .then(({ data }) => {
+      .limit(50)
+      .then(({ data, error }) => {
+        if (disposed) return;
+        setLoading(false);
+        setFailed(Boolean(error));
+        if (error) return;
         setItems(data ?? []);
         if ((data ?? []).some((n) => !n.is_read)) void supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
-      });
-  }, [user]);
+      }); };
+    const channel = supabase.channel(`notification-list-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, payload => {
+        if (disposed) return;
+        const item = payload.new as Tables<"notifications">;
+        setItems(previous => prependNotification(previous, item));
+        void supabase.from("notifications").update({ is_read: true }).eq("id", item.id).eq("user_id", user.id);
+      }).subscribe(status => { if (status === "SUBSCRIBED") load(); });
+    load();
+    return () => { disposed = true; void supabase.removeChannel(channel); };
+  }, [user?.id, retry]);
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
       <div className="flex items-center gap-3">
-        <Link to="/profile" className="rounded-lg bg-secondary p-2 text-foreground">
+        <Link to="/" aria-label="Back to For You" className="rounded-lg bg-secondary p-2 text-foreground">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <h1 className="text-xl font-extrabold text-foreground">Notifications</h1>
       </div>
       <div className="mt-4 space-y-2.5">
-        {items.length === 0 ? (
+        {!user ? <Button className="w-full" onClick={() => setAuthModalOpen(true)}>Sign in to see notifications</Button> : loading ? <p className="text-sm text-muted-foreground">Loading notifications…</p> : failed ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Notifications could not be loaded.</p><Button onClick={() => setRetry(value => value + 1)}>Retry</Button></div> : items.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
             <Bell className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
             No notifications yet.
@@ -58,11 +81,14 @@ function NotificationsPage() {
               {n.type === "broadcast" && <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Sidoo Team</p>}
               <p className="text-sm font-bold text-foreground">{n.title}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
+              {n.type === "message" && <Link to="/chats" className="mt-2 inline-block text-xs font-bold text-primary">Open Chats</Link>}
+              <time className="mt-2 block text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString()}</time>
             </div>
           ))
         )}
       </div>
       <BottomNav />
+      <AuthModal />
     </div>
   );
 }

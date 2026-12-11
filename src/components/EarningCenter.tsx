@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { EarningStatusBanner } from "@/components/EarningStatusBanner";
+import { shareSidoo } from "@/lib/sidoo-share";
 
 export function useEarningOverview() {
   const { user } = useApp();
@@ -23,9 +24,10 @@ export function EarningCenter() {
   const { profile } = useApp();
   const query = useEarningOverview();
   const copy = async () => {
-    const link = `${window.location.origin}/?ref=${profile?.referral_code ?? ""}`;
-    await navigator.clipboard?.writeText(link).catch(() => {});
-    toast.success("Referral link copied");
+    try {
+      const result = await shareSidoo(profile?.referral_code ?? undefined);
+      if (result !== "cancelled") toast.success(result === "copied" ? "Sidoo invite copied" : "Sidoo invite shared");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not share invite"); }
   };
   return (
     <div className="mt-5 space-y-3 rounded-2xl border border-border bg-card p-4">
@@ -58,7 +60,7 @@ export function EarningCenter() {
           <p className="text-[11px] text-muted-foreground">Cash comes only from verified ad views on your own videos after earning unlocks. Coins are for in-app use only; video views count toward unlocking.</p>
           <div className="flex items-center justify-between gap-2 rounded-xl bg-secondary p-3">
             <div className="min-w-0"><p className="text-xs text-muted-foreground">Your referral code</p><p className="truncate font-bold text-foreground">{profile?.referral_code ?? "—"}</p></div>
-            <Button size="sm" variant="outline" onClick={() => void copy()}><Copy className="mr-1 h-3.5 w-3.5" />Copy link</Button>
+            <Button size="sm" variant="outline" disabled={!profile} onClick={() => void copy()}><Copy className="mr-1 h-3.5 w-3.5" />Invite Friends</Button>
           </div>
           <div>
             <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-foreground"><Users className="h-4 w-4" />Referrals ({query.data.stats.activeReferrals} active)</h4>

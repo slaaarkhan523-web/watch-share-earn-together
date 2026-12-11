@@ -148,6 +148,20 @@
       "when": 1796922466244,
       "tag": "0020_payout_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796975643306,
+      "tag": "0021_social_event_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796975761047,
+      "tag": "0022_align_social_notification_block_fields",
+      "breakpoints": true
     }
   ]
 }

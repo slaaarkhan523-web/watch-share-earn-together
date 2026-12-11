@@ -1,4 +1,4 @@
-# Watch Share Earn Together
+# Sidoo
 
 Build a complete International Level Short Video App "Sidoo" like TikTok. For TESTING ONLY, NOT for Play Store yet. Make Debug APK for direct WhatsApp sharing. Show "TEST VERSION - 10 MIN FAST WITHDRAW" on Splash Screen.
 
@@ -103,7 +103,7 @@ International App Design like TikTok - Black Background, White Text, Red + Pink 
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://watch-share-earn-together.lovable.app
+**Share / Invite link**: https://play.google.com/store/apps/details?id=com.sidoo.app
 
 ## Build with Lovable
 
