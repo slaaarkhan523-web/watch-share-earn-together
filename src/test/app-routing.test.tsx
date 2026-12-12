@@ -22,4 +22,12 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).toBe("/admin");
   });
+
+  it("matches the help centre opened from settings", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/help");
+
+    expect(matches.at(-1)?.routeId).toBe("/help");
+  });
 });
