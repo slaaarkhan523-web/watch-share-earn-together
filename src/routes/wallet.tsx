@@ -64,20 +64,20 @@ function WalletPage() {
     <section aria-label="Analytics" className="mt-4 rounded-2xl border border-border bg-card p-4">
       <h2 className="text-base font-bold text-foreground">Analytics</h2>
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <div className="rounded-xl bg-sidoo-green/15 p-3">
-          <DollarSign className="h-4 w-4 text-sidoo-green" />
-          <p className="mt-2 text-[11px] font-semibold leading-tight text-muted-foreground">Today's Earnings</p>
-          <p className="mt-1 text-base font-extrabold text-sidoo-green">${(analytics.data?.todayUsd ?? 0).toFixed(2)}</p>
+        <div className="rounded-xl bg-wallet-soft-green p-3 text-wallet-soft-foreground">
+          <DollarSign className="h-4 w-4" />
+          <p className="mt-2 text-[11px] font-semibold leading-tight opacity-80">Today's Earnings</p>
+          <p className="mt-1 text-base font-extrabold">${(analytics.data?.todayUsd ?? 0).toFixed(2)}</p>
         </div>
-        <div className="rounded-xl bg-sidoo-cyan/15 p-3">
-          <CalendarDays className="h-4 w-4 text-sidoo-cyan" />
-          <p className="mt-2 text-[11px] font-semibold leading-tight text-muted-foreground">This Week</p>
-          <p className="mt-1 text-base font-extrabold text-sidoo-cyan">${(analytics.data?.weekUsd ?? 0).toFixed(2)}</p>
+        <div className="rounded-xl bg-wallet-soft-cyan p-3 text-wallet-soft-foreground">
+          <CalendarDays className="h-4 w-4" />
+          <p className="mt-2 text-[11px] font-semibold leading-tight opacity-80">This Week</p>
+          <p className="mt-1 text-base font-extrabold">${(analytics.data?.weekUsd ?? 0).toFixed(2)}</p>
         </div>
-        <div className="rounded-xl bg-sidoo-gold/15 p-3">
-          <Coins className="h-4 w-4 text-sidoo-gold" />
-          <p className="mt-2 text-[11px] font-semibold leading-tight text-muted-foreground">Total Coins Earned</p>
-          <p className="mt-1 text-base font-extrabold text-sidoo-gold">{totalCoinsEarned.toLocaleString()}</p>
+        <div className="rounded-xl bg-wallet-soft-gold p-3 text-wallet-soft-foreground">
+          <Coins className="h-4 w-4" />
+          <p className="mt-2 text-[11px] font-semibold leading-tight opacity-80">Total Coins Earned</p>
+          <p className="mt-1 text-base font-extrabold">{totalCoinsEarned.toLocaleString()}</p>
         </div>
       </div>
     </section>
