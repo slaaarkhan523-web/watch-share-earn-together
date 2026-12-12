@@ -75,6 +75,10 @@
   --color-sidoo-cyan: var(--sidoo-cyan);
   --color-sidoo-gold: var(--sidoo-gold);
   --color-sidoo-green: var(--sidoo-green);
+  --color-wallet-earnings: var(--wallet-earnings);
+  --color-wallet-earnings-foreground: var(--wallet-earnings-foreground);
+  --color-wallet-coins: var(--wallet-coins);
+  --color-wallet-coins-foreground: var(--wallet-coins-foreground);
   --color-boost-post: var(--boost-post);
   --font-display: "Outfit", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
@@ -106,6 +110,10 @@
   --sidoo-cyan: oklch(0.82 0.14 195);
   --sidoo-gold: oklch(0.82 0.17 85);
   --sidoo-green: oklch(0.68 0.18 152);
+  --wallet-earnings: var(--sidoo-green);
+  --wallet-earnings-foreground: oklch(0.99 0 0);
+  --wallet-coins: var(--sidoo-gold);
+  --wallet-coins-foreground: oklch(0.20 0.06 85);
   --boost-post: oklch(0.76 0.17 55);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { evaluateEarningUnlock } from "./earning-rules";
+import { computeEarningAnalytics, earningAnalyticsWindow, evaluateEarningUnlock } from "./earning-rules";
 
 const overviewSchema = z.object({
   stats: z.object({ followers: z.number(), likes: z.number(), views: z.number(), activeReferrals: z.number() }),
@@ -78,3 +78,25 @@ export const requestCashWithdrawal = createServerFn({ method: "POST" }).middlewa
     if (error) throw new Error(error.message);
     return { id };
   });
+
+export const getEarningAnalytics = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const now = new Date();
+  const { startOfWeek } = earningAnalyticsWindow(now);
+  const { data: revenue, error: revenueError } = await context.supabase
+    .from("ad_revenue_events")
+    .select("creator_revenue_usd, created_at")
+    .eq("creator_id", context.userId)
+    .gte("created_at", startOfWeek.toISOString());
+  if (revenueError) throw new Error("Could not load earning analytics");
+  const { data: profile, error: profileError } = await context.supabase
+    .from("profiles")
+    .select("total_earned_coins")
+    .eq("id", context.userId)
+    .maybeSingle();
+  if (profileError) throw new Error("Could not load coin analytics");
+  return computeEarningAnalytics(
+    (revenue ?? []).map((r) => ({ usd: Number(r.creator_revenue_usd ?? 0), at: r.created_at })),
+    profile?.total_earned_coins ?? 0,
+    now,
+  );
+});

@@ -82,3 +82,23 @@ export function calculateAdRevenue(eligibleAdViews: number) {
 export function isEligibleAdView(watchSeconds: number, completed: boolean, verified: boolean, isSelfView: boolean): boolean {
   return verified && !isSelfView && (completed || watchSeconds >= AD_REVENUE_RULES.minimumWatchSeconds);
 }
+
+export type AdRevenueSample = { usd: number; at: string };
+
+/** Calendar windows used by the Wallet analytics cards: today (UTC) and the week starting Monday. */
+export function earningAnalyticsWindow(now: Date): { startOfDay: Date; startOfWeek: Date } {
+  const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const daysSinceMonday = (now.getUTCDay() + 6) % 7;
+  return { startOfDay, startOfWeek: new Date(startOfDay.getTime() - daysSinceMonday * 86_400_000) };
+}
+
+export function computeEarningAnalytics(revenue: AdRevenueSample[], totalEarnedCoins: number, now: Date) {
+  const { startOfDay, startOfWeek } = earningAnalyticsWindow(now);
+  const todayUsd = revenue.filter((r) => new Date(r.at).getTime() >= startOfDay.getTime()).reduce((sum, r) => sum + r.usd, 0);
+  const weekUsd = revenue.filter((r) => new Date(r.at).getTime() >= startOfWeek.getTime()).reduce((sum, r) => sum + r.usd, 0);
+  return {
+    todayUsd,
+    weekUsd,
+    totalCoinsEarned: Number.isFinite(totalEarnedCoins) ? Math.max(0, Math.floor(totalEarnedCoins)) : 0,
+  };
+}
