@@ -16,6 +16,7 @@ const overviewSchema = z.object({
     id: z.string(),
     name: z.string(),
     joinedAt: z.string(),
+    activationAt: z.string(),
     lastActiveAt: z.string(),
     watchedVideos: z.number(),
     status: z.enum(["active", "inactive"]),
@@ -32,6 +33,7 @@ export const getEarningOverview = createServerFn({ method: "POST" }).middleware(
   const withdrawEnabled = earningActive && unlock.allMet;
   return {
     ...overview,
+    fetchedAt: new Date().toISOString(),
     unlock,
     unlocked: unlock.allMet,
     displayCashUsd: withdrawEnabled ? overview.cashBalanceUsd : 0,

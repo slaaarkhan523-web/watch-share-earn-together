@@ -29,7 +29,7 @@ export const HELP_FAQS: HelpFaq[] = [
   {
     question: "How to invite friends?",
     answer:
-      "Open Settings → Invite Friends to share your referral code. A friend counts as an active referral after they sign up with your code, add a display name and watch 3 videos.",
+      "Open Settings → Invite Friends to share your referral code. A friend stays inactive for the first 24 hours after joining with your link or code, then activates automatically — no profile setup or video watching is needed. After 15 days without opening the app, they become inactive until they return.",
   },
 ];
 

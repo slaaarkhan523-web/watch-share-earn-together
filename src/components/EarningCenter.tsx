@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { EarningStatusBanner } from "@/components/EarningStatusBanner";
 import { shareSidoo } from "@/lib/sidoo-share";
+import { ReferralStatus } from "@/components/ReferralStatus";
 
 export function useEarningOverview() {
   const { user } = useApp();
@@ -64,12 +65,13 @@ export function EarningCenter() {
           </div>
           <div>
             <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-foreground"><Users className="h-4 w-4" />Referrals ({query.data.stats.activeReferrals} active)</h4>
-            {query.data.referrals.length === 0 ? <p className="text-xs text-muted-foreground">No referrals yet. A referral becomes active after adding a name and watching 3 videos.</p> : (
+            <p className="mb-2 text-xs text-muted-foreground">Referrals activate automatically after 24 hours. After 15 days without opening the app, they become inactive until they return.</p>
+            {query.data.referrals.length === 0 ? <p className="text-xs text-muted-foreground">No referrals yet. Invite friends using your referral link or code.</p> : (
               <div className="divide-y divide-border rounded-xl border border-border">
                 {query.data.referrals.map((r) => (
                   <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 text-xs">
                     <div className="min-w-0"><p className="truncate font-semibold text-foreground">{r.name}</p><p className="text-muted-foreground">Joined {new Date(r.joinedAt).toLocaleDateString()} · Last active {new Date(r.lastActiveAt).toLocaleDateString()}</p></div>
-                    <span className={`rounded-full px-2.5 py-0.5 font-bold ${r.status === "active" ? "bg-sidoo-green/20 text-sidoo-green" : "bg-destructive/20 text-destructive"}`}>{r.status === "active" ? "Active" : "Inactive"}</span>
+                    <ReferralStatus status={r.status} activationAt={r.activationAt} fetchedAt={query.data.fetchedAt} />
                   </div>
                 ))}
               </div>

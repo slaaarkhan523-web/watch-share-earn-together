@@ -8,6 +8,7 @@ import {
   PKR_PER_USD,
   REFERRAL_RULES,
   referralStatus,
+  referralActivationCountdown,
   usdToPkr,
 } from "../lib/earning-rules";
 
@@ -29,10 +30,17 @@ describe("earning unlock", () => {
 });
 
 describe("referral activity", () => {
-  it("activates only after the profile and three-video requirements are recorded", () => {
-    expect(REFERRAL_RULES.requiredVideos).toBe(3);
+  it("waits the full 24 hours and activates at the boundary without profile or video requirements", () => {
+    expect(REFERRAL_RULES.activationDelayHours).toBe(24);
     expect(REFERRAL_RULES.firstActivationCoins).toBe(0);
-    expect(referralStatus(null, new Date().toISOString())).toBe("inactive");
+    const activation = "2026-12-13T00:00:00.000Z";
+    expect(referralStatus(activation, "2026-12-12T00:00:00.000Z", new Date("2026-12-12T23:59:59.999Z"))).toBe("inactive");
+    expect(referralStatus(activation, "2026-12-12T00:00:00.000Z", new Date(activation))).toBe("active");
+  });
+
+  it("counts down remaining hours and minutes only before activation", () => {
+    expect(referralActivationCountdown("2026-12-13T00:00:00.000Z", new Date("2026-12-12T11:30:00.000Z"))).toBe("Active in 12h 30m");
+    expect(referralActivationCountdown("2026-12-13T00:00:00.000Z", new Date("2026-12-13T00:00:00.000Z"))).toBeNull();
   });
 
   it("becomes inactive after 15 continuous days and active again on a new app open", () => {

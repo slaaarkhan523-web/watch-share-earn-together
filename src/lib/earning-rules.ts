@@ -12,7 +12,7 @@ export const EARNING_UNLOCK_REQUIREMENTS = {
 } as const;
 
 export const REFERRAL_RULES = {
-  requiredVideos: 3,
+  activationDelayHours: 24,
   inactiveAfterDays: 15,
   firstActivationCoins: 0,
 } as const;
@@ -62,11 +62,18 @@ export function evaluateEarningUnlock(stats: EarningStats, req: EarningRequireme
   return { items, allMet: items.every((item) => item.met) };
 }
 
-export function referralStatus(activatedAt: string | null, lastActiveAt: string, now = new Date()): "active" | "inactive" {
-  if (!activatedAt) return "inactive";
+export function referralStatus(activationAt: string | null, lastActiveAt: string, now = new Date()): "active" | "inactive" {
+  if (!activationAt || !Number.isFinite(new Date(activationAt).getTime()) || new Date(activationAt).getTime() > now.getTime()) return "inactive";
   const lastActive = new Date(lastActiveAt).getTime();
   if (!Number.isFinite(lastActive)) return "inactive";
   return now.getTime() - lastActive < REFERRAL_RULES.inactiveAfterDays * 24 * 60 * 60 * 1000 ? "active" : "inactive";
+}
+
+export function referralActivationCountdown(activationAt: string, now = new Date()): string | null {
+  const remaining = new Date(activationAt).getTime() - now.getTime();
+  if (!Number.isFinite(remaining) || remaining <= 0) return null;
+  const minutes = Math.ceil(remaining / 60_000);
+  return `Active in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
 export function calculateAdRevenue(eligibleAdViews: number) {

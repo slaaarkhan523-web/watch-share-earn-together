@@ -43,6 +43,7 @@ use the editor.
 - Account deletion runs server-side (account.functions deleteMyAccount) removing storage files and non-cascading rows before deleting the auth user; the owner admin cannot self-delete.
 - Engagement totals (likes/comments/saves/follows) are maintained by DB triggers and shares/views by RPCs; clients never write count columns.
 - Earning unlock targets live in the admin-only-writable earning_requirements row; code defaults are fallbacks only.
+- Referral eligibility is derived from joined_at plus 24 hours on every database read, with the unchanged strict 15-day last_active_at cutoff; this activates referrals without polling jobs or profile/video gates. Countdown UI uses the server fetch time and the existing overview refresh.
 - Payout sources live in the service-only payout_sources table (API keys never returned to clients); approvals record the source name and transaction ID on the withdrawal so history keeps the old source.
 - For You feed scrolls the page itself (html.feed-snap, 2px top gap, downward-drag guard) with a module-level session cache; a fresh app open starts at the newest video; only the current video and its neighbours hold a src, so phone wrappers never pull-to-refresh and memory stays low.
 - Keep For You media controls in FeedPlayback with media-event-driven progress and pause state; feed updates must respect explicit user pauses so engagement refreshes never restart playback.
