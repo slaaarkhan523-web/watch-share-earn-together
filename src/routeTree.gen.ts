@@ -25,6 +25,7 @@ import { Route as UploadRouteImport } from './routes/upload'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as PostVideoIdRouteImport } from './routes/post/$videoId'
+import { Route as ApiPublicAdmobRewardRouteImport } from './routes/api/public/admob-reward'
 import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
 
 const IndexRoute = IndexRouteImport.update({
@@ -107,6 +108,11 @@ const PostVideoIdRoute = PostVideoIdRouteImport.update({
   path: '/post/$videoId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAdmobRewardRoute = ApiPublicAdmobRewardRouteImport.update({
+  id: '/api/public/admob-reward',
+  path: '/api/public/admob-reward',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPushNotifyRoute = ApiPublicPushNotifyRouteImport.update({
   id: '/api/public/push-notify',
   path: '/api/public/push-notify',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRoutesByTo {
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRoutesById {
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/admin_/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRouteTypes {
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/post/$videoId'
+    | '/api/public/admob-reward'
     | '/api/public/push-notify'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/post/$videoId'
+    | '/api/public/admob-reward'
     | '/api/public/push-notify'
   id:
     | '__root__'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin_/login'
     | '/post/$videoId'
+    | '/api/public/admob-reward'
     | '/api/public/push-notify'
   fileRoutesById: FileRoutesById
 }
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   AdminLoginRoute: typeof AdminLoginRoute
   PostVideoIdRoute: typeof PostVideoIdRoute
+  ApiPublicAdmobRewardRoute: typeof ApiPublicAdmobRewardRoute
   ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
 }
 
@@ -365,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostVideoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/admob-reward': {
+      id: '/api/public/admob-reward'
+      path: '/api/public/admob-reward'
+      fullPath: '/api/public/admob-reward'
+      preLoaderRoute: typeof ApiPublicAdmobRewardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/push-notify': {
       id: '/api/public/push-notify'
       path: '/api/public/push-notify'
@@ -392,6 +412,7 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   AdminLoginRoute: AdminLoginRoute,
   PostVideoIdRoute: PostVideoIdRoute,
+  ApiPublicAdmobRewardRoute: ApiPublicAdmobRewardRoute,
   ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,
 }
 export const routeTree = rootRouteImport

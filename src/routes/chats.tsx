@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useApp } from '@/lib/app-context';
-import { canShowAd, shouldShowInterstitial } from '@/lib/ad-rules';
+import { adUnitId, canShowAd, shouldShowInterstitial } from '@/lib/ad-rules';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BottomNav } from '@/components/BottomNav';
@@ -55,7 +55,7 @@ function ChatsPage() {
   }, [user?.id]);
   const openChat = (id: string) => {
     setSelected(id); opens.current += 1;
-    if (canShowAd(appSettings, isVip, 'interstitial') && shouldShowInterstitial(opens.current, appSettings?.chat_ad_interval ?? 5)) setAdOpen(true);
+    if (canShowAd(appSettings, isVip, 'interstitial') && adUnitId(appSettings, 'interstitial') && shouldShowInterstitial(opens.current, appSettings?.chat_ad_interval ?? 5)) setAdOpen(true);
   };
   const send = async (e: React.FormEvent) => {
     e.preventDefault();

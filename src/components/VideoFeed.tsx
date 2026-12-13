@@ -20,7 +20,7 @@ import { BoostBadge, PostBoostMenu } from "@/components/BoostControls";
 import { useApp } from "@/lib/app-context";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
-import { canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
+import { adUnitId, canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -253,7 +253,7 @@ export function VideoFeed() {
       if (idx !== activeIndex) {
         setActiveIndex(idx);
         scrollCountRef.current += 1;
-        if (canShowAd(appSettings, isVip, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
+        if (canShowAd(appSettings, isVip, "interstitial") && adUnitId(appSettings, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
           setInterstitialOpen(true);
         }
       }
