@@ -25,5 +25,5 @@
 
 # Capacitor Android fresh-download repair
 - [x] Add fixed Capacitor identity, Capacitor 9 CLI/Android packages, and a public-only dist/index.html build step.
-- [ ] Generate and retain the configured Android platform with SDK setup instructions.
-- [ ] Verify npm install, npm run build, and npx cap sync android from a clean source copy; no UI or app-logic changes.
+- [x] Generate and retain the configured Android platform with SDK setup instructions.
+- [x] Verify npm install, npm run build, and npx cap sync android from a clean source copy; dist/index.html and synced Android assets confirmed, no server files packaged. Two packaging regression tests pass; no UI or app-logic changes.
