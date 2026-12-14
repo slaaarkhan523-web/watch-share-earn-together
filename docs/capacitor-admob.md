@@ -4,10 +4,11 @@ The web project now includes `@capacitor-community/admob` 9.0.0 and `@capacitor/
 
 ## 1. Sync the plugin
 
-Use Capacitor 9 and Android API 26 or later. After pulling this project in VS Code:
+Use Capacitor 9 and Android API 26 or later. The Android platform and app ID are already included, so do not run `npx cap init` or `npx cap add android`. Follow `README-ANDROID-SETUP.txt` to configure your SDK location, then run this exact flow after pulling the project in VS Code:
 
 ```sh
 npm install
+npm run build
 npx cap sync android
 ```
 

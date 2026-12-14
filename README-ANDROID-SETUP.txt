@@ -1,0 +1,41 @@
+SIDOO ANDROID SETUP (CAPACITOR 9)
+================================
+
+The project already includes capacitor.config.ts and the android folder.
+App ID: com.sidoo.app
+App name: Sidoo
+Web assets: dist
+
+Do not run npx cap init or npx cap add android again.
+
+ANDROID SDK LOCATION
+--------------------
+Choose ONE of these options on your computer:
+
+Option 1: Windows local.properties
+1. Open the android folder.
+2. Copy local.properties.example to a new file named local.properties.
+3. Open local.properties and replace USERNAME with your Windows username.
+   Example: sdk.dir=C:\\Users\\Ali\\AppData\\Local\\Android\\Sdk
+4. If Android Studio installed the SDK somewhere else, use that path instead.
+
+Option 2: ANDROID_HOME environment variable
+Set ANDROID_HOME to your Android SDK path.
+Typical Windows path: C:\\Users\\USERNAME\\AppData\\Local\\Android\\Sdk
+Replace USERNAME with your Windows username, then close and reopen VS Code
+or the terminal before running the commands below.
+
+Do not commit android/local.properties. It is specific to your computer.
+The included android/local.properties.example must remain in the project.
+
+FRESH DOWNLOAD BUILD
+--------------------
+Open a terminal in the project root and run:
+
+npm install
+npm run build
+npx cap sync android
+
+npm run build creates dist with index.html inside it. The Android folder is
+already configured, and npx cap sync android copies those public web assets
+into the existing native project. Open Android Studio only after these steps.

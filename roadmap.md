@@ -22,3 +22,8 @@
 # Referral activation update
 - [x] Replace profile/video activation gates with automatic 24-hour eligibility, preserving the 15-day inactivity boundary.
 - [x] Add countdowns and update referral guidance; 62 tests pass and live signed-in Wallet countdowns plus Help Centre checked on desktop/mobile.
+
+# Capacitor Android fresh-download repair
+- [x] Add fixed Capacitor identity, Capacitor 9 CLI/Android packages, and a public-only dist/index.html build step.
+- [ ] Generate and retain the configured Android platform with SDK setup instructions.
+- [ ] Verify npm install, npm run build, and npx cap sync android from a clean source copy; no UI or app-logic changes.
