@@ -27,3 +27,8 @@
 - [x] Add fixed Capacitor identity, Capacitor 9 CLI/Android packages, and a public-only dist/index.html build step.
 - [x] Generate and retain the configured Android platform with SDK setup instructions.
 - [x] Verify npm install, npm run build, and npx cap sync android from a clean source copy; dist/index.html and synced Android assets confirmed, no server files packaged. Two packaging regression tests pass; no UI or app-logic changes.
+
+# Firebase Android configuration
+- [x] Place the owner-supplied google-services.json in android/app; its package matches com.sidoo.app and both existing Google Services Gradle declarations remain unchanged.
+- [x] Verify exact file copy, matching Android package, required Firebase fields and existing plugin declarations; both packaging regression tests pass and build checks report OK.
+- [ ] Actual Firebase connectivity and Google Login on Android require a signed device build; web and Android sign-in remain on existing Lovable Cloud authentication, not Firebase Authentication. The uploaded file contains no OAuth clients.

@@ -53,3 +53,4 @@ use the editor.
 - Share and invite actions use the shared Sidoo payload helper; include referral codes in invite text without changing the Play Store URL.
 - Push: notifications insert trigger posts only the row id to /api/public/push-notify, which re-reads the row and sends once via OneSignal (pushed_at); the Capacitor app links devices with OneSignal.login(user id).
 - Capacitor packaging uses a public-only dist produced after the TanStack build; keep deployable server output separate and retain the native Android project in source downloads.
+- Keep the owner's Firebase Android configuration in android/app/google-services.json and reuse existing Google Services Gradle declarations; Firebase configuration must not replace the managed app sign-in flow or alter Capacitor packaging.
