@@ -43,8 +43,8 @@ into the existing native project. Open Android Studio only after these steps.
 APP AND WEBSITE
 ---------------
 npm run build on your computer always builds the Android app version:
-Post Video, Like, Comment, Follow, Profile, Chat and Coins only. The earning
-dashboard, earning rules and admin panel are not included in it; they exist
+Post Video, Like, Comment, Follow, Profile and Chat only. The earning
+dashboard, Coins (streaks and boosts), earning rules and admin panel are not included in it; they exist
 only on the website (sidoo.app), which Lovable builds when you publish.
 Delete My Account in the app calls the published website, so publish the
 website before you test account deletion on a phone.

@@ -1,5 +1,4 @@
 type AdMobModule = typeof import("@capacitor-community/admob");
-export type RewardedAdResult = "earned" | "dismissed" | "unavailable";
 
 /** Native-only bridge: website visitors never load or simulate an AdMob ad. */
 export function isNativeAdMobPlatform(): boolean {
@@ -95,31 +94,5 @@ export async function showNativeInterstitial(adId: string): Promise<boolean> {
     return false;
   } finally {
     interstitialShowing = false;
-  }
-}
-
-let rewardedShowing = false;
-export async function showNativeRewarded(adId: string, userId: string): Promise<RewardedAdResult> {
-  const id = adId.trim();
-  if (!id || !userId || rewardedShowing || !isNativeAdMobPlatform()) return "unavailable";
-  rewardedShowing = true;
-  try {
-    const module = await getAdMob();
-    if (!module) return "unavailable";
-    await module.AdMob.prepareRewardVideoAd({
-      adId: id,
-      immersiveMode: true,
-      ssv: { userId, customData: "sidoo_coins_v1" },
-    });
-    await module.AdMob.showRewardVideoAd({ adId: id });
-    // Coins arrive only through AdMob's signed server callback, never this client result.
-    return "earned";
-  } catch (error) {
-    const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
-    if (code === "REWARDED_AD_CANCELLED") return "dismissed";
-    console.warn("AdMob rewarded ad failed", error);
-    return "unavailable";
-  } finally {
-    rewardedShowing = false;
   }
 }

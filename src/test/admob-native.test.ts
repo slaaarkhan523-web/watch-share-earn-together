@@ -48,7 +48,6 @@ describe("native AdMob bridge", () => {
     const ads = await import("@/lib/admob-native");
     expect(await ads.showNativeBanner(" ", "Home Feed")).toBe(false);
     expect(await ads.showNativeInterstitial("")).toBe(false);
-    expect(await ads.showNativeRewarded("", "user-1")).toBe("unavailable");
     expect(native.requestConsentInfo).not.toHaveBeenCalled();
   });
 
@@ -74,23 +73,6 @@ describe("native AdMob bridge", () => {
       immersiveMode: true,
     });
     expect(native.showInterstitial).toHaveBeenCalledWith({ adId: "ca-app-pub-real/interstitial" });
-  });
-
-  it("adds signed server verification to rewarded ads without client-side coin crediting", async () => {
-    const ads = await import("@/lib/admob-native");
-    expect(await ads.showNativeRewarded("ca-app-pub-real/rewarded", "user-123")).toBe("earned");
-    expect(native.prepareRewardVideoAd).toHaveBeenCalledWith({
-      adId: "ca-app-pub-real/rewarded",
-      immersiveMode: true,
-      ssv: { userId: "user-123", customData: "sidoo_coins_v1" },
-    });
-    expect(native.showRewardVideoAd).toHaveBeenCalledWith({ adId: "ca-app-pub-real/rewarded" });
-  });
-
-  it("treats a skipped rewarded ad as having no reward and never crashes", async () => {
-    native.showRewardVideoAd.mockRejectedValueOnce({ code: "REWARDED_AD_CANCELLED" });
-    const ads = await import("@/lib/admob-native");
-    expect(await ads.showNativeRewarded("ca-app-pub-real/rewarded", "user-123")).toBe("dismissed");
   });
 
   it("is a no-op on the website", async () => {

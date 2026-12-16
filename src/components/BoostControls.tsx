@@ -1,22 +1,13 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Flame, MoreVertical, X } from "lucide-react";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Flame, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/app-context";
-import { BOOST_PACKAGES, boostActive, boostTimeLeft, boostPurchaseAllowed } from "@/lib/boost-rules";
-import { buyBoost, cancelBoost, fetchMyBoosts } from "@/lib/boost-client";
+import { BOOST_PACKAGES, boostActive, boostPurchaseAllowed } from "@/lib/boost-rules";
+import { buyBoost, cancelBoost } from "@/lib/boost-client";
+import { BoostBadge, useMyBoosts } from "@/components/BoostBadge";
 
-export function useMyBoosts() {
-  const { user } = useApp(); const userId = user?.id;
-  return useQuery({ queryKey: ["boosts", userId], queryFn: () => fetchMyBoosts(userId ?? ""), enabled: Boolean(userId), refetchInterval: 15000 });
-}
-export function BoostBadge({ expiresAt, kind }: { expiresAt: string | null; kind: "profile" | "post" }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { setNow(Date.now()); const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
-  if (now === null || !boostActive(expiresAt, null, now) || !expiresAt) return null;
-  return <div className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold ${kind === "profile" ? "bg-sidoo-green/20 text-sidoo-green" : "bg-boost-post/20 text-boost-post"}`}><Flame className="h-3.5 w-3.5" /><span>Boosted</span><span>Boost Active - {boostTimeLeft(expiresAt, now)}</span></div>;
-}
 export function BoostButton({ kind, videoId, label }: { kind: "profile" | "post"; videoId?: string; label?: string }) {
   const { user, profile, refreshProfile, setAuthModalOpen } = useApp();
   const boosts = useMyBoosts(); const [open, setOpen] = useState(false); const [hours, setHours] = useState(1);
@@ -32,8 +23,4 @@ export function BoostButton({ kind, videoId, label }: { kind: "profile" | "post"
       {boosts.isError ? <Button variant="outline" onClick={() => void boosts.refetch()}>Retry loading boosts</Button> : active ? <div className="space-y-3"><BoostBadge expiresAt={active.expires_at} kind={kind} /><p className="text-xs text-muted-foreground">Only one {kind} boost can be active at a time. Cancel to buy another. No coin refund on cancellation.</p><Button variant="outline" disabled={busy} onClick={() => cancellation.mutate(active.id)}>Cancel Active Boost</Button></div> : <><div className="grid gap-2">{BOOST_PACKAGES.map(p => <Button key={p.hours} variant={hours === p.hours ? "default" : "secondary"} aria-pressed={hours === p.hours} disabled={busy} onClick={() => setHours(p.hours)}>{p.hours} {p.hours === 1 ? "Hour" : "Hours"} Boost = {p.coins} Coins</Button>)}</div><Button className="bg-sidoo-gradient w-full text-primary-foreground" disabled={busy || boosts.isPending} onClick={() => { const check = boostPurchaseAllowed(profile?.coins_balance ?? 0, hours, kind, Boolean(active), Boolean(videoId)); if (!check.allowed) { toast.error(check.reason); return; } purchase.mutate({ kind, hours, ...(videoId ? { videoId } : {}) }); }}>{busy ? "Buying…" : "Buy Boost"}</Button></>}
     </section></div>}
   </>;
-}
-export function PostBoostMenu({ videoId }: { videoId: string }) {
-  const [open, setOpen] = useState(false);
-  return <div className="relative"><Button variant="ghost" size="icon" aria-label="Post options" onClick={() => setOpen(!open)}><MoreVertical className="h-4 w-4" /></Button>{open && <div className="absolute right-0 z-30 rounded-xl border border-border bg-card p-2 shadow-lg"><BoostButton kind="post" videoId={videoId} label="Boost Post" /></div>}</div>;
 }

@@ -75,7 +75,7 @@ function RulesPage() {
       </section>
       <section>
         <h2>5. Coins are not cash</h2>
-        <p className="mt-1">Coins in the Sidoo app are only for boosts and in-app use. They are never cash and can never be withdrawn or converted.</p>
+        <p className="mt-1">Coins are only for boosts. They are never cash and can never be withdrawn or converted.</p>
       </section>
     </div>
   </div>;

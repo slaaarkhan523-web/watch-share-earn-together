@@ -9,7 +9,6 @@ export const LEGAL_BACK = "/settings" as const;
 export const ROUTE_SEGMENTS: readonly string[] = [
   "",
   "chats",
-  "coins",
   "help",
   "notifications",
   "privacy",

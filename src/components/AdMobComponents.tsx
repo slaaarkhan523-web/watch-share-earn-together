@@ -12,7 +12,7 @@ import {
 export function AdMobBanner({
   placement,
 }: {
-  placement: "Home Feed" | "Wallet" | "Coins" | "Chat List" | "Profile" | "Search";
+  placement: "Home Feed" | "Wallet" | "Chat List" | "Profile" | "Search";
 }) {
   const { appSettings, isVip } = useApp();
   const native = isNativeAdMobPlatform();

@@ -21,20 +21,20 @@ describe("Android app and website split", () => {
     expect([...WEB_SEGMENTS].sort()).toEqual([...new Set(pages([...SHARED_ROUTE_FILES, ...WEB_ROUTE_FILES]))].sort());
   });
 
-  it("keeps earning, wallet and admin pages out of the Android app", () => {
-    for (const p of ["/wallet", "/admin", "/admin/login", "/rules", "/post/abc", "/leaderboard", "/reset-password"]) {
+  it("keeps earning, wallet, coins and admin pages out of the Android app", () => {
+    for (const p of ["/wallet", "/admin", "/admin/login", "/rules", "/post/abc", "/leaderboard", "/reset-password", "/coins"]) {
       expect(pathAllowed(APP_SEGMENTS, p), p).toBe(false);
     }
-    for (const p of ["/", "/upload", "/search", "/chats", "/profile", "/coins", "/notifications", "/settings", "/help", "/privacy", "/terms"]) {
+    for (const p of ["/", "/upload", "/search", "/chats", "/profile", "/notifications", "/settings", "/help", "/privacy", "/terms"]) {
       expect(pathAllowed(APP_SEGMENTS, p), p).toBe(true);
     }
   });
 
   it("keeps posting, feed and chat pages off the website", () => {
-    for (const p of ["/upload", "/search", "/chats", "/profile", "/coins", "/notifications", "/settings"]) {
+    for (const p of ["/upload", "/search", "/chats", "/profile", "/notifications", "/settings"]) {
       expect(pathAllowed(WEB_SEGMENTS, p), p).toBe(false);
     }
-    for (const p of ["/", "/rules", "/admin", "/admin/login", "/post/abc", "/wallet", "/privacy", "/terms"]) {
+    for (const p of ["/", "/rules", "/admin", "/admin/login", "/post/abc", "/wallet", "/coins", "/privacy", "/terms"]) {
       expect(pathAllowed(WEB_SEGMENTS, p), p).toBe(true);
     }
   });
@@ -56,7 +56,7 @@ describe("Android app and website split", () => {
     expect(resolveSurface({ LOVABLE_SANDBOX: "1", SIDOO_TARGET: "app" })).toBe("app");
   });
 
-  it("never lets an app screen import earning, admin or server-only code", () => {
+  it("never lets an app screen import earning, coins, admin or server-only code", () => {
     const resolve = (from: string, spec: string): string | null => {
       const base = spec.startsWith("@surface/") ? path.join(src, "surface/app", spec.slice(9))
         : spec.startsWith("@/") ? path.join(src, spec.slice(2))
@@ -83,7 +83,8 @@ describe("Android app and website split", () => {
       }
     }
     const reached = [...seen].map((f) => path.relative(src, f));
-    expect(reached).toContain("components/StreakRewards.tsx");
+    expect(reached).toContain("components/VideoFeed.tsx");
+    expect(reached.filter((f) => /coin|streak|BoostControls|boost-client|boost-rules/i.test(f))).toEqual([]);
     expect(reached.filter((f) => /earning|admin|payout|wallet|PostEarnings|ReferralStatus|\.functions\.|\.server\.|surface\/web/i.test(f))).toEqual([]);
   });
 });

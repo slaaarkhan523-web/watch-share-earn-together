@@ -20,7 +20,7 @@ function useEarningAnalytics() {
   return useQuery({ queryKey: ["earning-analytics", user?.id], queryFn: () => fn(), enabled: Boolean(user), refetchInterval: user ? 15000 : false });
 }
 
-/** Website home: the Earning Dashboard (the former Wallet screen, without the app-only Coins actions). */
+/** Website home: the Earning Dashboard (streaks and boosts are on the Coins page). */
 export function Home() {
   const { user, profile, setAuthModalOpen } = useApp();
   const earning = useEarningOverview();
@@ -51,7 +51,7 @@ export function Home() {
         <p className="mt-1 text-[11px] font-semibold opacity-90">In-app balance</p>
       </section>
     </div>
-    <p className="mt-2 text-[11px] font-bold text-muted-foreground">Coins are only for boosts and in-app use. Never cash, never withdrawable.</p>
+    <p className="mt-2 text-[11px] font-bold text-muted-foreground">Coins are only for boosts. Never cash, never withdrawable. <Link to="/coins" className="text-primary underline">Open Coins</Link></p>
 
     <section aria-label="Analytics" className="mt-4 rounded-2xl border border-border bg-card p-4">
       <h2 className="text-base font-bold text-foreground">Analytics</h2>

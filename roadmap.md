@@ -40,3 +40,7 @@
 - [x] Verified: 86 tests; clean Android build searched for earning/wallet/withdraw/cash/payout/admin wording (only sign-in library and ad library internals match); every app and website screen checked in a browser.
 - [ ] Not checkable here: real account deletion, boost purchase and Google sign-in inside the installed Android app; needs a phone test after publishing the website.
 - [ ] Offered, not built: enforce Block in the database so a blocked person cannot send chat messages at all.
+
+# Coins moved to the website
+- [x] Coins screen, balance, streak claim and boost buying removed from the Android app; website gained a Coins page with streaks, profile boost and post boosts.
+- [ ] Not checkable here: claiming a streak and buying a boost with a real signed-in account on the published website.

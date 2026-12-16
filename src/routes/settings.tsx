@@ -128,8 +128,8 @@ function SettingsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-4">
           <section role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-sm space-y-4 rounded-2xl border border-destructive/50 bg-card p-5">
             <h2 id="delete-title" className="text-lg font-bold text-destructive">Delete My Account</h2>
-            <p className="text-sm font-semibold text-foreground">Apka Account + Videos + Coins sab delete ho jayega.</p>
-            <p className="text-xs text-muted-foreground">Your account, videos, messages and coins will be permanently deleted. This cannot be undone.</p>
+            <p className="text-sm font-semibold text-foreground">Apka Account + Videos + Messages sab delete ho jayega.</p>
+            <p className="text-xs text-muted-foreground">Your account, videos and messages will be permanently deleted. This cannot be undone.</p>
             <div className="flex gap-2"><Button variant="secondary" className="flex-1" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</Button><Button variant="destructive" className="flex-1" disabled={deleting} onClick={() => void handleDelete()}>{deleting ? "Deleting..." : "Confirm Delete"}</Button></div>
           </section>
         </div>

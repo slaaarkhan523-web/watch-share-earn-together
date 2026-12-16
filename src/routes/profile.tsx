@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { BoostBadge, PostBoostMenu, useMyBoosts } from "@/components/BoostControls";
+import { BoostBadge, useMyBoosts } from "@/components/BoostBadge";
 import { APP_NOTIFICATION_TYPES } from "@/lib/notification-list";
 import { Button } from "@/components/ui/button";
 import { AdMobBanner } from "@/components/AdMobComponents";
@@ -78,7 +78,7 @@ function ProfilePage() {
 
       {!user || !profile ? (
         <div className="mt-8 rounded-2xl border border-border bg-card p-6 text-center">
-          <p className="text-sm font-semibold text-foreground">Sign in to view your Profile and Coins</p>
+          <p className="text-sm font-semibold text-foreground">Sign in to view your Profile</p>
           <Button onClick={() => setAuthModalOpen(true)} className="bg-sidoo-gradient mt-4 text-primary-foreground">
             Sign In / Create Account
           </Button>
@@ -147,7 +147,7 @@ function ProfilePage() {
               <div className="grid grid-cols-3 gap-2">
                 {myVideos.map((v) => (
                   <div key={v.id} className="rounded-xl border border-border bg-card p-2.5">
-                    <div className="flex items-center justify-between"><Film className="h-5 w-5 text-primary" /><PostBoostMenu videoId={v.id} /></div>
+                    <Film className="h-5 w-5 text-primary" />
                     <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
                     <p className="text-[10px] text-muted-foreground">{v.views_count} views</p>
                     <BoostBadge kind="post" expiresAt={boosts.data?.find(b => b.video_id === v.id)?.expires_at ?? null} />

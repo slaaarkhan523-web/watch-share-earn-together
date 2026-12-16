@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
-import { BoostBadge } from "@/components/BoostControls";
+import { BoostBadge } from "@/components/BoostBadge";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AuthModal } from "@/components/AuthModal";
 

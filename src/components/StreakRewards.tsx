@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { CalendarCheck } from "lucide-react";
 import { useApp } from "@/lib/app-context";
+import { useClaimStreak } from "@/lib/streak-client";
 import { VIEWER_RULES, getCheckinReward } from "@/lib/coin-rules";
 import { effectiveStreak } from "@/lib/boost-rules";
 import { Button } from "@/components/ui/button";
 
 export function StreakRewards() {
-  const { profile, claimDailyCheckin } = useApp(); const [busy, setBusy] = useState(false); const [now, setNow] = useState<Date | null>(null);
+  const { profile } = useApp(); const claimDailyCheckin = useClaimStreak(); const [busy, setBusy] = useState(false); const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { setNow(new Date()); const id = window.setInterval(() => setNow(new Date()), 60000); return () => window.clearInterval(id); }, []);
   const streak = now ? effectiveStreak(profile?.last_checkin_date ?? null, profile?.checkin_streak ?? 0, now) : 0;
   const claimed = now ? profile?.last_checkin_date === now.toISOString().slice(0, 10) : false;

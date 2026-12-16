@@ -4,16 +4,15 @@ import { HelpCentre } from "@/components/HelpCentre";
 import { HELP_CONTACT_EMAIL, HELP_FAQS, helpMailto } from "@/lib/help-centre";
 
 describe("Help Centre", () => {
-  it("answers app questions only, with nothing about cash or withdrawals", () => {
+  it("answers app questions only, with nothing about cash, withdrawals or coins", () => {
     expect(HELP_FAQS.map((faq) => faq.question)).toEqual([
-      "How to get coins?",
       "How to change password?",
       "How to upload a video?",
       "How to report or block someone?",
       "How to invite friends?",
       "How to delete my account?",
     ]);
-    expect(JSON.stringify(HELP_FAQS)).not.toMatch(/earn|withdraw|wallet|cash|admin/i);
+    expect(JSON.stringify(HELP_FAQS)).not.toMatch(/earn|withdraw|wallet|cash|admin|coin|streak|boost/i);
   });
 
   it("opens an answer when its question is tapped", () => {

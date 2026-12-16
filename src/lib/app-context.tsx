@@ -3,7 +3,6 @@ import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { z } from "zod";
 import type { Language } from "@/lib/i18n";
 import { syncPushUser } from "@/lib/onesignal-native";
 
@@ -23,7 +22,6 @@ interface AppContextValue {
   refreshProfile: () => Promise<void>;
   refreshSettings: () => Promise<void>;
   signOut: () => Promise<void>;
-  claimDailyCheckin: () => Promise<{ ok: boolean; coins: number; message: string }>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -98,17 +96,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast.success("Signed out");
   }, []);
 
-  // Only claimed streaks and provider-verified rewarded ads mint new coins.
-  const claimDailyCheckin = useCallback(async () => {
-    if (!user) { setAuthModalOpen(true); return { ok: false, coins: 0, message: "Sign in to claim your streak" }; }
-    const { data, error } = await supabase.rpc("claim_daily_streak");
-    if (error) { toast.error(error.message); return { ok: false, coins: 0, message: error.message }; }
-    const result = z.object({ ok: z.boolean(), coins: z.number(), message: z.string() }).parse(data);
-    await loadUserProfile(user);
-    if (result.ok) toast.success(result.message); else toast.info(result.message);
-    return result;
-  }, [user, loadUserProfile]);
-
   useEffect(() => {
     const channel = supabase.channel(`app-state-${user?.id ?? "public"}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_public_settings", filter: "id=eq.1" }, () => { void refreshSettings(); });
@@ -132,7 +119,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refreshProfile,
         refreshSettings,
         signOut,
-        claimDailyCheckin,
       }}
     >
       {children}

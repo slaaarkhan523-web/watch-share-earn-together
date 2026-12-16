@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 const navClass = "rounded-lg px-3 py-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground";
 const navActive = { className: "bg-secondary text-foreground" };
 
-/** Website frame: Earning Dashboard, Earning Rules and (for the team only) the Admin Panel. */
+/** Website frame: Earning Dashboard, Coins, Earning Rules and (for the team only) the Admin Panel. */
 export function SurfaceShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, profile, appSettings, signOut, setAuthModalOpen } = useApp();
@@ -46,6 +46,7 @@ export function SurfaceShell({ children }: { children: ReactNode }) {
           </div>
           <nav aria-label="Main" className="flex w-full flex-wrap gap-1">
             <Link to="/" className={navClass} activeOptions={{ exact: true }} activeProps={navActive}>Earning Dashboard</Link>
+            <Link to="/coins" className={navClass} activeProps={navActive}>Coins</Link>
             <Link to="/rules" className={navClass} activeProps={navActive}>Earning Rules</Link>
             {access.data && isAnyAdmin(access.data) && <Link to="/admin" className={navClass}>Admin Panel</Link>}
           </nav>

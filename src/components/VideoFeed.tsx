@@ -2,7 +2,6 @@ import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   Bookmark,
-  Coins,
   Flag,
   Heart,
   MessageCircle,
@@ -14,7 +13,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { BoostBadge, PostBoostMenu } from "@/components/BoostControls";
+import { BoostBadge } from "@/components/BoostBadge";
 import { useApp } from "@/lib/app-context";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
@@ -424,10 +423,7 @@ export function VideoFeed() {
     <div className="relative w-full bg-background">
       {/* Top Floating Bar */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto flex max-w-lg items-center justify-between px-4 pt-3">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-background/70 px-3 py-1.5 text-xs font-bold backdrop-blur-md">
-          <Coins className="h-4 w-4 text-sidoo-gold" />
-          <span>{profile?.coins_balance ?? 0}</span>
-        </div>
+        <span aria-hidden="true" className="w-9" />
         <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-bold tracking-wide text-foreground backdrop-blur-md">
           Sidoo • For You
         </span>
@@ -555,7 +551,6 @@ export function VideoFeed() {
                   {video.creator_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                 </div>
                 <p className="text-sm font-semibold text-foreground">{video.title}</p>
-                {video.user_id === user?.id && <div className="flex items-center gap-2"><PostBoostMenu videoId={video.id} /></div>}
                 <p className="line-clamp-2 text-xs text-muted-foreground">{video.description}</p>
                 <div className="flex flex-wrap gap-1.5 text-xs font-medium text-sidoo-cyan">
                   {video.hashtags.map((tag) => (

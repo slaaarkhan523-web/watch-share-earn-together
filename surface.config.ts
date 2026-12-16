@@ -1,5 +1,5 @@
-// One codebase, two products. "app" is the Android (Capacitor) bundle: social features and
-// Coins only. "web" is the hosted website: earning dashboard, earning rules and admin.
+// One codebase, two products. "app" is the Android (Capacitor) bundle: social features
+// only. "web" is the hosted website: earning dashboard, earning rules, Coins and admin.
 export type Surface = "app" | "web";
 
 /** Entries of src/routes that both products ship. */
@@ -7,7 +7,6 @@ export const SHARED_ROUTE_FILES = ["__root.tsx", "index.tsx", "privacy.tsx", "te
 /** Entries of src/routes that only the Android app ships. */
 export const APP_ROUTE_FILES = [
   "chats.tsx",
-  "coins.tsx",
   "help.tsx",
   "notifications.tsx",
   "profile.tsx",
@@ -20,6 +19,7 @@ export const WEB_ROUTE_FILES = [
   "admin.tsx",
   "admin_.login.tsx",
   "api",
+  "coins.tsx",
   "post",
   "reset-password.tsx",
   "rules.tsx",
