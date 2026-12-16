@@ -14,8 +14,6 @@ import {
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useServerFn } from "@tanstack/react-start";
-import { recordReferralVideoWatch } from "@/lib/earning.functions";
 import { BoostBadge, PostBoostMenu } from "@/components/BoostControls";
 import { useApp } from "@/lib/app-context";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
@@ -79,7 +77,6 @@ export function VideoFeed() {
     setAuthModalOpen,
   } = useApp();
 
-  const referralWatch = useServerFn(recordReferralVideoWatch);
   const loadingMoreRef = useRef(false);
   const [videos, setVideos] = useState<FeedVideo[]>(feedCache.videos);
   const [activeIndex, setActiveIndex] = useState(feedCache.index);
@@ -266,7 +263,7 @@ export function VideoFeed() {
     if (completedIds.current.has(video.id)) return;
     completedIds.current.add(video.id);
     if (!user) return;
-    await referralWatch({ data: { videoId: video.id } }).catch(() => {});
+    await supabase.rpc("record_referral_video_watch", { p_video_id: video.id });
   };
   const viewedIds = useRef(new Set<string>());
   const handleView = async (video: FeedVideo) => {
@@ -361,7 +358,7 @@ export function VideoFeed() {
         reason: "Community guideline violation",
       });
     }
-    toast.info("Video reported to Sidoo Admin for review.");
+    toast.info("Video reported to the Sidoo Team for review.");
   };
 
   const openComments = async (video: FeedVideo) => {
@@ -369,7 +366,7 @@ export function VideoFeed() {
     if (video.is_sample) {
       setComments([
         { id: "c1", username: "ali_pk", content: "Amazing video!" },
-        { id: "c2", username: "sara_yt", content: "Love this creator!" },
+        { id: "c2", username: "sara_pk", content: "Love this creator!" },
       ]);
       return;
     }
@@ -558,7 +555,7 @@ export function VideoFeed() {
                   {video.creator_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                 </div>
                 <p className="text-sm font-semibold text-foreground">{video.title}</p>
-                {video.user_id === user?.id && <div className="flex items-center gap-2"><PostBoostMenu videoId={video.id} /><Link to="/post/$videoId" params={{ videoId: video.id }} className="text-xs font-bold text-primary">Post Earnings</Link></div>}
+                {video.user_id === user?.id && <div className="flex items-center gap-2"><PostBoostMenu videoId={video.id} /></div>}
                 <p className="line-clamp-2 text-xs text-muted-foreground">{video.description}</p>
                 <div className="flex flex-wrap gap-1.5 text-xs font-medium text-sidoo-cyan">
                   {video.hashtags.map((tag) => (

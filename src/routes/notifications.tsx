@@ -7,15 +7,15 @@ import { useApp } from "@/lib/app-context";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
 import { Button } from "@/components/ui/button";
-import { prependNotification } from "@/lib/notification-list";
+import { APP_NOTIFICATION_TYPES, isAppNotification, prependNotification } from "@/lib/notification-list";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
     meta: [
       { title: "Notifications — Sidoo" },
-      { name: "description", content: "Likes, comments, follows, creator approvals, and withdraw updates on Sidoo." },
+      { name: "description", content: "Likes, comments, follows, messages and Sidoo Team announcements." },
       { property: "og:title", content: "Notifications — Sidoo" },
-      { property: "og:description", content: "Likes, comments, follows, creator approvals, and withdraw updates on Sidoo." },
+      { property: "og:description", content: "Likes, comments, follows, messages and Sidoo Team announcements." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -40,6 +40,7 @@ function NotificationsPage() {
       .from("notifications")
       .select("*")
       .eq("user_id", user.id)
+      .in("type", APP_NOTIFICATION_TYPES)
       .order("created_at", { ascending: false })
       .limit(50)
       .then(({ data, error }) => {
@@ -48,12 +49,13 @@ function NotificationsPage() {
         setFailed(Boolean(error));
         if (error) return;
         setItems(data ?? []);
-        if ((data ?? []).some((n) => !n.is_read)) void supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
+        if ((data ?? []).some((n) => !n.is_read)) void supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false).in("type", APP_NOTIFICATION_TYPES);
       }); };
     const channel = supabase.channel(`notification-list-${user.id}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, payload => {
         if (disposed) return;
         const item = payload.new as Tables<"notifications">;
+        if (!isAppNotification(item.type)) return;
         setItems(previous => prependNotification(previous, item));
         void supabase.from("notifications").update({ is_read: true }).eq("id", item.id).eq("user_id", user.id);
       }).subscribe(status => { if (status === "SUBSCRIBED") load(); });

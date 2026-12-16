@@ -1,5 +1,5 @@
 export const SIDOO_STORE_URL = "https://play.google.com/store/apps/details?id=com.sidoo.app";
-export const SIDOO_SHARE_TEXT = "Sidoo - TikTok jaisi Social App";
+export const SIDOO_SHARE_TEXT = "Sidoo - Short Video Social App";
 
 export function sidooSharePayload(referralCode?: string) {
   return {

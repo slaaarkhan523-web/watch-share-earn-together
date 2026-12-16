@@ -1,3 +1,10 @@
 export function prependNotification<T extends { id: string }>(items: T[], item: T): T[] {
   return [item, ...items.filter(existing => existing.id !== item.id)].slice(0, 50);
 }
+
+/** The only alert kinds the Android app lists, counts, marks as read or receives as a phone push. */
+export const APP_NOTIFICATION_TYPES = ["like", "comment", "follow", "message", "broadcast"];
+
+export function isAppNotification(type: string): boolean {
+  return APP_NOTIFICATION_TYPES.includes(type);
+}

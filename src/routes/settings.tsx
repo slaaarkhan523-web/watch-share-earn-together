@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, Globe, LogOut, Trash2 } from "lucide-react";
-import { useServerFn } from "@tanstack/react-start";
-import { deleteMyAccount } from "@/lib/account.functions";
+import { deleteMyAccount } from "@/lib/account-client";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
@@ -33,16 +32,15 @@ function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const deleteFn = useServerFn(deleteMyAccount);
 
   const requestDataDelete = async () => {
     if (!user) return;
     const { error } = await supabase.from("data_delete_requests").insert({ user_id: user.id });
-    if (error) toast.error("Could not send request"); else toast.success("Data delete request sent to Sidoo Admin.");
+    if (error) toast.error("Could not send request"); else toast.success("Data delete request sent to the Sidoo Team.");
   };
   const handleDelete = async () => {
     setDeleting(true);
-    try { await deleteFn(); await signOut(); toast.success("Your account has been deleted."); }
+    try { await deleteMyAccount(); await signOut(); toast.success("Your account has been deleted."); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Could not delete account"); }
     finally { setDeleting(false); setConfirmDelete(false); }
   };
@@ -130,8 +128,8 @@ function SettingsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-4">
           <section role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-sm space-y-4 rounded-2xl border border-destructive/50 bg-card p-5">
             <h2 id="delete-title" className="text-lg font-bold text-destructive">Delete My Account</h2>
-            <p className="text-sm font-semibold text-foreground">Apka Account + Videos + Coins + Earning sab delete ho jayega.</p>
-            <p className="text-xs text-muted-foreground">Your account, videos, coins and earnings will be permanently deleted. This cannot be undone.</p>
+            <p className="text-sm font-semibold text-foreground">Apka Account + Videos + Coins sab delete ho jayega.</p>
+            <p className="text-xs text-muted-foreground">Your account, videos, messages and coins will be permanently deleted. This cannot be undone.</p>
             <div className="flex gap-2"><Button variant="secondary" className="flex-1" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</Button><Button variant="destructive" className="flex-1" disabled={deleting} onClick={() => void handleDelete()}>{deleting ? "Deleting..." : "Confirm Delete"}</Button></div>
           </section>
         </div>

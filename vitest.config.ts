@@ -11,6 +11,9 @@ export default defineConfig({
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: [
+      { find: /^@surface\//, replacement: `${path.resolve(__dirname, "./src/surface/web")}/` },
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+    ],
   },
 });

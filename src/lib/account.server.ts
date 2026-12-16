@@ -1,0 +1,18 @@
+// Permanently removes one account and everything linked to it. Callers verify the user first.
+export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: isAdmin } = await supabaseAdmin.rpc("has_role", { _user_id: id, _role: "admin" });
+  if (isAdmin) return { ok: false, status: 403, error: "This account cannot be deleted here." };
+  const { data: files } = await supabaseAdmin.storage.from("videos").list(id, { limit: 1000 });
+  if (files?.length) await supabaseAdmin.storage.from("videos").remove(files.map((f) => `${id}/${f.name}`));
+  const { data: paths } = await supabaseAdmin.from("videos").select("storage_path").eq("user_id", id).not("storage_path", "is", null).limit(1000);
+  const extra = (paths ?? []).map((p) => p.storage_path).filter((p): p is string => Boolean(p));
+  if (extra.length) await supabaseAdmin.storage.from("videos").remove(extra);
+  const failed = { ok: false as const, status: 500, error: "Could not delete your account. Please try again." };
+  const { error: msgError } = await supabaseAdmin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
+  if (msgError) return failed;
+  await supabaseAdmin.from("ad_revenue_events").delete().eq("viewer_id", id);
+  const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+  if (error) return failed;
+  return { ok: true };
+}

@@ -1,13 +1,14 @@
-import { Camera, Image, Mic } from "lucide-react";
+import { Bell, Camera, Image, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export type PermissionKind = "camera" | "gallery" | "mic";
+export type PermissionKind = "camera" | "gallery" | "mic" | "notifications";
 export const PERMISSION_REASONS: Record<PermissionKind, { ur: string; en: string }> = {
   camera: { ur: "Sidoo ko Camera is liye chahiye taake ap video bana saken.", en: "Sidoo needs the Camera so you can record videos." },
   gallery: { ur: "Sidoo ko Gallery is liye chahiye taake ap apni video upload kar saken.", en: "Sidoo needs your Gallery so you can choose a video to upload." },
+  notifications: { ur: "Sidoo ko Notifications is liye chahiye taake apko naye messages, likes aur followers ka pata chal sake.", en: "Sidoo needs Notifications so you know about new messages, likes and followers." },
   mic: { ur: "Sidoo ko Mic is liye chahiye taake apki video mein awaz record ho sake.", en: "Sidoo needs the Microphone so your video can record sound." },
 };
-const icons = { camera: Camera, gallery: Image, mic: Mic };
+const icons = { camera: Camera, gallery: Image, mic: Mic, notifications: Bell };
 
 export function PermissionPrompt({ kinds, onAllow, onCancel }: { kinds: PermissionKind[]; onAllow: () => void; onCancel: () => void }) {
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-4">

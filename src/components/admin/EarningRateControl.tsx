@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { X } from "lucide-react";
-import { RATE_PRESETS } from "@/lib/boost-rules";
+import { RATE_PRESETS } from "@/lib/earning-rules";
 import { getPrivateEarningRates, getPrivateUserRate, savePrivateEarningRate } from "@/lib/earning-rate.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

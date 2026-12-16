@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ONESIGNAL_APP_ID } from "@/lib/onesignal-native";
+import { isAppNotification } from "@/lib/notification-list";
 
 // Called by the notifications insert trigger with only the alert id.
 // The row is re-read server-side and pushed once (pushed_at), so callers cannot forge content.
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/api/public/push-notify")({
           .select("user_id,title,body,type")
           .maybeSingle();
         if (!row) return new Response("ok");
+        // Phone alerts are only for the social kinds the app shows; other updates stay on the website.
+        if (!isAppNotification(row.type)) return new Response("ok");
         const res = await fetch("https://api.onesignal.com/notifications?c=push", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Key ${key}` },

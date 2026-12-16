@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Camera, Film, Music2, Upload as UploadIcon } from "lucide-react";
+import { Camera, Film, Upload as UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
@@ -39,7 +39,6 @@ function UploadPage() {
   const [description, setDescription] = useState("");
   const [hashtags, setHashtags] = useState("#sidoo #trending");
   const [category, setCategory] = useState("Entertainment");
-  const [musicName, setMusicName] = useState("Original Sound");
   const [uploading, setUploading] = useState(false);
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -82,7 +81,7 @@ function UploadPage() {
         description: description.trim(),
         hashtags: parsedTags,
         category,
-        music_name: musicName.trim() || "Original Sound",
+        music_name: "Original Sound",
         video_url: signed?.signedUrl ?? storagePath,
         storage_path: storagePath,
       });
@@ -102,7 +101,7 @@ function UploadPage() {
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
       <h1 className="text-2xl font-extrabold text-foreground">Upload Short Video</h1>
       <p className="mt-1 text-xs text-muted-foreground">
-        Stored in persistent cloud storage. Grow your audience with your own videos.
+        Only upload videos and sound that you made yourself or have permission to use.
       </p>
 
       {!user ? (
@@ -157,7 +156,7 @@ function UploadPage() {
             <Input value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#sidoo #viral" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-muted-foreground">Category</label>
               <select
@@ -171,12 +170,6 @@ function UploadPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                <Music2 className="h-3.5 w-3.5" /> Music
-              </label>
-              <Input value={musicName} onChange={(e) => setMusicName(e.target.value)} />
             </div>
           </div>
 

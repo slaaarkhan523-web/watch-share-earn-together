@@ -5,12 +5,11 @@ import {
   Bell,
   Film,
   Settings,
-  Shield,
-  Trophy,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { BoostBadge, PostBoostMenu, useMyBoosts, usePostEarnings } from "@/components/BoostControls";
+import { BoostBadge, PostBoostMenu, useMyBoosts } from "@/components/BoostControls";
+import { APP_NOTIFICATION_TYPES } from "@/lib/notification-list";
 import { Button } from "@/components/ui/button";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
@@ -19,10 +18,10 @@ import { AuthModal } from "@/components/AuthModal";
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Profile & Creator Center — Sidoo" },
-      { name: "description", content: "Track your Creator Earning unlock progress, verified badge, and uploaded videos on Sidoo." },
-      { property: "og:title", content: "Profile & Creator Center — Sidoo" },
-      { property: "og:description", content: "Track your Creator Earning unlock progress, verified badge, and uploaded videos on Sidoo." },
+      { title: "Profile — Sidoo" },
+      { name: "description", content: "Your Sidoo profile, followers, saved videos and uploaded videos." },
+      { property: "og:title", content: "Profile — Sidoo" },
+      { property: "og:description", content: "Your Sidoo profile, followers, saved videos and uploaded videos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -31,10 +30,9 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
-  const { user, profile, isAdmin, setAuthModalOpen } = useApp();
+  const { user, profile, setAuthModalOpen } = useApp();
   const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const boosts = useMyBoosts();
-  const postEarnings = usePostEarnings();
   const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const [unread, setUnread] = useState(0);
 
@@ -47,7 +45,7 @@ function ProfilePage() {
         const { data: vids } = await supabase.from("videos").select("id, title, views_count, likes_count").in("id", ids).eq("is_removed", false);
         setSavedVideos(ids.map((id) => (vids ?? []).find((v) => v.id === id)).filter((v): v is NonNullable<typeof v> => Boolean(v)));
       });
-    void supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false)
+    void supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false).in("type", APP_NOTIFICATION_TYPES)
       .then(({ count }) => setUnread(count ?? 0));
   }, [user]);
 
@@ -68,9 +66,6 @@ function ProfilePage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-extrabold text-foreground">Profile</h1>
         <div className="flex items-center gap-2">
-          <Link to="/leaderboard" className="rounded-lg bg-secondary p-2 text-foreground" aria-label="Leaderboard">
-            <Trophy className="h-4 w-4 text-sidoo-gold" />
-          </Link>
           <Link to="/notifications" className="relative rounded-lg bg-secondary p-2 text-foreground" aria-label="Notifications">
             <Bell className="h-4 w-4" />
             {unread > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">{unread > 9 ? "9+" : unread}</span>}
@@ -78,17 +73,12 @@ function ProfilePage() {
           <Link to="/settings" className="rounded-lg bg-secondary p-2 text-foreground" aria-label="Settings">
             <Settings className="h-4 w-4" />
           </Link>
-          {isAdmin && (
-            <Link to="/admin" className="bg-sidoo-gradient rounded-lg p-2 text-primary-foreground" aria-label="Admin Panel">
-              <Shield className="h-4 w-4" />
-            </Link>
-          )}
         </div>
       </div>
 
       {!user || !profile ? (
         <div className="mt-8 rounded-2xl border border-border bg-card p-6 text-center">
-          <p className="text-sm font-semibold text-foreground">Sign in to view your Profile, Coins & Creator Center</p>
+          <p className="text-sm font-semibold text-foreground">Sign in to view your Profile and Coins</p>
           <Button onClick={() => setAuthModalOpen(true)} className="bg-sidoo-gradient mt-4 text-primary-foreground">
             Sign In / Create Account
           </Button>
@@ -161,8 +151,6 @@ function ProfilePage() {
                     <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
                     <p className="text-[10px] text-muted-foreground">{v.views_count} views</p>
                     <BoostBadge kind="post" expiresAt={boosts.data?.find(b => b.video_id === v.id)?.expires_at ?? null} />
-                    <p className="mt-2 text-xs text-sidoo-green">This Post Earned ${(postEarnings.data?.find(p => p.videoId === v.id)?.earnedUsd ?? 0).toFixed(2)}</p>
-                    <Link to="/post/$videoId" params={{ videoId: v.id }} className="mt-2 block text-xs font-bold text-primary">Post Earnings</Link>
                   </div>
                 ))}
               </div>

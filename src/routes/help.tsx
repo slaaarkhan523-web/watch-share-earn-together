@@ -6,9 +6,9 @@ export const Route = createFileRoute("/help")({
   head: () => ({
     meta: [
       { title: "Help Centre — Sidoo" },
-      { name: "description", content: "Answers to common Sidoo questions about coins, withdrawals, passwords, uploads and inviting friends." },
+      { name: "description", content: "Answers to common Sidoo questions about coins, passwords, uploads, safety and inviting friends." },
       { property: "og:title", content: "Help Centre — Sidoo" },
-      { property: "og:description", content: "Answers to common Sidoo questions about coins, withdrawals, passwords, uploads and inviting friends." },
+      { property: "og:description", content: "Answers to common Sidoo questions about coins, passwords, uploads, safety and inviting friends." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

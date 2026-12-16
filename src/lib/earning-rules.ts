@@ -1,8 +1,4 @@
-export const VIEWER_RULES = {
-  rewardedAdCoins: 50,
-  dailyRewardedAdCap: 10,
-  checkinRewards: [50, 100, 150, 200, 300, 400, 500] as const,
-} as const;
+export { VIEWER_RULES, getCheckinReward } from "./coin-rules";
 
 export const EARNING_UNLOCK_REQUIREMENTS = {
   followers: 500,
@@ -37,11 +33,6 @@ export type EarningStats = {
 export function usdToPkr(usd: number): number {
   if (!Number.isFinite(usd) || usd <= 0) return 0;
   return Number((usd * PKR_PER_USD).toFixed(2));
-}
-
-export function getCheckinReward(nextStreakDay: number): number {
-  const idx = Math.max(0, Math.min(6, Math.floor(nextStreakDay) - 1));
-  return VIEWER_RULES.checkinRewards[idx] ?? 50;
 }
 
 export type EarningRequirements = { followers: number; likes: number; views: number; activeReferrals: number };
@@ -108,4 +99,13 @@ export function computeEarningAnalytics(revenue: AdRevenueSample[], totalEarnedC
     weekUsd,
     totalCoinsEarned: Number.isFinite(totalEarnedCoins) ? Math.max(0, Math.floor(totalEarnedCoins)) : 0,
   };
+}
+
+export const RATE_PRESETS = [0.0001, 0.0003, 0.0005, 0.001, 0.002] as const;
+
+export function futureAdRevenue(creatorRate: number, override: number | null, views: number) {
+  const rate = override ?? creatorRate;
+  const count = Number.isFinite(views) ? Math.max(0, Math.floor(views)) : 0;
+  const creatorUsd = Number.isFinite(rate) && rate >= 0 && rate <= 1 ? count * rate : 0;
+  return { creatorUsd, adminUsd: creatorUsd, totalUsd: creatorUsd * 2 };
 }

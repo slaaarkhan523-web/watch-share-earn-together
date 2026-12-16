@@ -914,6 +914,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age_confirmed_at: string | null
           avatar_url: string | null
           bio: string
           cash_balance_usd: number
@@ -949,6 +950,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          age_confirmed_at?: string | null
           avatar_url?: string | null
           bio?: string
           cash_balance_usd?: number
@@ -983,6 +985,7 @@ export type Database = {
           violations_last_30_days?: number
         }
         Update: {
+          age_confirmed_at?: string | null
           avatar_url?: string | null
           bio?: string
           cash_balance_usd?: number

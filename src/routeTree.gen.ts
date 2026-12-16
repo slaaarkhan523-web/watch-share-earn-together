@@ -12,12 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ChatsRouteImport } from './routes/chats'
+import { Route as CoinsRouteImport } from './routes/coins'
 import { Route as HelpRouteImport } from './routes/help'
-import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -26,6 +27,7 @@ import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as PostVideoIdRouteImport } from './routes/post/$videoId'
 import { Route as ApiPublicAdmobRewardRouteImport } from './routes/api/public/admob-reward'
+import { Route as ApiPublicDeleteAccountRouteImport } from './routes/api/public/delete-account'
 import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
 
 const IndexRoute = IndexRouteImport.update({
@@ -43,14 +45,14 @@ const ChatsRoute = ChatsRouteImport.update({
   path: '/chats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoinsRoute = CoinsRouteImport.update({
+  id: '/coins',
+  path: '/coins',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LeaderboardRoute = LeaderboardRouteImport.update({
-  id: '/leaderboard',
-  path: '/leaderboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -71,6 +73,11 @@ const ProfileRoute = ProfileRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RulesRoute = RulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -113,6 +120,11 @@ const ApiPublicAdmobRewardRoute = ApiPublicAdmobRewardRouteImport.update({
   path: '/api/public/admob-reward',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDeleteAccountRoute = ApiPublicDeleteAccountRouteImport.update({
+  id: '/api/public/delete-account',
+  path: '/api/public/delete-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPushNotifyRoute = ApiPublicPushNotifyRouteImport.update({
   id: '/api/public/push-notify',
   path: '/api/public/push-notify',
@@ -123,12 +135,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
+  '/coins': typeof CoinsRoute
   '/help': typeof HelpRoute
-  '/leaderboard': typeof LeaderboardRoute
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -137,18 +150,20 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
+  '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
+  '/coins': typeof CoinsRoute
   '/help': typeof HelpRoute
-  '/leaderboard': typeof LeaderboardRoute
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -157,6 +172,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
+  '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRoutesById {
@@ -164,12 +180,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
+  '/coins': typeof CoinsRoute
   '/help': typeof HelpRoute
-  '/leaderboard': typeof LeaderboardRoute
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -178,6 +195,7 @@ export interface FileRoutesById {
   '/admin_/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
+  '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
 }
 export interface FileRouteTypes {
@@ -186,12 +204,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/chats'
+    | '/coins'
     | '/help'
-    | '/leaderboard'
     | '/notifications'
     | '/privacy'
     | '/profile'
     | '/reset-password'
+    | '/rules'
     | '/search'
     | '/settings'
     | '/terms'
@@ -200,18 +219,20 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/post/$videoId'
     | '/api/public/admob-reward'
+    | '/api/public/delete-account'
     | '/api/public/push-notify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/chats'
+    | '/coins'
     | '/help'
-    | '/leaderboard'
     | '/notifications'
     | '/privacy'
     | '/profile'
     | '/reset-password'
+    | '/rules'
     | '/search'
     | '/settings'
     | '/terms'
@@ -220,18 +241,20 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/post/$videoId'
     | '/api/public/admob-reward'
+    | '/api/public/delete-account'
     | '/api/public/push-notify'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/chats'
+    | '/coins'
     | '/help'
-    | '/leaderboard'
     | '/notifications'
     | '/privacy'
     | '/profile'
     | '/reset-password'
+    | '/rules'
     | '/search'
     | '/settings'
     | '/terms'
@@ -240,6 +263,7 @@ export interface FileRouteTypes {
     | '/admin_/login'
     | '/post/$videoId'
     | '/api/public/admob-reward'
+    | '/api/public/delete-account'
     | '/api/public/push-notify'
   fileRoutesById: FileRoutesById
 }
@@ -247,12 +271,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   ChatsRoute: typeof ChatsRoute
+  CoinsRoute: typeof CoinsRoute
   HelpRoute: typeof HelpRoute
-  LeaderboardRoute: typeof LeaderboardRoute
   NotificationsRoute: typeof NotificationsRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RulesRoute: typeof RulesRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
@@ -261,6 +286,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   PostVideoIdRoute: typeof PostVideoIdRoute
   ApiPublicAdmobRewardRoute: typeof ApiPublicAdmobRewardRoute
+  ApiPublicDeleteAccountRoute: typeof ApiPublicDeleteAccountRoute
   ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
 }
 
@@ -287,18 +313,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/coins': {
+      id: '/coins'
+      path: '/coins'
+      fullPath: '/coins'
+      preLoaderRoute: typeof CoinsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/help': {
       id: '/help'
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/leaderboard': {
-      id: '/leaderboard'
-      path: '/leaderboard'
-      fullPath: '/leaderboard'
-      preLoaderRoute: typeof LeaderboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -327,6 +353,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rules': {
+      id: '/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof RulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -385,6 +418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAdmobRewardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/delete-account': {
+      id: '/api/public/delete-account'
+      path: '/api/public/delete-account'
+      fullPath: '/api/public/delete-account'
+      preLoaderRoute: typeof ApiPublicDeleteAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/push-notify': {
       id: '/api/public/push-notify'
       path: '/api/public/push-notify'
@@ -399,12 +439,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   ChatsRoute: ChatsRoute,
+  CoinsRoute: CoinsRoute,
   HelpRoute: HelpRoute,
-  LeaderboardRoute: LeaderboardRoute,
   NotificationsRoute: NotificationsRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RulesRoute: RulesRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
@@ -413,6 +454,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   PostVideoIdRoute: PostVideoIdRoute,
   ApiPublicAdmobRewardRoute: ApiPublicAdmobRewardRoute,
+  ApiPublicDeleteAccountRoute: ApiPublicDeleteAccountRoute,
   ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,
 }
 export const routeTree = rootRouteImport

@@ -20,7 +20,7 @@ export function ReportBlockButtons({ userId, username, compact }: { userId: stri
   async function report() {
     if (!user) { setAuthModalOpen(true); return; }
     const { error } = await supabase.from("profile_reports").insert({ reporter_id: user.id, reported_id: userId });
-    if (error) toast.error("Could not send report"); else toast.info(`@${username} reported to Sidoo Admin for review.`);
+    if (error) toast.error("Could not send report"); else toast.info(`@${username} reported to the Sidoo Team for review.`);
   }
   async function block() {
     if (!user) { setAuthModalOpen(true); return; }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarCheck, PlayCircle } from "lucide-react";
 import { useApp } from "@/lib/app-context";
-import { VIEWER_RULES, getCheckinReward } from "@/lib/earning-rules";
+import { VIEWER_RULES, getCheckinReward } from "@/lib/coin-rules";
 import { effectiveStreak } from "@/lib/boost-rules";
 import { adUnitId, canShowAd } from "@/lib/ad-rules";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BOOST_PACKAGES, boostActive, boostTimeLeft, boostPurchaseAllowed, effectiveStreak, futureAdRevenue } from "@/lib/boost-rules";
-import { getCheckinReward } from "@/lib/earning-rules";
+import { BOOST_PACKAGES, boostActive, boostTimeLeft, boostPurchaseAllowed, effectiveStreak } from "@/lib/boost-rules";
+import { getCheckinReward } from "@/lib/coin-rules";
+import { futureAdRevenue } from "@/lib/earning-rules";
 
 describe("claim-only streak", () => {
   it("pays the exact first seven days then fixed 500 daily", () => {

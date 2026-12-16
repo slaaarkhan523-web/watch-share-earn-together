@@ -7,29 +7,33 @@ export interface HelpFaq {
 
 export const HELP_FAQS: HelpFaq[] = [
   {
-    question: "How to earn coins?",
+    question: "How to get coins?",
     answer:
-      "Open the Wallet and claim your Daily Check-in — the streak pays 50 coins on day 1 and grows up to 500. You can also watch a rewarded ad for 50 coins, up to 10 ads (500 coins) a day. Coins are for in-app use only, like boosts — they never turn into cash.",
-  },
-  {
-    question: "How to withdraw earnings?",
-    answer:
-      "Cash comes from verified ad views on your own videos once earning is unlocked (500 followers, 2,000 likes, 10,000 views and 5 active referrals). Open the Wallet, tap Withdraw Now and choose JazzCash, Easypaisa or bank. The minimum withdrawal is $2 (Rs. 550) and the Sidoo Admin approves every request.",
+      "Open Coins and claim your Daily Check-in — the streak gives 50 coins on day 1 and grows up to 500. You can also watch a rewarded ad for 50 coins, up to 10 ads (500 coins) a day. Coins are only for use inside Sidoo, like boosts, and have no real-world value.",
   },
   {
     question: "How to change password?",
     answer:
-      "Sidoo does not have an in-app password change yet. Email sidoostudio@gmail.com from the email address you signed up with and the Sidoo Admin will send you a password reset link.",
+      "Sidoo does not have an in-app password change yet. Email sidoostudio@gmail.com from the email address you signed up with and the Sidoo Team will send you a password reset link.",
   },
   {
     question: "How to upload a video?",
     answer:
-      "Tap the + button in the bottom bar, choose a video from your phone, add a title, description and hashtags, then post it. Long videos are compressed automatically so they upload faster.",
+      "Tap the + button in the bottom bar, choose a video from your phone, add a title, description and hashtags, then post it. Only upload videos and sound that you made yourself. Long videos are compressed automatically so they upload faster.",
+  },
+  {
+    question: "How to report or block someone?",
+    answer:
+      "Tap the flag on any video or profile to report it to the Sidoo Team, or the block icon to stop seeing that person's videos and chats.",
   },
   {
     question: "How to invite friends?",
+    answer: "Open Settings → Invite Friends to share Sidoo together with your invite code.",
+  },
+  {
+    question: "How to delete my account?",
     answer:
-      "Open Settings → Invite Friends to share your referral code. A friend stays inactive for the first 24 hours after joining with your link or code, then activates automatically — no profile setup or video watching is needed. After 15 days without opening the app, they become inactive until they return.",
+      "Open Settings → Delete My Account. Your account, videos, messages and coins are removed permanently and cannot be restored.",
   },
 ];
 

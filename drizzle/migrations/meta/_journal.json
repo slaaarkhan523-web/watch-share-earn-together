@@ -176,6 +176,13 @@
       "when": 1797107176131,
       "tag": "0024_referrals_activate_after_24_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797451615569,
+      "tag": "0025_add_profile_age_confirmation",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ function plugin(): OneSignalPlugin | null {
 }
 
 let initialized = false;
+/** Links this device to the signed-in user. Asking for permission is a separate, explained step. */
 export function syncPushUser(userId: string | null) {
   const os = plugin();
   if (!os) return;
@@ -24,11 +25,20 @@ export function syncPushUser(userId: string | null) {
     if (!initialized) { os.initialize(ONESIGNAL_APP_ID); initialized = true; }
     if (!userId) { os.logout(); return; }
     os.login(userId);
-    if (localStorage.getItem(ASKED_KEY) !== "1") {
-      localStorage.setItem(ASKED_KEY, "1");
-      void os.Notifications.requestPermission(true);
-    }
   } catch (e) {
     console.warn("Push setup failed", e);
   }
+}
+
+/** True on the Android app until the person has answered Sidoo's own explanation prompt. */
+export function pushPermissionPending(): boolean {
+  return Boolean(plugin()) && localStorage.getItem(ASKED_KEY) !== "1";
+}
+
+/** Records the answer; the system permission dialog only opens after the person taps Allow. */
+export function answerPushPermission(allow: boolean) {
+  localStorage.setItem(ASKED_KEY, "1");
+  if (!allow) return;
+  try { void plugin()?.Notifications.requestPermission(true); }
+  catch (e) { console.warn("Push permission failed", e); }
 }

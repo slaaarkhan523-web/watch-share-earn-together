@@ -4,17 +4,21 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import appCss from "../styles.css?url";
+import appCss from "@surface/surface.css?url";
+import { ROUTE_SEGMENTS, SITE } from "@surface/config";
+import { SurfaceShell } from "@surface/Shell";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { ActivitySync } from "@/components/ActivitySync";
-import { NotificationPopup } from "@/components/NotificationPopup";
+import { AgeGate } from "@/components/AgeGate";
+import { pathAllowed } from "@/lib/surface-paths";
 import { AppProvider } from "@/lib/app-context";
 
 function NotFoundComponent() {
@@ -85,11 +89,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Sidoo — Short Video & Real Earning App" },
-      { name: "description", content: "Watch short videos, use in-app coins for boosts, and unlock cash earnings from verified ads on your own videos." },
+      { title: SITE.title },
+      { name: "description", content: SITE.description },
       { name: "author", content: "Sidoo" },
-      { property: "og:title", content: "Sidoo — Short Video & Real Earning App" },
-      { property: "og:description", content: "Watch short videos, use in-app coins for boosts, and unlock cash earnings from verified ads on your own videos." },
+      { property: "og:title", content: SITE.title },
+      { property: "og:description", content: SITE.description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -129,14 +133,16 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // The Android app and the website are separate products: each answers only its own pages.
+  const allowed = useRouterState({ select: (s) => pathAllowed(ROUTE_SEGMENTS, s.location.pathname) });
 
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <ActivitySync />
-        <NotificationPopup />
-        <Outlet />
+        <AgeGate />
+        <SurfaceShell>{allowed ? <Outlet /> : <NotFoundComponent />}</SurfaceShell>
         <Toaster position="top-center" richColors />
       </AppProvider>
     </QueryClientProvider>

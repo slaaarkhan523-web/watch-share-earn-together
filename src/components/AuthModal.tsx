@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useApp } from "@/lib/app-context";
+import { MINIMUM_AGE, ageInYears, blockForAge, isAgeBlocked, markAgeChecked } from "@/lib/age-gate";
 
 export function AuthModal() {
   const { authModalOpen, setAuthModalOpen } = useApp();
@@ -15,6 +16,7 @@ export function AuthModal() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [referralCode, setReferralCode] = useState(() => (typeof window === "undefined" ? "" : getStoredReferralCode()));
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -29,6 +31,13 @@ export function AuthModal() {
     setBusy(true);
     try {
       if (isSignUp) {
+        const age = ageInYears(birthDate);
+        if (isAgeBlocked() || (age !== null && age < MINIMUM_AGE)) {
+          blockForAge();
+          throw new Error(`Sorry, you must be ${MINIMUM_AGE} or older to use Sidoo.`);
+        }
+        if (age === null) throw new Error("Enter your real date of birth.");
+        markAgeChecked();
         if (referralCode.trim()) storeReferralCode(referralCode);
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -138,7 +147,7 @@ export function AuthModal() {
           {isSignUp ? "Join Sidoo" : "Sign in to Sidoo"}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Earn real coins watching & uploading short videos.
+          Post short videos, follow creators and chat with friends.
         </p>
 
         <div className="mt-4 flex gap-2">
@@ -180,6 +189,18 @@ export function AuthModal() {
                 maxLength={32}
                 onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
               />
+            )}
+            {isSignUp && (
+              <label className="block space-y-1.5 text-xs font-semibold text-muted-foreground">
+                <span>Date of birth (you must be {MINIMUM_AGE} or older)</span>
+                <Input
+                  type="date"
+                  aria-label="Date of birth"
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  required
+                />
+              </label>
             )}
             <Input
               type="email"

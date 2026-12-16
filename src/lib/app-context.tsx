@@ -3,10 +3,8 @@ import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import type { Language } from "@/lib/i18n";
-import { isAdminEmail } from "@/lib/admin-rules";
 import { syncPushUser } from "@/lib/onesignal-native";
 
 export type Profile = Tables<"profiles">;
@@ -15,7 +13,6 @@ export type AppSettings = Tables<"app_public_settings">;
 interface AppContextValue {
   user: User | null;
   profile: Profile | null;
-  isAdmin: boolean;
   isVip: boolean;
   loading: boolean;
   appSettings: AppSettings | null;
@@ -32,10 +29,8 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [isVip, setIsVip] = useState(false);
   const [loading, setLoading] = useState(true);
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
@@ -50,15 +45,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadUserProfile = useCallback(async (u: User | null) => {
     if (!u) {
       setProfile(null);
-      setIsAdmin(false);
       setIsVip(false);
       return;
     }
-    const [{ data: prof }, { data: roles }, { data: vip }, { data: subAdmin }] = await Promise.all([
+    const [{ data: prof }, { data: vip }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", u.id).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", u.id),
       supabase.from("vip_memberships").select("active").eq("user_id", u.id).maybeSingle(),
-      supabase.from("admin_permissions").select("user_id").eq("user_id", u.id).maybeSingle(),
     ]);
     if (prof) {
       setProfile(prof);
@@ -66,7 +58,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLanguageState(prof.language);
       }
     }
-    setIsAdmin((isAdminEmail(u.email) && Boolean(roles?.some((r) => r.role === "admin"))) || (Boolean(subAdmin) && !prof?.is_banned));
     setIsVip(vip?.active === true);
   }, []);
 
@@ -104,7 +95,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
-    setIsAdmin(false);
     toast.success("Signed out");
   }, []);
 
@@ -120,24 +110,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user, loadUserProfile]);
 
   useEffect(() => {
-    const refreshEarnings = () => {
-      void queryClient.invalidateQueries({ queryKey: ["earning-overview"] });
-      void queryClient.invalidateQueries({ queryKey: ["post-earnings"] });
-      void queryClient.invalidateQueries({ queryKey: ["own-post"] });
-    };
     const channel = supabase.channel(`app-state-${user?.id ?? "public"}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_public_settings", filter: "id=eq.1" }, () => { void refreshSettings(); refreshEarnings(); });
-    if (user) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => { void loadUserProfile(user); refreshEarnings(); });
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_public_settings", filter: "id=eq.1" }, () => { void refreshSettings(); });
+    if (user) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => { void loadUserProfile(user); });
     channel.subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [user, refreshSettings, loadUserProfile, queryClient]);
+  }, [user, refreshSettings, loadUserProfile]);
 
   return (
     <AppContext.Provider
       value={{
         user,
         profile,
-        isAdmin,
         isVip,
         loading,
         appSettings,

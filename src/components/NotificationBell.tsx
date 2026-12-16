@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { supabase } from "@/integrations/supabase/client";
+import { APP_NOTIFICATION_TYPES } from "@/lib/notification-list";
 
 export function NotificationBell() {
   const { user } = useApp();
@@ -12,7 +13,7 @@ export function NotificationBell() {
     if (!user) return;
     let disposed = false;
     const load = async () => {
-      const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false);
+      const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false).in("type", APP_NOTIFICATION_TYPES);
       if (!disposed && !error) setUnread(count ?? 0);
     };
     void load();

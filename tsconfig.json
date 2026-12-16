@@ -3,6 +3,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "vite.config.ts",
+    "surface.config.ts",
     "vitest.config.ts",
     "eslint.config.js"
   ],
@@ -30,7 +31,8 @@
     "exactOptionalPropertyTypes": true,
     "noUncheckedSideEffectImports": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@surface/*": ["./src/surface/web/*"]
     }
   }
 }

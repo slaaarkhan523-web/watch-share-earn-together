@@ -75,15 +75,9 @@
   --color-sidoo-cyan: var(--sidoo-cyan);
   --color-sidoo-gold: var(--sidoo-gold);
   --color-sidoo-green: var(--sidoo-green);
-  --color-wallet-earnings: var(--wallet-earnings);
-  --color-wallet-earnings-foreground: var(--wallet-earnings-foreground);
-  --color-wallet-coins: var(--wallet-coins);
-  --color-wallet-coins-foreground: var(--wallet-coins-foreground);
-  --color-wallet-soft-green: var(--wallet-soft-green);
-  --color-wallet-soft-cyan: var(--wallet-soft-cyan);
-  --color-wallet-soft-gold: var(--wallet-soft-gold);
-  --color-wallet-soft-foreground: var(--wallet-soft-foreground);
   --color-boost-post: var(--boost-post);
+  --color-coins-card: var(--coins-card);
+  --color-coins-card-foreground: var(--coins-card-foreground);
   --font-display: "Outfit", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
 }
@@ -114,15 +108,9 @@
   --sidoo-cyan: oklch(0.82 0.14 195);
   --sidoo-gold: oklch(0.82 0.17 85);
   --sidoo-green: oklch(0.68 0.18 152);
-  --wallet-earnings: var(--sidoo-green);
-  --wallet-earnings-foreground: oklch(0.99 0 0);
-  --wallet-coins: var(--sidoo-gold);
-  --wallet-coins-foreground: oklch(0.20 0.06 85);
-  --wallet-soft-green: oklch(0.88 0.09 152);
-  --wallet-soft-cyan: oklch(0.88 0.08 195);
-  --wallet-soft-gold: oklch(0.90 0.09 85);
-  --wallet-soft-foreground: oklch(0.22 0.02 260);
   --boost-post: oklch(0.76 0.17 55);
+  --coins-card: var(--sidoo-gold);
+  --coins-card-foreground: oklch(0.20 0.06 85);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -174,28 +162,6 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
-.admin-theme {
-  color-scheme: dark;
-  --background: oklch(0 0 0);
-  --foreground: oklch(1 0 0);
-  --card: oklch(0 0 0);
-  --card-foreground: oklch(1 0 0);
-  --popover: oklch(0.1 0 0);
-  --popover-foreground: oklch(1 0 0);
-  --primary: oklch(0.66317 0.21082 3.333);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.16 0 0);
-  --secondary-foreground: oklch(1 0 0);
-  --muted: oklch(0.16 0 0);
-  --muted-foreground: oklch(0.7 0 0);
-  --accent: oklch(0.2 0 0);
-  --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.66317 0.21082 3.333);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(1 0 0 / 14%);
-  --input: oklch(1 0 0 / 20%);
-  --ring: oklch(0.66317 0.21082 3.333);
-}
 
 @layer base {
   * {

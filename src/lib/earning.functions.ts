@@ -42,27 +42,6 @@ export const getEarningOverview = createServerFn({ method: "POST" }).middleware(
   };
 });
 
-export const syncReferralActivity = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ referralCode: z.string().trim().max(32), deviceId: z.string().trim().min(16).max(128) }))
-  .handler(async ({ data, context }) => {
-    let claimStatus = "not_provided";
-    if (data.referralCode) {
-      const { data: status, error } = await context.supabase.rpc("claim_referral", { p_code: data.referralCode, p_device_id: data.deviceId });
-      if (!error) claimStatus = status;
-    }
-    const { error } = await context.supabase.rpc("touch_user_activity", { p_device_id: data.deviceId });
-    if (error) throw new Error("Could not update referral activity");
-    return { claimStatus };
-  });
-
-export const recordReferralVideoWatch = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ videoId: z.uuid() }))
-  .handler(async ({ data, context }) => {
-    const { data: watched, error } = await context.supabase.rpc("record_referral_video_watch", { p_video_id: data.videoId });
-    if (error) throw new Error("Could not update referral video progress");
-    return { watchedVideos: watched };
-  });
-
 export const requestCashWithdrawal = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator(z.object({
     usdAmount: z.number().positive().max(1000000),
