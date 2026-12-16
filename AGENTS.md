@@ -40,7 +40,7 @@ use the editor.
 - Post earnings pages fetch ownership-scoped single-post aggregates; profile summaries remain bounded to avoid unbounded growth.
 - Public clients read and subscribe only to the trigger-synchronized app_public_settings projection; app_settings reads remain admin-scoped so platform statistics never reach visitors.
 - Admin: owner email (ADMIN_EMAIL, has_role) is the only Main Admin; sub-admins come from admin_permissions with scoped access, and their withdrawal approvals only move to pending_main_approval so money never leaves without the owner.
-- Account deletion runs server-side (account.functions deleteMyAccount) removing storage files and non-cascading rows before deleting the auth user; the owner admin cannot self-delete.
+- Account deletion runs on the hosted /api/public/delete-account route (bearer token verified, account.server.ts) because the Android bundle has no server; the owner admin cannot self-delete.
 - Engagement totals (likes/comments/saves/follows) are maintained by DB triggers and shares/views by RPCs; clients never write count columns.
 - Earning unlock targets live in the admin-only-writable earning_requirements row; code defaults are fallbacks only.
 - Referral eligibility is derived from joined_at plus 24 hours on every database read, with the unchanged strict 15-day last_active_at cutoff; this activates referrals without polling jobs or profile/video gates. Countdown UI uses the server fetch time and the existing overview refresh.
@@ -53,4 +53,5 @@ use the editor.
 - Share and invite actions use the shared Sidoo payload helper; include referral codes in invite text without changing the Play Store URL.
 - Push: notifications insert trigger posts only the row id to /api/public/push-notify, which re-reads the row and sends once via OneSignal (pushed_at); the Capacitor app links devices with OneSignal.login(user id).
 - Capacitor packaging uses a public-only dist produced after the TanStack build; keep deployable server output separate and retain the native Android project in source downloads.
+- One codebase, two products chosen at build time (surface.config.ts, `@surface/*` alias): "app" = Android bundle (social + Coins), "web" = hosted site (earnings + admin). Production builds exclude the other product's route files; app-reachable code must never import earning, admin, *.functions or *.server modules (surface-split test) and calls the database directly, since a static bundle cannot run server functions.
 - Keep the owner's Firebase Android configuration in android/app/google-services.json and reuse existing Google Services Gradle declarations; Firebase configuration must not replace the managed app sign-in flow or alter Capacitor packaging.

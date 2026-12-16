@@ -32,3 +32,11 @@
 - [x] Place the owner-supplied google-services.json in android/app; its package matches com.sidoo.app and both existing Google Services Gradle declarations remain unchanged.
 - [x] Verify exact file copy, matching Android package, required Firebase fields and existing plugin declarations; both packaging regression tests pass and build checks report OK.
 - [ ] Actual Firebase connectivity and Google Login on Android require a signed device build; web and Android sign-in remain on existing Lovable Cloud authentication, not Firebase Authentication. The uploaded file contains no OAuth clients.
+
+# Android app and website split (Play policy)
+- [x] Build-time split: Android bundle has only feed, post, like, comment, follow, profile, chat, search, notifications, settings, help, legal and Coins; website has only Earning Dashboard, Earning Rules and Admin Panel. Same database and accounts.
+- [x] Coins, boosts and app-open tracking call the database directly so they work in the packaged app; account deletion uses a hosted endpoint.
+- [x] 13+ age gate on every sign-in path, notification reason prompt, Report + Block in chats, withdrawal alerts kept off the phone, brand name removed from share text, music field removed from upload.
+- [x] Verified: 86 tests; clean Android build searched for earning/wallet/withdraw/cash/payout/admin wording (only sign-in library and ad library internals match); every app and website screen checked in a browser.
+- [ ] Not checkable here: real account deletion, boost purchase and Google sign-in inside the installed Android app; needs a phone test after publishing the website.
+- [ ] Offered, not built: enforce Block in the database so a blocked person cannot send chat messages at all.
