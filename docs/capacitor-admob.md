@@ -45,7 +45,7 @@ The active settings now use:
 
 Banner and Interstitial placements and intervals are unchanged. Native SDK-owned Medium ads are inserted after every five videos, with stable video-based slot keys. App Open is attempted once during startup; if consent/settings/loading take too long or the user has started interacting, it is skipped rather than shown late. Both new formats respect VIP exclusions and the global/format switches.
 
-There are no Rewarded ad calls, buttons or IDs in Sidoo's Android code. No ad grants Coins or money. The shared AdMob SDK itself supports other formats internally; those unused SDK APIs are not called. Website-only historical verification remains isolated from Android.
+There are no Rewarded ad calls, buttons or IDs in Sidoo's Android code. No ad gives the viewer anything in return. The shared AdMob SDK itself supports other formats internally; those unused SDK APIs are not called. Website-only historical verification remains isolated from Android.
 
 ## 4. Publish and rebuild
 
