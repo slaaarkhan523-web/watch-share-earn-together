@@ -20,6 +20,7 @@ export const WEB_ROUTE_FILES = [
   "admin_.login.tsx",
   "api",
   "coins.tsx",
+  "delete-account.tsx",
   "post",
   "reset-password.tsx",
   "rules.tsx",

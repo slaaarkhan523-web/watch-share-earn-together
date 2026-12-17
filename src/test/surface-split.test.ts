@@ -22,7 +22,7 @@ describe("Android app and website split", () => {
   });
 
   it("keeps earning, wallet, coins and admin pages out of the Android app", () => {
-    for (const p of ["/wallet", "/admin", "/admin/login", "/rules", "/post/abc", "/leaderboard", "/reset-password", "/coins"]) {
+    for (const p of ["/wallet", "/admin", "/admin/login", "/rules", "/post/abc", "/leaderboard", "/reset-password", "/coins", "/delete-account"]) {
       expect(pathAllowed(APP_SEGMENTS, p), p).toBe(false);
     }
     for (const p of ["/", "/upload", "/search", "/chats", "/profile", "/notifications", "/settings", "/help", "/privacy", "/terms"]) {
@@ -34,7 +34,7 @@ describe("Android app and website split", () => {
     for (const p of ["/upload", "/search", "/chats", "/profile", "/notifications", "/settings"]) {
       expect(pathAllowed(WEB_SEGMENTS, p), p).toBe(false);
     }
-    for (const p of ["/", "/rules", "/admin", "/admin/login", "/post/abc", "/wallet", "/coins", "/privacy", "/terms"]) {
+    for (const p of ["/", "/rules", "/admin", "/admin/login", "/post/abc", "/wallet", "/coins", "/delete-account", "/privacy", "/terms"]) {
       expect(pathAllowed(WEB_SEGMENTS, p), p).toBe(true);
     }
   });

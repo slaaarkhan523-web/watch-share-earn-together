@@ -27,8 +27,8 @@ export function SurfaceShell({ children }: { children: ReactNode }) {
   }, [profile, appSettings, client]);
 
   // The admin console and password reset keep their own full-screen layout.
-  // The Privacy Policy is the public link given to app stores, so it shows the policy text alone.
-  if (pathname.startsWith("/admin") || pathname === "/reset-password" || pathname === "/privacy") return <>{children}</>;
+  // The public store links show only their own text, without the website menu.
+  if (pathname.startsWith("/admin") || pathname === "/reset-password" || pathname === "/privacy" || pathname === "/delete-account") return <>{children}</>;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">

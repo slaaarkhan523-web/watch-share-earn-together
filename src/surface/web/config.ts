@@ -11,6 +11,7 @@ export const ROUTE_SEGMENTS: readonly string[] = [
   "",
   "admin",
   "coins",
+  "delete-account",
   "post",
   "privacy",
   "reset-password",

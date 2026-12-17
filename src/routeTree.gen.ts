@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ChatsRouteImport } from './routes/chats'
 import { Route as CoinsRouteImport } from './routes/coins'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -48,6 +49,11 @@ const ChatsRoute = ChatsRouteImport.update({
 const CoinsRoute = CoinsRouteImport.update({
   id: '/coins',
   path: '/coins',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
   '/coins': typeof CoinsRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
   '/coins': typeof CoinsRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/chats': typeof ChatsRoute
   '/coins': typeof CoinsRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/chats'
     | '/coins'
+    | '/delete-account'
     | '/help'
     | '/notifications'
     | '/privacy'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/chats'
     | '/coins'
+    | '/delete-account'
     | '/help'
     | '/notifications'
     | '/privacy'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/chats'
     | '/coins'
+    | '/delete-account'
     | '/help'
     | '/notifications'
     | '/privacy'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   ChatsRoute: typeof ChatsRoute
   CoinsRoute: typeof CoinsRoute
+  DeleteAccountRoute: typeof DeleteAccountRoute
   HelpRoute: typeof HelpRoute
   NotificationsRoute: typeof NotificationsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/coins'
       fullPath: '/coins'
       preLoaderRoute: typeof CoinsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -440,6 +460,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   ChatsRoute: ChatsRoute,
   CoinsRoute: CoinsRoute,
+  DeleteAccountRoute: DeleteAccountRoute,
   HelpRoute: HelpRoute,
   NotificationsRoute: NotificationsRoute,
   PrivacyRoute: PrivacyRoute,
