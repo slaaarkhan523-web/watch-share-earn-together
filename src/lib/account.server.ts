@@ -8,6 +8,8 @@ export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: fa
   const { data: paths } = await supabaseAdmin.from("videos").select("storage_path").eq("user_id", id).not("storage_path", "is", null).limit(1000);
   const extra = (paths ?? []).map((p) => p.storage_path).filter((p): p is string => Boolean(p));
   if (extra.length) await supabaseAdmin.storage.from("videos").remove(extra);
+  const { data: photos } = await supabaseAdmin.storage.from("chat-photos").list(id, { limit: 1000 });
+  if (photos?.length) await supabaseAdmin.storage.from("chat-photos").remove(photos.map((f) => `${id}/${f.name}`));
   const failed = { ok: false as const, status: 500, error: "Could not delete your account. Please try again." };
   const { error: msgError } = await supabaseAdmin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
   if (msgError) return failed;

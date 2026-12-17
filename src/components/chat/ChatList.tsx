@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchChatList, fetchPeople, type ChatPerson, type ChatSummary } from "@/lib/chat-client";
+import { chatListTime } from "@/lib/chat-rules";
+import { Input } from "@/components/ui/input";
+import { ChatAvatar } from "@/components/chat/ChatAvatar";
+import { ChatTicks } from "@/components/chat/ChatTicks";
+
+/** One box per conversation, newest first, followed by people you have not messaged yet. */
+export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<string>; onOpen: (person: ChatPerson) => void }) {
+  const [chats, setChats] = useState<ChatSummary[]>([]);
+  const [people, setPeople] = useState<ChatPerson[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const list = await fetchChatList();
+      setChats(list);
+      setPeople(await fetchPeople(me, list.map((c) => c.peer_id)));
+    } catch { toast.error("Chats could not be loaded"); } finally { setLoaded(true); }
+  }, [me]);
+
+  useEffect(() => {
+    void load();
+    let pending: number | undefined;
+    const refresh = () => { window.clearTimeout(pending); pending = window.setTimeout(() => void load(), 300); };
+    const name = `chat-list-${me}-${Math.random().toString(36).slice(2)}`;
+    const channel = supabase
+      .channel(name)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${me}` }, refresh)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `sender_id=eq.${me}` }, refresh)
+      .subscribe((status) => { if (status === "SUBSCRIBED") refresh(); });
+    return () => { window.clearTimeout(pending); void supabase.removeChannel(channel); };
+  }, [me, load]);
+
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const matches = (p: ChatPerson) => !blocked.has(p.id) && `${p.display_name} ${p.username}`.toLowerCase().includes(search.toLowerCase());
+  const active = chats.flatMap((chat) => { const person = byId.get(chat.peer_id); return person && matches(person) ? [{ chat, person }] : []; });
+  const talkedTo = new Set(chats.map((c) => c.peer_id));
+  const others = people.filter((p) => !talkedTo.has(p.id) && matches(p));
+  const box = "flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:bg-accent";
+  const pill = "shrink-0 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground";
+
+  return (
+    <>
+      <Input className="mt-4" aria-label="Search people" placeholder="Search people" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <ul className="mt-4 space-y-2">
+        {active.map(({ chat, person }) => (
+          <li key={person.id}>
+            <button type="button" className={box} onClick={() => onOpen(person)}>
+              <ChatAvatar name={person.display_name || person.username} url={person.avatar_url} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-semibold text-foreground">{person.display_name || person.username}</span>
+                  <time className={`shrink-0 text-[11px] ${chat.unread > 0 ? "font-bold text-primary" : "text-muted-foreground"}`}>{chatListTime(chat.created_at)}</time>
+                </span>
+                <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
+                  {chat.sender_id === me && <ChatTicks message={chat} />}
+                  <span className={`truncate ${chat.unread > 0 ? "font-semibold text-foreground" : ""}`}>{chat.content}</span>
+                </span>
+              </span>
+              {chat.unread > 0 && <span aria-label={`${chat.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sidoo-green px-1.5 text-[11px] font-bold text-background">{chat.unread}</span>}
+              <span className={pill}>Chat</span>
+            </button>
+          </li>
+        ))}
+        {others.map((person) => (
+          <li key={person.id}>
+            <button type="button" className={box} onClick={() => onOpen(person)}>
+              <ChatAvatar name={person.display_name || person.username} url={person.avatar_url} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-foreground">{person.display_name || person.username}</span>
+                <span className="block truncate text-sm text-muted-foreground">@{person.username} · No messages yet</span>
+              </span>
+              <span className={pill}>Chat</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {loaded && active.length + others.length === 0 && <p className="py-6 text-sm text-muted-foreground">No conversations yet.</p>}
+    </>
+  );
+}

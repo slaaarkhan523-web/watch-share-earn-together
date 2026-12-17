@@ -425,6 +425,37 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_presence: {
+        Row: {
+          last_seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coin_reward_claims: {
         Row: {
           action: string
@@ -722,7 +753,10 @@ export type Database = {
         Row: {
           content: string
           created_at: string
+          delivered_at: string | null
           id: string
+          image_path: string | null
+          read_at: string | null
           recipient_id: string
           sender_id: string
         }
@@ -730,14 +764,20 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string
+          delivered_at?: string | null
           id?: string
+          image_path?: string | null
+          read_at?: string | null
           recipient_id: string
           sender_id: string
         }
         Update: {
           content?: string
           created_at?: string
+          delivered_at?: string | null
           id?: string
+          image_path?: string | null
+          read_at?: string | null
           recipient_id?: string
           sender_id?: string
         }
@@ -1828,6 +1868,19 @@ export type Database = {
         Returns: number
       }
       earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
+      get_chat_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          content: string
+          created_at: string
+          delivered_at: string
+          has_photo: boolean
+          peer_id: string
+          read_at: string
+          sender_id: string
+          unread: number
+        }[]
+      }
       get_earning_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       get_post_earnings: { Args: Record<PropertyKey, never>; Returns: Json }
       get_single_post_earning: { Args: { p_video_id: string }; Returns: number }
@@ -1837,6 +1890,11 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      mark_chat_read: { Args: { p_peer: string }; Returns: number }
+      mark_messages_delivered: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       record_referral_video_watch: {
         Args: { p_video_id: string }
@@ -1856,6 +1914,10 @@ export type Database = {
       review_cash_withdrawal: {
         Args: { p_decision: string; p_id: string; p_reason?: string }
         Returns: boolean
+      }
+      touch_chat_presence: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       touch_user_activity: { Args: { p_device_id: string }; Returns: undefined }
     }
