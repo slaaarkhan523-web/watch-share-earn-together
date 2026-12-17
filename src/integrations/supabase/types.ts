@@ -835,6 +835,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          app_user_id: string | null
           body: string
           created_at: string
           id: string
@@ -846,6 +847,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          app_user_id?: never
           body: string
           created_at?: string
           id?: string
@@ -856,6 +858,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          app_user_id?: never
           body?: string
           created_at?: string
           id?: string

@@ -9,7 +9,7 @@ import { AuthModal } from "@/components/AuthModal";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
-import { APP_NOTIFICATION_TYPES, isAppNotification, prependNotification } from "@/lib/notification-list";
+import { APP_NOTIFICATION_TYPES, isAppNotification, prependNotification, appAlertFilter } from "@/lib/notification-list";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
@@ -63,7 +63,7 @@ function NotificationsPage() {
         if ((data ?? []).some((n) => !n.is_read)) void supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false).in("type", APP_NOTIFICATION_TYPES);
       }); };
     const channel = supabase.channel(`notification-list-${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, payload => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: appAlertFilter(user.id) }, payload => {
         if (disposed) return;
         const item = payload.new as Tables<"notifications">;
         if (!isAppNotification(item.type)) return;

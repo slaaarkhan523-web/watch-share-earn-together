@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { supabase } from "@/integrations/supabase/client";
-import { APP_NOTIFICATION_TYPES } from "@/lib/notification-list";
+import { APP_NOTIFICATION_TYPES, appAlertFilter } from "@/lib/notification-list";
 
 export function NotificationBell() {
   const { user } = useApp();
@@ -18,8 +18,8 @@ export function NotificationBell() {
     };
     void load();
     const channel = supabase.channel(`home-bell-${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => void load())
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => void load())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: appAlertFilter(user.id) }, () => void load())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: appAlertFilter(user.id) }, () => void load())
       .subscribe();
     return () => { disposed = true; void supabase.removeChannel(channel); };
   }, [user?.id]);

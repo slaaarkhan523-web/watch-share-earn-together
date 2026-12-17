@@ -1,3 +1,4 @@
+import { appAlertFilter } from "@/lib/notification-list";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +17,7 @@ export function NotificationPopup() {
     void supabase.from("notifications").select("id, title, body").eq("user_id", user.id).eq("type", "broadcast").eq("is_read", false)
       .order("created_at", { ascending: false }).limit(3).then(({ data }) => setQueue(data ?? []));
     const channel = supabase.channel(`notif-${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload) => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: appAlertFilter(user.id) }, (payload) => {
         const n = payload.new as { id: string; title: string; body: string; type: string };
         if (n.type === "broadcast") setQueue((prev) => [{ id: n.id, title: n.title, body: n.body }, ...prev.filter((p) => p.id !== n.id)]);
       })
