@@ -1918,6 +1918,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_blocked_by: { Args: { p_owner: string }; Returns: boolean }
+      is_blocked_from_video: { Args: { p_video: string }; Returns: boolean }
       mark_chat_read: { Args: { p_peer: string }; Returns: number }
       mark_messages_delivered: {
         Args: Record<PropertyKey, never>

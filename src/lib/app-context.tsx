@@ -5,8 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { Language } from "@/lib/i18n";
 import { syncPushUser } from "@/lib/onesignal-native";
+import { PROFILE_COLUMNS, PROFILE_LIVE, type SurfaceProfile } from "@surface/config";
 
-export type Profile = Tables<"profiles">;
+export type Profile = SurfaceProfile;
 export type AppSettings = Tables<"app_public_settings">;
 
 interface AppContextValue {
@@ -46,10 +47,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setIsVip(false);
       return;
     }
-    const [{ data: prof }, { data: vip }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", u.id).maybeSingle(),
+    const [{ data: row }, { data: vip }] = await Promise.all([
+      supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", u.id).maybeSingle(),
       supabase.from("vip_memberships").select("active").eq("user_id", u.id).maybeSingle(),
     ]);
+    const prof = row as unknown as Profile | null;
     if (prof) {
       setProfile(prof);
       if (prof.language === "ur" || prof.language === "en") {
@@ -99,10 +101,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const channel = supabase.channel(`app-state-${user?.id ?? "public"}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_public_settings", filter: "id=eq.1" }, () => { void refreshSettings(); });
-    if (user) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => { void loadUserProfile(user); });
+    if (user && PROFILE_LIVE) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => { void loadUserProfile(user); });
     channel.subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [user, refreshSettings, loadUserProfile]);
+
+  useEffect(() => {
+    if (PROFILE_LIVE || !user) return;
+    const reload = () => { if (document.visibilityState === "visible") void loadUserProfile(user); };
+    document.addEventListener("visibilitychange", reload);
+    return () => document.removeEventListener("visibilitychange", reload);
+  }, [user, loadUserProfile]);
 
   return (
     <AppContext.Provider

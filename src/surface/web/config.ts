@@ -1,3 +1,4 @@
+import type { Tables } from "@/integrations/supabase/types";
 export const SURFACE = "web" as const;
 export const SITE = {
   title: "Sidoo Creator Earnings",
@@ -17,3 +18,7 @@ export const ROUTE_SEGMENTS: readonly string[] = [
   "terms",
   "wallet",
 ];
+/** The website shows the full account, balances included. */
+export const PROFILE_COLUMNS: string = "*";
+export const PROFILE_LIVE: boolean = true;
+export type SurfaceProfile = Tables<"profiles">;
