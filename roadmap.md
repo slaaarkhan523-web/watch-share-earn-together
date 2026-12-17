@@ -44,3 +44,9 @@
 # Coins moved to the website
 - [x] Coins screen, balance, streak claim and boost buying removed from the Android app; website gained a Coins page with streaks, profile boost and post boosts.
 - [ ] Not checkable here: claiming a streak and buying a boost with a real signed-in account on the published website.
+
+# Android AdMob update
+- [x] Replace active App, Banner, Interstitial and Native IDs; clear and disable Rewarded.
+- [x] Add Native slots after every five videos and a startup-only App Open placement; keep existing Banner/Interstitial system.
+- [x] All 103 tests pass, including five-video insertion, SDK calls, VIP/switch exclusions, startup cutoff and slot lifecycle; typecheck clean. Browser checked social navigation only, not native delivery.
+- [ ] Live delivery requires a freshly synced Android build on a physical test device; unavailable in this sandbox.

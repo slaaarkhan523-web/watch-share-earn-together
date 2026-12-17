@@ -16,7 +16,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
-import { adUnitId, canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
+import { adUnitId, canShowAd, shouldShowInterstitial, withNativeAds } from "@/lib/ad-rules";
+import { NativeFeedAd, useNativeFeedAds } from "@/components/NativeFeedAds";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -73,6 +74,7 @@ export function VideoFeed() {
     appSettings,
     isVip,
     setAuthModalOpen,
+    authModalOpen,
   } = useApp();
 
   const loadingMoreRef = useRef(false);
@@ -95,7 +97,8 @@ export function VideoFeed() {
   // Where each video was paused, so it resumes there instead of from the start.
   const positionsRef = useRef(new Map<string, number>());
   const blocked = useBlockedIds();
-  const feedItems = videos.filter(video => !blocked.has(video.user_id)).map(video => ({ kind: "video" as const, video }));
+  const nativeFeed = useNativeFeedAds(Boolean(commentVideoId) || interstitialOpen || authModalOpen);
+  const feedItems = withNativeAds(videos.filter(video => !blocked.has(video.user_id)), Boolean(nativeFeed));
 
   const itemHeight = () => feedRef.current?.querySelector<HTMLElement>(".snap-feed-item")?.offsetHeight || window.innerHeight - 64;
   const scrollToIndex = (i: number) => window.scrollTo({ top: TOP_GAP + i * itemHeight(), behavior: "instant" as ScrollBehavior });
@@ -215,8 +218,8 @@ export function VideoFeed() {
     } finally { loadingMoreRef.current = false; }
   };
   useEffect(() => {
-    if (videos.length > 0 && activeIndex >= videos.length - 3) void loadPage();
-  }, [activeIndex, videos.length]);
+    if (videos.length > 0 && activeIndex >= feedItems.length - 3) void loadPage();
+  }, [activeIndex, feedItems.length, videos.length]);
 
   useEffect(() => {
     if (!user) { checkedIds.current.clear(); setLikedIds(new Set()); setSavedIds(new Set()); setFollowedIds(new Set()); return; }
@@ -247,8 +250,8 @@ export function VideoFeed() {
       const idx = Math.max(0, Math.min(Math.round((window.scrollY - TOP_GAP) / h), feedItems.length - 1));
       if (idx !== activeIndex) {
         setActiveIndex(idx);
-        scrollCountRef.current += 1;
-        if (canShowAd(appSettings, isVip, "interstitial") && adUnitId(appSettings, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
+        if (feedItems[idx]?.kind === "video") scrollCountRef.current += 1;
+        if (feedItems[idx]?.kind === "video" && canShowAd(appSettings, isVip, "interstitial") && adUnitId(appSettings, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
           setInterstitialOpen(true);
         }
       }
@@ -433,6 +436,7 @@ export function VideoFeed() {
       <div ref={feedRef} className="w-full pb-16" style={{ paddingTop: TOP_GAP }}>
         {videos.length === 0 && <div className="flex h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
         {feedItems.map((item, idx) => {
+          if (item.kind === "native") return nativeFeed ? <NativeFeedAd key={item.slotKey} feed={nativeFeed} slotKey={item.slotKey} /> : null;
           const { video } = item;
           const liked = likedIds.has(video.id);
           const saved = savedIds.has(video.id);

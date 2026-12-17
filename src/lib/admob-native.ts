@@ -32,6 +32,47 @@ async function getAdMob(): Promise<AdMobModule | null> {
   return module;
 }
 
+export async function createNativeAdFeed(adId: string) {
+  if (!adId.trim() || !isNativeAdMobPlatform()) return null;
+  try {
+    const module = await getAdMob();
+    if (!module) return null;
+    return await module.NativeAdFeed.create({
+      feedId: "sidoo-video-feed",
+      adId: adId.trim(),
+      template: module.NativeAdTemplate.Medium,
+      visibleArea: () => ({ x: 0, y: 64, width: window.innerWidth, height: Math.max(0, window.innerHeight - 192) }),
+    });
+  } catch (error) {
+    console.warn("AdMob native feed failed", error);
+    return null;
+  }
+}
+
+let appOpenAttempted = false;
+let appOpenShowing = false;
+export async function showNativeAppOpen(adId: string, canPresent: () => boolean): Promise<boolean> {
+  const id = adId.trim();
+  if (!id || !isNativeAdMobPlatform() || appOpenAttempted || !canPresent()) return false;
+  appOpenAttempted = true;
+  try {
+    const module = await getAdMob();
+    if (!module || !canPresent()) return false;
+    const { adUnitId } = await module.AdMob.loadAppOpen({ adId: id });
+    if (!canPresent() || interstitialShowing) return false;
+    const { value } = await module.AdMob.isAppOpenLoaded({ adId: adUnitId });
+    if (!value || !canPresent() || interstitialShowing) return false;
+    appOpenShowing = true;
+    await module.AdMob.showAppOpen({ adId: adUnitId });
+    return true;
+  } catch (error) {
+    console.warn("AdMob app open failed", error);
+    return false;
+  } finally {
+    appOpenShowing = false;
+  }
+}
+
 let bannerOwner: string | null = null;
 let bannerAdId: string | null = null;
 let bannerRevision = 0;
@@ -81,7 +122,7 @@ export async function hideNativeBanner(owner?: string): Promise<void> {
 let interstitialShowing = false;
 export async function showNativeInterstitial(adId: string): Promise<boolean> {
   const id = adId.trim();
-  if (!id || interstitialShowing || !isNativeAdMobPlatform()) return false;
+  if (!id || interstitialShowing || appOpenShowing || !isNativeAdMobPlatform()) return false;
   interstitialShowing = true;
   try {
     const module = await getAdMob();

@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep advertising eligibility and limits in a shared pure module with tests; all placements must apply VIP and admin switches consistently.
-- AdMob uses only the Capacitor native SDK, with unit IDs read from the app_public_settings projection of app_settings and missing IDs producing no ad; rewarded coins are credited only by the signed SSV callback through the service-only atomic RPC.
+- AdMob uses only the Capacitor native SDK, with unit IDs read from app_public_settings and missing IDs producing no ad; Native feed slots are SDK-owned and App Open is startup-only. Android never calls Rewarded APIs or credits balances; legacy website verification stays isolated.
 - Store VIP entitlements separately with admin-only writes, and reward completions with service-only atomic crediting; client input cannot establish paid eligibility.
 - Direct messages use participant-scoped policies and bounded reads; conversations must not expose other users' private messages.
 - Keep Google OAuth on the managed Lovable helper with account-selection parameters at the sign-in call; this preserves preview session handling and prevents silent account reuse.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adUnitId, canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
+import { adUnitId, canShowAd, shouldShowInterstitial, withNativeAds, withinAppStart } from "@/lib/ad-rules";
 import { AD_REWARD, rewardedCoins } from "@/lib/ad-reward-rules";
 import type { Tables } from "@/integrations/supabase/types";
 const settings = {
@@ -8,6 +8,7 @@ const settings = {
   interstitial_enabled: true,
   rewarded_enabled: true,
   native_enabled: true,
+  app_open_enabled: true,
 } as Tables<"app_settings">;
 describe("Ad rules", () => {
   it("awards 50 coins only for a verified full watch", () => {
@@ -21,7 +22,7 @@ describe("Ad rules", () => {
     expect(AD_REWARD.dailyAds * AD_REWARD.coins).toBe(500);
   });
   it("excludes VIP members from every ad and reward", () => {
-    for (const format of ["banner", "interstitial", "native"] as const)
+    for (const format of ["banner", "interstitial", "native", "app_open"] as const)
       expect(canShowAd(settings, true, format)).toBe(false);
     expect(rewardedCoins(true, true, 0, true, true)).toBe(0);
   });
@@ -42,10 +43,37 @@ describe("Ad rules", () => {
       admob_banner_id: " banner-db ",
       admob_interstitial_id: "interstitial-db",
       admob_native_id: "  ",
+      admob_app_open_id: " app-open-db ",
     };
     expect(adUnitId(ids, "banner")).toBe("banner-db");
     expect(adUnitId(ids, "interstitial")).toBe("interstitial-db");
     expect(adUnitId(ids, "native")).toBeNull();
+    expect(adUnitId(ids, "app_open")).toBe("app-open-db");
     expect(adUnitId(null, "banner")).toBeNull();
+  });
+  it("adds Native ads only after every five videos, with stable video-based keys", () => {
+    const videos = Array.from({ length: 12 }, (_, i) => ({ id: `video-${i + 1}` }));
+    const items = withNativeAds(videos, true);
+    expect(items.map((item, i) => item.kind === "native" ? i : -1).filter(i => i >= 0)).toEqual([5, 11]);
+    expect(items.filter(item => item.kind === "native")).toEqual([
+      { kind: "native", slotKey: "after-video-5" }, { kind: "native", slotKey: "after-video-10" },
+    ]);
+    expect(items.filter(item => item.kind === "video").map(item => item.video)).toEqual(videos);
+    expect(withNativeAds(videos.slice(0, 4), true)).toHaveLength(4);
+    expect(withNativeAds(videos, false)).toHaveLength(12);
+  });
+  it("respects Native and App Open format switches and missing settings", () => {
+    for (const format of ["native", "app_open"] as const) {
+      expect(canShowAd(settings, false, format)).toBe(true);
+      expect(canShowAd({ ...settings, ads_enabled: false }, false, format)).toBe(false);
+      expect(canShowAd({ ...settings, [`${format}_enabled`]: false }, false, format)).toBe(false);
+      expect(canShowAd(null, false, format)).toBe(false);
+    }
+  });
+  it("allows App Open only during startup and before any user interaction", () => {
+    expect(withinAppStart(1000, 1000, false)).toBe(true);
+    expect(withinAppStart(1000, 5999, false)).toBe(true);
+    expect(withinAppStart(1000, 6000, false)).toBe(false);
+    expect(withinAppStart(1000, 1001, true)).toBe(false);
   });
 });

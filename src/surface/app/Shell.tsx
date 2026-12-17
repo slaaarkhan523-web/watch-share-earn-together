@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { NotificationPopup } from "@/components/NotificationPopup";
 import { PushPermissionPrompt } from "@/components/PushPermissionPrompt";
 import { ChatPresence } from "@/components/chat/ChatPresence";
+import { AppOpenAd } from "@/components/AppOpenAd";
 
 export function SurfaceShell({ children }: { children: ReactNode }) {
   return (
@@ -9,6 +10,7 @@ export function SurfaceShell({ children }: { children: ReactNode }) {
       <NotificationPopup />
       <PushPermissionPrompt />
       <ChatPresence />
+      <AppOpenAd />
       {children}
     </>
   );

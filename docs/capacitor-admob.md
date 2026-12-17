@@ -29,23 +29,26 @@ In `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
 In `android/app/src/main/res/values/strings.xml`:
 
 ```xml
-<string name="admob_app_id">ca-app-pub-3014458269311614~3022530297</string>
+<string name="admob_app_id">ca-app-pub-8571371872113405~5972641588</string>
 ```
 
-This is the application ID (with `~`), not a banner/interstitial/rewarded unit ID (with `/`).
+This is the application ID (with `~`), not a ad unit ID (with `/`).
 
-## 3. Enable signed rewarded-ad verification
+## 3. Current ad units
 
-In the AdMob console, open the rewarded ad unit's **Server-side verification** settings and set this callback URL:
+The active settings now use:
 
-```text
-https://sidoo.app/api/public/admob-reward
-```
+- Banner: `ca-app-pub-8571371872113405/5781069891`
+- Interstitial: `ca-app-pub-8571371872113405/3304235316`
+- Native feed: `ca-app-pub-8571371872113405/7926006604`
+- App Open: `ca-app-pub-8571371872113405/2935560497`
 
-The app supplies the signed-in user ID and `sidoo_coins_v1` as custom data. The callback verifies Google's signature and ad unit before calling the atomic 50-coin credit function. Client completion events never credit coins directly. Test ads do not send SSV callbacks.
+Banner and Interstitial placements and intervals are unchanged. Native SDK-owned Medium ads are inserted after every five videos, with stable video-based slot keys. App Open is attempted once during startup; if consent/settings/loading take too long or the user has started interacting, it is skipped rather than shown late. Both new formats respect VIP exclusions and the global/format switches.
+
+There are no Rewarded ad calls, buttons or IDs in Sidoo's Android code. No ad grants Coins or money. The shared AdMob SDK itself supports other formats internally; those unused SDK APIs are not called. Website-only historical verification remains isolated from Android.
 
 ## 4. Publish and rebuild
 
-Publish the web app, sync Android again, then build a new AAB. Test banner, interstitial, and rewarded delivery on a physical phone using your registered AdMob test device until the app and units are approved for live traffic.
+Sync Android, then build a new AAB. Validate the new ads on a physical phone using a registered AdMob test device; do not click live ads during testing. Real delivery depends on consent, approved units and available inventory. The browser preview never requests native AdMob ads.
 
-Empty ad unit IDs, disabled formats, VIP membership, denied consent, unavailable inventory, and website access all produce no native ad and no reward rather than an app crash.
+Empty IDs, disabled formats, VIP membership, denied consent and unavailable inventory produce no ad rather than an app crash. Keep the native ad SDK's attribution, AdChoices and clickable assets intact.

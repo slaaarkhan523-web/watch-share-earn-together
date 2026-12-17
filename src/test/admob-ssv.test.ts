@@ -29,7 +29,7 @@ describe("AdMob signed server verification", () => {
       "verify",
     ]);
     const content =
-      "ad_unit=ca-app-pub-real/rewarded&custom_data=sidoo_coins_v1&transaction_id=tx-1&user_id=6c4a6f32-d1f4-4f24-a658-870dc475b4f6";
+      "ad_unit=historical-unit&custom_data=sidoo_coins_v1&transaction_id=tx-1&user_id=6c4a6f32-d1f4-4f24-a658-870dc475b4f6";
     const raw = new Uint8Array(
       await crypto.subtle.sign(
         { name: "ECDSA", hash: "SHA-256" },

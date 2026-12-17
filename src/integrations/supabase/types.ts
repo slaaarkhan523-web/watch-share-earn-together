@@ -149,6 +149,7 @@ export type Database = {
       app_public_settings: {
         Row: {
           admob_app_id: string
+          admob_app_open_id: string
           admob_banner_id: string
           admob_interstitial_id: string
           admob_native_id: string
@@ -156,6 +157,7 @@ export type Database = {
           ads_enabled: boolean
           announcement: string
           app_name: string
+          app_open_enabled: boolean
           banner_enabled: boolean
           chat_ad_interval: number
           custom_banner_enabled: boolean
@@ -175,6 +177,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admob_app_id: string
+          admob_app_open_id?: string
           admob_banner_id: string
           admob_interstitial_id: string
           admob_native_id: string
@@ -182,6 +185,7 @@ export type Database = {
           ads_enabled: boolean
           announcement: string
           app_name: string
+          app_open_enabled?: boolean
           banner_enabled: boolean
           chat_ad_interval: number
           custom_banner_enabled: boolean
@@ -200,6 +204,7 @@ export type Database = {
         }
         Update: {
           admob_app_id?: string
+          admob_app_open_id?: string
           admob_banner_id?: string
           admob_interstitial_id?: string
           admob_native_id?: string
@@ -207,6 +212,7 @@ export type Database = {
           ads_enabled?: boolean
           announcement?: string
           app_name?: string
+          app_open_enabled?: boolean
           banner_enabled?: boolean
           chat_ad_interval?: number
           custom_banner_enabled?: boolean
@@ -228,6 +234,7 @@ export type Database = {
       app_settings: {
         Row: {
           admob_app_id: string
+          admob_app_open_id: string
           admob_banner_id: string
           admob_clicks: number
           admob_daily_revenue_usd: number
@@ -240,6 +247,7 @@ export type Database = {
           ads_enabled: boolean
           announcement: string
           app_name: string
+          app_open_enabled: boolean
           auto_withdraw_enabled: boolean
           banner_enabled: boolean
           chat_ad_interval: number
@@ -262,6 +270,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admob_app_id?: string
+          admob_app_open_id?: string
           admob_banner_id?: string
           admob_clicks?: number
           admob_daily_revenue_usd?: number
@@ -274,6 +283,7 @@ export type Database = {
           ads_enabled?: boolean
           announcement?: string
           app_name?: string
+          app_open_enabled?: boolean
           auto_withdraw_enabled?: boolean
           banner_enabled?: boolean
           chat_ad_interval?: number
@@ -295,6 +305,7 @@ export type Database = {
         }
         Update: {
           admob_app_id?: string
+          admob_app_open_id?: string
           admob_banner_id?: string
           admob_clicks?: number
           admob_daily_revenue_usd?: number
@@ -307,6 +318,7 @@ export type Database = {
           ads_enabled?: boolean
           announcement?: string
           app_name?: string
+          app_open_enabled?: boolean
           auto_withdraw_enabled?: boolean
           banner_enabled?: boolean
           chat_ad_interval?: number
