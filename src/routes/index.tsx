@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SITE } from "@surface/config";
 import { Home } from "@surface/Home";
 
-// "/" is the video feed in the Android app and the earning dashboard on the website.
+// "/" is the video feed in the Android app and the dashboard on the website.
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [

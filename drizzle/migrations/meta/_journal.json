@@ -183,6 +183,13 @@
       "when": 1797451615569,
       "tag": "0025_add_profile_age_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797482760705,
+      "tag": "0026_add_featured_until_to_discovery_views",
+      "breakpoints": true
     }
   ]
 }

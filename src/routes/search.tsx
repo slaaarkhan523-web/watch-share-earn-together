@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
-import { BoostBadge } from "@/components/BoostBadge";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AuthModal } from "@/components/AuthModal";
 
@@ -30,7 +29,7 @@ function SearchPage() {
   const [tab, setTab] = useState<"videos" | "users" | "hashtags">("videos");
   const blocked = useBlockedIds();
   const [videos, setVideos] = useState<Array<{ id: string; title: string; views_count: number; category: string; hashtags: string[] }>>([]);
-  const [users, setUsers] = useState<Array<{ id: string; username: string; display_name: string; followers_count: number; is_verified: boolean; boost_expires_at: string | null }>>([]);
+  const [users, setUsers] = useState<Array<{ id: string; username: string; display_name: string; followers_count: number; is_verified: boolean; featured_until: string | null }>>([]);
 
   useEffect(() => {
     const run = async () => {
@@ -47,8 +46,8 @@ function SearchPage() {
 
       let uq = supabase
         .from("profiles_public")
-        .select("id, username, display_name, followers_count, is_verified, boost_expires_at")
-        .order("boost_expires_at", { ascending: false, nullsFirst: false })
+        .select("id, username, display_name, followers_count, is_verified, featured_until")
+        .order("featured_until", { ascending: false, nullsFirst: false })
         .order("followers_count", { ascending: false })
         .limit(20);
       const safe = q.replace(/[^\p{L}\p{N} _-]/gu, "").trim();
@@ -61,7 +60,7 @@ function SearchPage() {
           display_name: u.display_name ?? "",
           followers_count: u.followers_count ?? 0,
           is_verified: u.is_verified ?? false,
-          boost_expires_at: u.boost_expires_at,
+          featured_until: u.featured_until,
         })),
       );
     };
@@ -168,7 +167,6 @@ function SearchPage() {
                   <div>
                     <div className="flex items-center gap-1">
                       <span className="text-sm font-bold text-foreground">{u.display_name || u.username}</span>
-                      <BoostBadge kind="profile" expiresAt={u.boost_expires_at} />
                       {u.is_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                     </div>
                     <p className="text-xs text-muted-foreground">

@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
-import { BoostBadge, useMyBoosts } from "@/components/BoostBadge";
 import { APP_NOTIFICATION_TYPES } from "@/lib/notification-list";
 import { Button } from "@/components/ui/button";
 import { AdMobBanner } from "@/components/AdMobComponents";
@@ -32,7 +31,6 @@ export const Route = createFileRoute("/profile")({
 function ProfilePage() {
   const { user, profile, setAuthModalOpen } = useApp();
   const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
-  const boosts = useMyBoosts();
   const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const [unread, setUnread] = useState(0);
 
@@ -150,7 +148,6 @@ function ProfilePage() {
                     <Film className="h-5 w-5 text-primary" />
                     <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
                     <p className="text-[10px] text-muted-foreground">{v.views_count} views</p>
-                    <BoostBadge kind="post" expiresAt={boosts.data?.find(b => b.video_id === v.id)?.expires_at ?? null} />
                   </div>
                 ))}
               </div>

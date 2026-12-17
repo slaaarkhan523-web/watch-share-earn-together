@@ -1,4 +1,4 @@
-// The Android app has no cash or Coins features, so its legal pages need no extra sections.
+// The Android app is social only, so its legal pages need no extra sections.
 export function PrivacyExtra() {
   return null;
 }

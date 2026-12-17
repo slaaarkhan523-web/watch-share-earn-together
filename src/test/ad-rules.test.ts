@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  AD_REWARD,
-  adUnitId,
-  canShowAd,
-  rewardedCoins,
-  shouldShowInterstitial,
-} from "@/lib/ad-rules";
+import { adUnitId, canShowAd, shouldShowInterstitial } from "@/lib/ad-rules";
+import { AD_REWARD, rewardedCoins } from "@/lib/ad-reward-rules";
 import type { Tables } from "@/integrations/supabase/types";
 const settings = {
   ads_enabled: true,
@@ -26,7 +21,7 @@ describe("Ad rules", () => {
     expect(AD_REWARD.dailyAds * AD_REWARD.coins).toBe(500);
   });
   it("excludes VIP members from every ad and reward", () => {
-    for (const format of ["banner", "interstitial", "rewarded", "native"] as const)
+    for (const format of ["banner", "interstitial", "native"] as const)
       expect(canShowAd(settings, true, format)).toBe(false);
     expect(rewardedCoins(true, true, 0, true, true)).toBe(0);
   });
@@ -46,12 +41,11 @@ describe("Ad rules", () => {
     const ids = {
       admob_banner_id: " banner-db ",
       admob_interstitial_id: "interstitial-db",
-      admob_rewarded_id: "",
-      admob_native_id: "native-db",
+      admob_native_id: "  ",
     };
     expect(adUnitId(ids, "banner")).toBe("banner-db");
     expect(adUnitId(ids, "interstitial")).toBe("interstitial-db");
-    expect(adUnitId(ids, "rewarded")).toBeNull();
+    expect(adUnitId(ids, "native")).toBeNull();
     expect(adUnitId(null, "banner")).toBeNull();
   });
 });

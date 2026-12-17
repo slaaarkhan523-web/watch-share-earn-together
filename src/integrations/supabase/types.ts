@@ -1695,6 +1695,7 @@ export type Database = {
           comments_count: number | null
           created_at: string | null
           description: string | null
+          featured_until: string | null
           hashtags: string[] | null
           id: string | null
           likes_count: number | null
@@ -1732,6 +1733,7 @@ export type Database = {
           boost_expires_at: string | null
           created_at: string | null
           display_name: string | null
+          featured_until: string | null
           followers_count: number | null
           following_count: number | null
           id: string | null
@@ -1749,6 +1751,7 @@ export type Database = {
           boost_expires_at?: never
           created_at?: string | null
           display_name?: string | null
+          featured_until?: never
           followers_count?: number | null
           following_count?: number | null
           id?: string | null
@@ -1765,6 +1768,7 @@ export type Database = {
           boost_expires_at?: never
           created_at?: string | null
           display_name?: string | null
+          featured_until?: never
           followers_count?: number | null
           following_count?: number | null
           id?: string | null

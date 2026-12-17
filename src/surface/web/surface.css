@@ -10,6 +10,7 @@
   --color-wallet-soft-cyan: var(--wallet-soft-cyan);
   --color-wallet-soft-gold: var(--wallet-soft-gold);
   --color-wallet-soft-foreground: var(--wallet-soft-foreground);
+  --color-boost-post: var(--boost-post);
 }
 
 :root {
@@ -21,6 +22,7 @@
   --wallet-soft-cyan: oklch(0.88 0.08 195);
   --wallet-soft-gold: oklch(0.90 0.09 85);
   --wallet-soft-foreground: oklch(0.22 0.02 260);
+  --boost-post: oklch(0.76 0.17 55);
 }
 
 .admin-theme {

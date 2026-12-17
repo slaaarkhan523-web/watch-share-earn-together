@@ -8,11 +8,11 @@ import {
   showNativeInterstitial,
 } from "@/lib/admob-native";
 
-// AdMob is native-only. Never simulate an impression or a rewarded completion in a browser.
+// AdMob is native-only. Never simulate an impression in a browser.
 export function AdMobBanner({
   placement,
 }: {
-  placement: "Home Feed" | "Wallet" | "Chat List" | "Profile" | "Search";
+  placement: "Home Feed" | "Dashboard" | "Chat List" | "Profile" | "Search";
 }) {
   const { appSettings, isVip } = useApp();
   const native = isNativeAdMobPlatform();
@@ -72,10 +72,5 @@ export function AdMobInterstitialModal({ open, onClose }: { open: boolean; onClo
     }
     void showNativeInterstitial(adId).finally(() => closeRef.current());
   }, [open, eligible, adId]);
-  return null;
-}
-
-export function AdMobNativeCard() {
-  // Reserved earning-page placement until a native unit is configured.
   return null;
 }

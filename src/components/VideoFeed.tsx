@@ -13,7 +13,6 @@ import {
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { BoostBadge } from "@/components/BoostBadge";
 import { useApp } from "@/lib/app-context";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponents";
@@ -41,7 +40,7 @@ export interface FeedVideo {
   creator_name: string;
   creator_username: string;
   creator_verified: boolean;
-  boost_expires_at?: string | null;
+  featured_until?: string | null;
   is_sample?: boolean;
 }
 
@@ -164,8 +163,8 @@ export function VideoFeed() {
     try {
       const { data } = await supabase
         .from("discovery_videos")
-        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count, boost_expires_at")
-        .order("boost_expires_at", { ascending: false, nullsFirst: false })
+        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count, featured_until")
+        .order("featured_until", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
         .range(offset, offset + FEED_PAGE - 1);
       if (!data || data.length < FEED_PAGE) feedCache.exhausted = true;
@@ -189,7 +188,7 @@ export function VideoFeed() {
             }
             const p = authorById.get(v.user_id) ?? null;
             return {
-              boost_expires_at: v.boost_expires_at,
+              featured_until: v.featured_until,
               id: v.id,
               user_id: v.user_id,
               title: v.title ?? "",
@@ -547,7 +546,6 @@ export function VideoFeed() {
               <div className="absolute bottom-20 left-4 right-20 z-20 space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-bold text-foreground">@{video.creator_username}</span>
-                  <BoostBadge kind="post" expiresAt={video.boost_expires_at ?? null} />
                   {video.creator_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                 </div>
                 <p className="text-sm font-semibold text-foreground">{video.title}</p>
