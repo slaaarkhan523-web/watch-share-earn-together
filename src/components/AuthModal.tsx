@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getStoredReferralCode, storeReferralCode } from "@/lib/referral-client";
+import { useSignupCode } from "@surface/signup";
 import { Mail, Phone, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ export function AuthModal() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [referralCode, setReferralCode] = useState(() => (typeof window === "undefined" ? "" : getStoredReferralCode()));
+  const signupCode = useSignupCode();
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -38,7 +38,7 @@ export function AuthModal() {
         }
         if (age === null) throw new Error("Enter your real date of birth.");
         markAgeChecked();
-        if (referralCode.trim()) storeReferralCode(referralCode);
+        signupCode.commit();
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -181,15 +181,7 @@ export function AuthModal() {
                 required
               />
             )}
-            {isSignUp && (
-              <Input
-                placeholder="Referral Code (optional)"
-                aria-label="Referral Code"
-                value={referralCode}
-                maxLength={32}
-                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-              />
-            )}
+            {isSignUp && signupCode.field}
             {isSignUp && (
               <label className="block space-y-1.5 text-xs font-semibold text-muted-foreground">
                 <span>Date of birth (you must be {MINIMUM_AGE} or older)</span>

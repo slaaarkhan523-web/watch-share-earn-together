@@ -90,7 +90,6 @@ export function VideoFeed() {
   const [commentText, setCommentText] = useState("");
   const scrollCountRef = useRef(0);
   const feedRef = useRef<HTMLDivElement>(null);
-  const completedIds = useRef(new Set<string>());
   const checkedIds = useRef(new Set<string>());
   const [feedLoading, setFeedLoading] = useState(feedCache.videos.length === 0);
   const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
@@ -260,12 +259,6 @@ export function VideoFeed() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [activeIndex, feedItems.length, appSettings, isVip]);
 
-  const handleWatchComplete = async (video: FeedVideo) => {
-    if (completedIds.current.has(video.id)) return;
-    completedIds.current.add(video.id);
-    if (!user) return;
-    await supabase.rpc("record_referral_video_watch", { p_video_id: video.id });
-  };
   const viewedIds = useRef(new Set<string>());
   const handleView = async (video: FeedVideo) => {
     if (video.is_sample || viewedIds.current.has(video.id)) return;
@@ -466,13 +459,9 @@ export function VideoFeed() {
                 }}
                 onPause={(e) => { if (e.currentTarget.currentTime > 0) positionsRef.current.set(video.id, e.currentTarget.currentTime); }}
                 onError={(e) => { if (e.currentTarget.getAttribute("src")) setFailedIds((p) => new Set(p).add(video.id)); }}
-                onEnded={() => void handleWatchComplete(video)}
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget;
                   if (v.currentTime >= 3) void handleView(video);
-                  if (v.duration > 0 && v.currentTime >= v.duration - 0.2) {
-                    void handleWatchComplete(video);
-                  }
                 }}
               />
               )}

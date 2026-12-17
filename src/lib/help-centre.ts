@@ -22,10 +22,6 @@ export const HELP_FAQS: HelpFaq[] = [
       "Tap the flag on any video or profile to report it to the Sidoo Team, or the block icon to stop seeing that person's videos and chats.",
   },
   {
-    question: "How to invite friends?",
-    answer: "Open Settings → Invite Friends to share Sidoo together with your invite code.",
-  },
-  {
     question: "How to delete my account?",
     answer:
       "Open Settings → Delete My Account. Your account, videos and messages are removed permanently and cannot be restored.",

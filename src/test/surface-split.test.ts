@@ -84,11 +84,11 @@ describe("Android app and website split", () => {
     }
     const reached = [...seen].map((f) => path.relative(src, f));
     expect(reached).toContain("components/VideoFeed.tsx");
-    expect(reached.filter((f) => /coin|streak|boost|reward/i.test(f))).toEqual([]);
+    expect(reached.filter((f) => /coin|streak|boost|reward|referral/i.test(f))).toEqual([]);
     expect(reached.filter((f) => /earning|admin|payout|wallet|PostEarnings|ReferralStatus|\.functions\.|\.server\.|surface\/web/i.test(f))).toEqual([]);
     // The owner's banned words must not appear anywhere in the Android app's own code or text.
     // (The generated database type list is types only and never ships.)
-    const banned = /\bearn|coin|money|\bcash|reward|wallet|watch\s?ad|boost|payout|streak|withdraw/i;
+    const banned = /\bearn|coin|money|\bcash|reward|wallet|watch\s?ad|boost|payout|streak|withdraw|referral|invite/i;
     const hits = [...seen]
       .filter((f) => /\.(tsx?|css)$/.test(f) && !f.endsWith("integrations/supabase/types.ts"))
       .flatMap((f) => readFileSync(f, "utf8").split("\n").filter((line) => banned.test(line)).map((line) => `${path.relative(src, f)}: ${line.trim().slice(0, 80)}`));

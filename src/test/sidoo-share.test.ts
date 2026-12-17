@@ -7,7 +7,7 @@ describe("Sidoo sharing", () => {
     expect(sidooSharePayload()).toEqual({ title: "Sidoo", text: "Sidoo - Short Video Social App", url: "https://play.google.com/store/apps/details?id=com.sidoo.app" });
   });
   it("keeps referral codes in the invite without changing the store link", () => {
-    expect(sidooSharePayload("2D737A03")).toEqual({ title: "Sidoo", text: "Sidoo - Short Video Social App\nReferral code: 2D737A03", url: SIDOO_STORE_URL });
+    expect(sidooSharePayload("Referral code: 2D737A03")).toEqual({ title: "Sidoo", text: "Sidoo - Short Video Social App\nReferral code: 2D737A03", url: SIDOO_STORE_URL });
   });
   it("does not count a dismissed share as shared", async () => {
     Object.defineProperty(navigator, "share", { configurable: true, value: vi.fn().mockRejectedValue(new DOMException("Dismissed", "AbortError")) });

@@ -9,10 +9,9 @@ describe("Help Centre", () => {
       "How to change password?",
       "How to upload a video?",
       "How to report or block someone?",
-      "How to invite friends?",
       "How to delete my account?",
     ]);
-    expect(JSON.stringify(HELP_FAQS)).not.toMatch(/earn|withdraw|wallet|cash|admin|coin|streak|boost/i);
+    expect(JSON.stringify(HELP_FAQS)).not.toMatch(/earn|withdraw|wallet|cash|admin|coin|streak|boost|invite|referral/i);
   });
 
   it("opens an answer when its question is tapped", () => {

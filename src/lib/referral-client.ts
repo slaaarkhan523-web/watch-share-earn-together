@@ -1,5 +1,4 @@
 const REFERRAL_KEY = "sidoo_referral_code";
-const DEVICE_KEY = "sidoo_device_id";
 
 export function captureReferralCodeFromUrl(): void {
   const code = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase() ?? "";
@@ -12,14 +11,6 @@ export function getStoredReferralCode(): string {
 
 export function clearStoredReferralCode(): void {
   window.localStorage.removeItem(REFERRAL_KEY);
-}
-
-export function getOrCreateDeviceId(): string {
-  const existing = window.localStorage.getItem(DEVICE_KEY);
-  if (existing && existing.length >= 16) return existing;
-  const created = window.crypto.randomUUID();
-  window.localStorage.setItem(DEVICE_KEY, created);
-  return created;
 }
 
 /** Normalises a typed code (letter O is read as zero, codes are hex) and stores it for claiming after sign-in. */

@@ -26,7 +26,7 @@ export function EarningCenter() {
   const query = useEarningOverview();
   const copy = async () => {
     try {
-      const result = await shareSidoo(profile?.referral_code ?? undefined);
+      const result = await shareSidoo(profile?.referral_code ? `Referral code: ${profile.referral_code}` : undefined);
       if (result !== "cancelled") toast.success(result === "copied" ? "Sidoo invite copied" : "Sidoo invite shared");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not share invite"); }
   };
