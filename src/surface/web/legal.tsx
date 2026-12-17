@@ -1,6 +1,7 @@
 // Sections that apply only to the website: Coins, creator earnings, withdrawals and website visits.
 export function PrivacyExtra() {
   return <>
+    <section><h2>On the Sidoo website</h2><p>This policy also covers the Sidoo website (sidoo.app). The sections below, up to section 5, apply only to the website.</p></section>
     <section><h2>Coins</h2><p>We keep your Coins balance, your daily streak claims and the boosts you buy. Other users never see your Coins history. Deleting your account also removes your Coins.</p></section>
     <section><h2>Creator earnings and withdrawals</h2><p>If you use the Earning Dashboard we keep your earning progress, verified ad views and withdrawal history. When you request a JazzCash, Easypaisa or Bank withdrawal we collect the account number and account title you enter. Only you and the Sidoo Team can see them; other users never see your earnings, withdrawals or payment details.</p></section>
     <section><h2>Referral codes</h2><p>If you join with a referral code, or others join with yours, we keep that link between the accounts and use the device identifier to stop fake referrals.</p></section>
