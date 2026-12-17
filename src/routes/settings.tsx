@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BottomNav } from "@/components/BottomNav";
+import { BlockedUsers } from "@/components/BlockedUsers";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -110,6 +111,8 @@ function SettingsPage() {
         <Link to="/privacy" className="flex items-center justify-between p-4 text-sm font-bold text-foreground">Privacy Policy<ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
         <Link to="/terms" className="flex items-center justify-between p-4 text-sm font-bold text-foreground">Terms of Service<ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
       </div>
+
+      {user && <BlockedUsers userId={user.id} />}
 
       {user && (
         <Button variant="destructive" className="mt-4 w-full" onClick={() => void signOut()}>

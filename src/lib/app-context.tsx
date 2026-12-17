@@ -2,13 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
 import type { Language } from "@/lib/i18n";
 import { syncPushUser } from "@/lib/onesignal-native";
-import { PROFILE_COLUMNS, PROFILE_LIVE, type SurfaceProfile } from "@surface/config";
+import { PROFILE_COLUMNS, PROFILE_LIVE, SETTINGS_COLUMNS, SETTINGS_LIVE, type SurfaceProfile, type SurfaceSettings } from "@surface/config";
 
 export type Profile = SurfaceProfile;
-export type AppSettings = Tables<"app_public_settings">;
+export type AppSettings = SurfaceSettings;
 
 interface AppContextValue {
   user: User | null;
@@ -37,8 +36,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const refreshSettings = useCallback(async () => {
-    const { data } = await supabase.from("app_public_settings").select("*").eq("id", 1).maybeSingle();
-    if (data) setAppSettings(data);
+    const { data } = await supabase.from("app_public_settings").select(SETTINGS_COLUMNS).eq("id", 1).maybeSingle();
+    if (data) setAppSettings(data as unknown as AppSettings);
   }, []);
 
   const loadUserProfile = useCallback(async (u: User | null) => {
@@ -99,19 +98,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const channel = supabase.channel(`app-state-${user?.id ?? "public"}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_public_settings", filter: "id=eq.1" }, () => { void refreshSettings(); });
+    if (!SETTINGS_LIVE && !(user && PROFILE_LIVE)) return;
+    const channel = supabase.channel(`app-state-${user?.id ?? "public"}-${Math.random().toString(36).slice(2)}`);
+    if (SETTINGS_LIVE) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_public_settings", filter: "id=eq.1" }, () => { void refreshSettings(); });
     if (user && PROFILE_LIVE) channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => { void loadUserProfile(user); });
     channel.subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [user, refreshSettings, loadUserProfile]);
 
   useEffect(() => {
-    if (PROFILE_LIVE || !user) return;
-    const reload = () => { if (document.visibilityState === "visible") void loadUserProfile(user); };
+    if (PROFILE_LIVE && SETTINGS_LIVE) return;
+    const reload = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!SETTINGS_LIVE) void refreshSettings();
+      if (!PROFILE_LIVE && user) void loadUserProfile(user);
+    };
     document.addEventListener("visibilitychange", reload);
     return () => document.removeEventListener("visibilitychange", reload);
-  }, [user, loadUserProfile]);
+  }, [user, loadUserProfile, refreshSettings]);
 
   return (
     <AppContext.Provider

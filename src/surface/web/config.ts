@@ -22,3 +22,6 @@ export const ROUTE_SEGMENTS: readonly string[] = [
 export const PROFILE_COLUMNS: string = "*";
 export const PROFILE_LIVE: boolean = true;
 export type SurfaceProfile = Tables<"profiles">;
+export const SETTINGS_COLUMNS: string = "*";
+export const SETTINGS_LIVE: boolean = true;
+export type SurfaceSettings = Tables<"app_public_settings">;
