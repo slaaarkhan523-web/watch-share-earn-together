@@ -74,6 +74,17 @@ export async function markDelivered(): Promise<void> { await supabase.rpc("mark_
 export async function markRead(peer: string): Promise<void> { await supabase.rpc("mark_chat_read", { p_peer: peer }); }
 export async function touchPresence(): Promise<void> { await supabase.rpc("touch_chat_presence"); }
 
+/** Removes one message from the signed-in person's side only. */
+export async function deleteMessage(id: string): Promise<void> {
+  const { error } = await supabase.rpc("delete_chat_message", { p_id: id });
+  if (error) throw new Error("Message could not be deleted");
+}
+/** Removes the whole conversation with one person from the signed-in person's side only. */
+export async function deleteChat(peer: string): Promise<void> {
+  const { error } = await supabase.rpc("delete_chat", { p_peer: peer });
+  if (error) throw new Error("Chat could not be deleted");
+}
+
 export async function fetchLastSeen(userId: string): Promise<string | null> {
   const { data } = await supabase.from("chat_presence").select("last_seen_at").eq("user_id", userId).maybeSingle();
   return data?.last_seen_at ?? null;

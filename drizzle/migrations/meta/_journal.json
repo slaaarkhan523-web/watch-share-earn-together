@@ -197,6 +197,13 @@
       "when": 1797483536994,
       "tag": "0027_chat_photos_ticks_presence",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797487439308,
+      "tag": "0028_chat_delete_and_notification_clear",
+      "breakpoints": true
     }
   ]
 }

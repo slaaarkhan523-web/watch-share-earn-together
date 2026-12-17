@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchChatList, fetchPeople, type ChatPerson, type ChatSummary } from "@/lib/chat-client";
+import { deleteChat, fetchChatList, fetchPeople, type ChatPerson, type ChatSummary } from "@/lib/chat-client";
 import { chatListTime } from "@/lib/chat-rules";
 import { Input } from "@/components/ui/input";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ChatTicks } from "@/components/chat/ChatTicks";
 
 /** One box per conversation, newest first, followed by people you have not messaged yet. */
@@ -13,6 +15,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
   const [people, setPeople] = useState<ChatPerson[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState("");
+  const [removing, setRemoving] = useState<ChatPerson | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -35,12 +38,20 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
     return () => { window.clearTimeout(pending); void supabase.removeChannel(channel); };
   }, [me, load]);
 
+  const remove = async () => {
+    const person = removing;
+    setRemoving(null);
+    if (!person) return;
+    try { await deleteChat(person.id); setChats((list) => list.filter((c) => c.peer_id !== person.id)); toast.success("Chat deleted"); }
+    catch { toast.error("Chat could not be deleted"); }
+  };
+
   const byId = new Map(people.map((p) => [p.id, p]));
   const matches = (p: ChatPerson) => !blocked.has(p.id) && `${p.display_name} ${p.username}`.toLowerCase().includes(search.toLowerCase());
   const active = chats.flatMap((chat) => { const person = byId.get(chat.peer_id); return person && matches(person) ? [{ chat, person }] : []; });
   const talkedTo = new Set(chats.map((c) => c.peer_id));
   const others = people.filter((p) => !talkedTo.has(p.id) && matches(p));
-  const box = "flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:bg-accent";
+  const box = "flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:bg-accent";
   const pill = "shrink-0 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground";
 
   return (
@@ -48,7 +59,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
       <Input className="mt-4" aria-label="Search people" placeholder="Search people" value={search} onChange={(e) => setSearch(e.target.value)} />
       <ul className="mt-4 space-y-2">
         {active.map(({ chat, person }) => (
-          <li key={person.id}>
+          <li key={person.id} className="flex items-center gap-1">
             <button type="button" className={box} onClick={() => onOpen(person)}>
               <ChatAvatar name={person.display_name || person.username} url={person.avatar_url} />
               <span className="min-w-0 flex-1">
@@ -64,10 +75,13 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
               {chat.unread > 0 && <span aria-label={`${chat.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sidoo-green px-1.5 text-[11px] font-bold text-background">{chat.unread}</span>}
               <span className={pill}>Chat</span>
             </button>
+            <button type="button" aria-label={`Delete chat with ${person.display_name || person.username}`} className="shrink-0 rounded-full p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" onClick={() => setRemoving(person)}>
+              <Trash2 className="h-4 w-4" />
+            </button>
           </li>
         ))}
         {others.map((person) => (
-          <li key={person.id}>
+          <li key={person.id} className="flex">
             <button type="button" className={box} onClick={() => onOpen(person)}>
               <ChatAvatar name={person.display_name || person.username} url={person.avatar_url} />
               <span className="min-w-0 flex-1">
@@ -80,6 +94,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
         ))}
       </ul>
       {loaded && active.length + others.length === 0 && <p className="py-6 text-sm text-muted-foreground">No conversations yet.</p>}
+      <ConfirmDelete open={removing !== null} title="Delete this chat?" body={`All messages with ${removing?.display_name || removing?.username || "this person"} will be removed from your chats.`} onCancel={() => setRemoving(null)} onConfirm={() => void remove()} />
     </>
   );
 }

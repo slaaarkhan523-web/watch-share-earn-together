@@ -754,6 +754,8 @@ export type Database = {
           content: string
           created_at: string
           delivered_at: string | null
+          hidden_by_recipient: boolean
+          hidden_by_sender: boolean
           id: string
           image_path: string | null
           read_at: string | null
@@ -765,6 +767,8 @@ export type Database = {
           content: string
           created_at?: string
           delivered_at?: string | null
+          hidden_by_recipient?: boolean
+          hidden_by_sender?: boolean
           id?: string
           image_path?: string | null
           read_at?: string | null
@@ -775,6 +779,8 @@ export type Database = {
           content?: string
           created_at?: string
           delivered_at?: string | null
+          hidden_by_recipient?: boolean
+          hidden_by_sender?: boolean
           id?: string
           image_path?: string | null
           read_at?: string | null
@@ -1867,6 +1873,8 @@ export type Database = {
         }
         Returns: number
       }
+      delete_chat: { Args: { p_peer: string }; Returns: number }
+      delete_chat_message: { Args: { p_id: string }; Returns: boolean }
       earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
       get_chat_list: {
         Args: Record<PropertyKey, never>

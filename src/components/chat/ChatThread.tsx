@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ImagePlus, Send } from "lucide-react";
+import { ArrowLeft, ImagePlus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchLastSeen, fetchThread, markRead, photoUrl, sendPhoto, sendText, type ChatMessage, type ChatPerson } from "@/lib/chat-client";
+import { deleteMessage, fetchLastSeen, fetchThread, markRead, photoUrl, sendPhoto, sendText, type ChatMessage, type ChatPerson } from "@/lib/chat-client";
 import { chatListTime, chatStatus, onlineTopic, TYPING_SEND_MS, TYPING_SHOW_MS, typingTopic } from "@/lib/chat-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { ReportBlockButtons } from "@/components/SafetyActions";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ChatTicks } from "@/components/chat/ChatTicks";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -28,6 +29,7 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [askPhoto, setAskPhoto] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [online, setOnline] = useState(false);
   const [lastSeen, setLastSeen] = useState<string | null>(null);
@@ -106,6 +108,13 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
     try { add(await sendText(me, peerId, body)); setText(""); typingSentAt.current = 0; }
     catch { toast.error("Message could not be sent"); } finally { setSending(false); }
   };
+  const remove = async () => {
+    const id = removing;
+    setRemoving(null);
+    if (!id) return;
+    try { await deleteMessage(id); setMessages((list) => list.filter((m) => m.id !== id)); }
+    catch { toast.error("Message could not be deleted"); }
+  };
   const pickPhoto = async (file: File | undefined) => {
     if (!file || sending) return;
     if (!file.type.startsWith("image/")) { toast.error("Please choose a photo"); return; }
@@ -132,12 +141,17 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
         {messages.map((m) => {
           const mine = m.sender_id === me;
           return (
-            <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${mine ? "self-end bg-primary text-primary-foreground" : "self-start bg-secondary text-foreground"}`}>
+            <div key={m.id} className={`flex max-w-[92%] items-center gap-1 ${mine ? "flex-row-reverse self-end" : "self-start"}`}>
+            <div className={`min-w-0 rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
               {m.image_path ? <ChatPhoto path={m.image_path} /> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
               <p className="mt-1 flex items-center justify-end gap-1 text-[10px]">
                 <time className="opacity-70" title={chatListTime(m.created_at)}>{clock(m.created_at)}</time>
                 {mine && <ChatTicks message={m} />}
               </p>
+            </div>
+            <button type="button" aria-label="Delete message" className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" onClick={() => setRemoving(m.id)}>
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
             </div>
           );
         })}
@@ -150,6 +164,7 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
         <Input aria-label="Message" placeholder="Message" value={text} maxLength={2000} onChange={(e) => onType(e.target.value)} />
         <Button type="submit" size="icon" disabled={sending || !text.trim()} aria-label="Send message"><Send className="h-4 w-4" /></Button>
       </form>
+      <ConfirmDelete open={removing !== null} title="Delete this message?" body="It will be removed from your chat." onCancel={() => setRemoving(null)} onConfirm={() => void remove()} />
       {askPhoto && <PermissionPrompt kinds={["photos"]} onCancel={() => setAskPhoto(false)} onAllow={() => { setAskPhoto(false); fileRef.current?.click(); }} />}
     </>
   );

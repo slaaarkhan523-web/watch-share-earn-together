@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Bell } from "lucide-react";
+import { ArrowLeft, Bell, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useApp } from "@/lib/app-context";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { APP_NOTIFICATION_TYPES, isAppNotification, prependNotification } from "@/lib/notification-list";
 
 export const Route = createFileRoute("/notifications")({
@@ -28,6 +30,15 @@ function NotificationsPage() {
   const [items, setItems] = useState<Tables<"notifications">[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const deleteAll = async () => {
+    setConfirming(false);
+    if (!user) return;
+    const { error } = await supabase.from("notifications").delete().eq("user_id", user.id).in("type", APP_NOTIFICATION_TYPES);
+    if (error) { toast.error("Notifications could not be deleted"); return; }
+    setItems([]);
+    toast.success("All notifications deleted");
+  };
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -69,7 +80,8 @@ function NotificationsPage() {
         <Link to="/" aria-label="Back to For You" className="rounded-lg bg-secondary p-2 text-foreground">
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <h1 className="text-xl font-extrabold text-foreground">Notifications</h1>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold text-foreground">Notifications</h1>
+        {user && items.length > 0 && <Button size="sm" variant="destructive" className="shrink-0" onClick={() => setConfirming(true)}><Trash2 className="h-4 w-4" />Delete All</Button>}
       </div>
       <div className="mt-4 space-y-2.5">
         {!user ? <Button className="w-full" onClick={() => setAuthModalOpen(true)}>Sign in to see notifications</Button> : loading ? <p className="text-sm text-muted-foreground">Loading notifications…</p> : failed ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Notifications could not be loaded.</p><Button onClick={() => setRetry(value => value + 1)}>Retry</Button></div> : items.length === 0 ? (
@@ -89,6 +101,7 @@ function NotificationsPage() {
           ))
         )}
       </div>
+      <ConfirmDelete open={confirming} title="Delete all notifications?" body="Every notification in this list will be removed." action="Delete All" onCancel={() => setConfirming(false)} onConfirm={() => void deleteAll()} />
       <BottomNav />
       <AuthModal />
     </div>
