@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ImagePlus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { deleteMessage, fetchLastSeen, fetchThread, markRead, photoUrl, sendPhoto, sendText, type ChatMessage, type ChatPerson } from "@/lib/chat-client";
+import { deleteMessage, deleteMessageForEveryone, fetchLastSeen, fetchThread, markRead, photoUrl, sendPhoto, sendText, type ChatMessage, type ChatPerson } from "@/lib/chat-client";
 import { chatListTime, chatStatus, onlineTopic, TYPING_SEND_MS, TYPING_SHOW_MS, typingTopic } from "@/lib/chat-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,6 +62,11 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
         const message = payload.new as ChatMessage;
         setMessages((list) => list.map((m) => (m.id === message.id ? message : m)));
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `recipient_id=eq.${me}` }, (payload) => {
+        const message = payload.new as ChatMessage;
+        // Only a message deleted for everyone changes what the receiver sees.
+        if (message.deleted_for_everyone_at) setMessages((list) => list.map((m) => (m.id === message.id ? message : m)));
+      })
       // Load once listening (and again after a reconnect), so nothing sent in between is missed.
       .subscribe((status) => { if (status === "SUBSCRIBED") void load(); });
 
@@ -115,6 +120,15 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
     try { await deleteMessage(id); setMessages((list) => list.filter((m) => m.id !== id)); }
     catch { toast.error("Message could not be deleted"); }
   };
+  const removeForEveryone = async () => {
+    const id = removing;
+    setRemoving(null);
+    if (!id) return;
+    try {
+      await deleteMessageForEveryone(id);
+      setMessages((list) => list.map((m) => (m.id === id ? { ...m, content: "This message was deleted", image_path: null, deleted_for_everyone_at: new Date().toISOString() } : m)));
+    } catch { toast.error("Message could not be deleted"); }
+  };
   const pickPhoto = async (file: File | undefined) => {
     if (!file || sending) return;
     if (!file.type.startsWith("image/")) { toast.error("Please choose a photo"); return; }
@@ -123,6 +137,8 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
     catch { toast.error("Photo could not be sent"); } finally { setSending(false); }
   };
 
+  const target = messages.find((m) => m.id === removing);
+  const canDeleteForEveryone = Boolean(target && target.sender_id === me && !target.deleted_for_everyone_at);
   const name = peer.display_name || peer.username || "Conversation";
   const status = chatStatus({ typing, online, lastSeen });
   return (
@@ -143,10 +159,10 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
           return (
             <div key={m.id} className={`flex max-w-[92%] items-center gap-1 ${mine ? "flex-row-reverse self-end" : "self-start"}`}>
             <div className={`min-w-0 rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
-              {m.image_path ? <ChatPhoto path={m.image_path} /> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+              {m.deleted_for_everyone_at ? <p className="italic opacity-80">This message was deleted</p> : m.image_path ? <ChatPhoto path={m.image_path} /> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
               <p className="mt-1 flex items-center justify-end gap-1 text-[10px]">
                 <time className="opacity-70" title={chatListTime(m.created_at)}>{clock(m.created_at)}</time>
-                {mine && <ChatTicks message={m} />}
+                {mine && !m.deleted_for_everyone_at && <ChatTicks message={m} />}
               </p>
             </div>
             <button type="button" aria-label="Delete message" className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" onClick={() => setRemoving(m.id)}>
@@ -164,7 +180,7 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
         <Input aria-label="Message" placeholder="Message" value={text} maxLength={2000} onChange={(e) => onType(e.target.value)} />
         <Button type="submit" size="icon" disabled={sending || !text.trim()} aria-label="Send message"><Send className="h-4 w-4" /></Button>
       </form>
-      <ConfirmDelete open={removing !== null} title="Delete this message?" body="It will be removed from your chat." onCancel={() => setRemoving(null)} onConfirm={() => void remove()} />
+      <ConfirmDelete open={removing !== null} title="Delete this message?" body={canDeleteForEveryone ? "Delete it only from your chat, or for both of you." : "It will be removed from your chat."} action={canDeleteForEveryone ? "Delete for me" : "Delete"} extraAction={canDeleteForEveryone ? "Delete for everyone" : undefined} onCancel={() => setRemoving(null)} onConfirm={() => void remove()} onExtra={() => void removeForEveryone()} />
       {askPhoto && <PermissionPrompt kinds={["photos"]} onCancel={() => setAskPhoto(false)} onAllow={() => { setAskPhoto(false); fileRef.current?.click(); }} />}
     </>
   );

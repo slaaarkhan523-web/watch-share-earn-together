@@ -34,6 +34,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
       .channel(name)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${me}` }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `sender_id=eq.${me}` }, refresh)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `recipient_id=eq.${me}` }, (payload) => { if ((payload.new as { deleted_for_everyone_at?: string | null }).deleted_for_everyone_at) refresh(); })
       .subscribe((status) => { if (status === "SUBSCRIBED") refresh(); });
     return () => { window.clearTimeout(pending); void supabase.removeChannel(channel); };
   }, [me, load]);

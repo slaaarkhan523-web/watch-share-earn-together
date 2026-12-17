@@ -753,6 +753,7 @@ export type Database = {
         Row: {
           content: string
           created_at: string
+          deleted_for_everyone_at: string | null
           delivered_at: string | null
           hidden_by_recipient: boolean
           hidden_by_sender: boolean
@@ -766,6 +767,7 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string
+          deleted_for_everyone_at?: string | null
           delivered_at?: string | null
           hidden_by_recipient?: boolean
           hidden_by_sender?: boolean
@@ -778,6 +780,7 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string
+          deleted_for_everyone_at?: string | null
           delivered_at?: string | null
           hidden_by_recipient?: boolean
           hidden_by_sender?: boolean
@@ -1875,6 +1878,10 @@ export type Database = {
       }
       delete_chat: { Args: { p_peer: string }; Returns: number }
       delete_chat_message: { Args: { p_id: string }; Returns: boolean }
+      delete_chat_message_for_everyone: {
+        Args: { p_id: string }
+        Returns: boolean
+      }
       earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
       get_chat_list: {
         Args: Record<PropertyKey, never>

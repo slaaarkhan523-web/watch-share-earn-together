@@ -204,6 +204,13 @@
       "when": 1797487439308,
       "tag": "0028_chat_delete_and_notification_clear",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797487893090,
+      "tag": "0029_chat_delete_for_everyone",
+      "breakpoints": true
     }
   ]
 }

@@ -79,6 +79,11 @@ export async function deleteMessage(id: string): Promise<void> {
   const { error } = await supabase.rpc("delete_chat_message", { p_id: id });
   if (error) throw new Error("Message could not be deleted");
 }
+/** Wipes a message the signed-in person sent, for both people. */
+export async function deleteMessageForEveryone(id: string): Promise<void> {
+  const { data, error } = await supabase.rpc("delete_chat_message_for_everyone", { p_id: id });
+  if (error || !data) throw new Error("Message could not be deleted");
+}
 /** Removes the whole conversation with one person from the signed-in person's side only. */
 export async function deleteChat(peer: string): Promise<void> {
   const { error } = await supabase.rpc("delete_chat", { p_peer: peer });
