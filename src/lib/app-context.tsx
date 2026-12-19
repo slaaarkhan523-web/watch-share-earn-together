@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Language } from "@/lib/i18n";
-import { syncPushUser } from "@/lib/onesignal-native";
+import { initPush, syncPushUser } from "@/lib/onesignal-native";
 import { PROFILE_COLUMNS, PROFILE_LIVE, SETTINGS_COLUMNS, SETTINGS_LIVE, type SurfaceProfile, type SurfaceSettings } from "@surface/config";
 
 export type Profile = SurfaceProfile;
@@ -65,6 +65,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user, loadUserProfile]);
 
   useEffect(() => {
+    initPush();
     void refreshSettings();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const u = session?.user ?? null;

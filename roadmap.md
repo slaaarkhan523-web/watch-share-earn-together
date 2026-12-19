@@ -14,7 +14,7 @@
 
 # Sidoo branding, sharing and notifications
 - [ ] Exact logo, black splash and 512x512 icon: awaiting the missing image upload.
-- [x] OneSignal push: server sending + Capacitor app code done; user must add onesignal-cordova-plugin to the Capacitor app and publish.
+- [x] OneSignal push: server sending + Capacitor app code done; onesignal-cordova-plugin is a project dependency; the owner runs npx cap sync android and rebuilds.
 - [x] Add persistent social alerts, a home bell and live private notification list; rollback tests passed for message/like/comment/follow, self-action and block suppression.
 - [x] Use the specified Play Store link and share text; preserve referral code in invites. Verified with the signed-in owner.
 - [x] Check changed screens and tests: home bell, private list, mobile invite and Main Admin announcement/history; 45 unit tests passed and build OK. No real broadcast or device push was sent.

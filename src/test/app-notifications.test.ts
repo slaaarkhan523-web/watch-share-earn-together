@@ -23,6 +23,38 @@ describe("Notification permission", () => {
     return requestPermission;
   };
 
+  it("starts with the app on Android without asking for permission, and never on the website", async () => {
+    vi.resetModules();
+    const fresh = await import("@/lib/onesignal-native");
+    const initialize = vi.fn();
+    const login = vi.fn();
+    const requestPermission = vi.fn().mockResolvedValue(true);
+    (window as NativeWindow).plugins = { OneSignal: { initialize, login, logout: vi.fn(), Notifications: { requestPermission } } };
+    fresh.initPush();
+    expect(initialize).not.toHaveBeenCalled();
+    (window as NativeWindow).Capacitor = { isNativePlatform: () => true };
+    fresh.initPush();
+    fresh.initPush();
+    expect(initialize).toHaveBeenCalledTimes(1);
+    expect(initialize).toHaveBeenCalledWith("fdf3780f-8ce8-4612-a201-a4baffbc6a58");
+    fresh.syncPushUser("user-1");
+    expect(login).toHaveBeenCalledWith("user-1");
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+  it("starts once the phone reports ready when the plugin loads late", async () => {
+    vi.resetModules();
+    const fresh = await import("@/lib/onesignal-native");
+    (window as NativeWindow).Capacitor = { isNativePlatform: () => true };
+    fresh.initPush();
+    fresh.syncPushUser("user-2");
+    const initialize = vi.fn();
+    const login = vi.fn();
+    (window as NativeWindow).plugins = { OneSignal: { initialize, login, logout: vi.fn(), Notifications: { requestPermission: vi.fn() } } };
+    document.dispatchEvent(new Event("deviceready"));
+    expect(initialize).toHaveBeenCalledTimes(1);
+    expect(login).toHaveBeenCalledWith("user-2");
+  });
+
   it("is never requested on the website", () => {
     expect(pushPermissionPending()).toBe(false);
   });

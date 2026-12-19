@@ -56,3 +56,13 @@ com.sidoo.app://auth/callback. Run npx cap sync android after npm install so
 the Browser and App plugins are added to the Android project.
 In Lovable, under Users > Settings, Google needs your own Google client ID
 and secret, and Advanced > Redirect URLs needs com.sidoo.app://auth/callback.
+
+PUSH NOTIFICATIONS (ONESIGNAL)
+------------------------------
+The official onesignal-cordova-plugin is part of the project. npx cap sync
+android adds it to the Android project; no extra Android code is needed.
+OneSignal starts when the app opens (Android only). The app asks for
+notification permission only after sign-in, after its own short explanation.
+In the OneSignal dashboard, the Android (Firebase) setup for app
+fdf3780f-8ce8-4612-a201-a4baffbc6a58 must be completed for package
+com.sidoo.app, or phones cannot receive anything.

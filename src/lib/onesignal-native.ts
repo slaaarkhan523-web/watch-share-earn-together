@@ -8,37 +8,56 @@ type OneSignalPlugin = {
   logout: () => void;
   Notifications: { requestPermission: (fallback?: boolean) => Promise<boolean> };
 };
+type NativeWindow = { Capacitor?: { isNativePlatform?: () => boolean }; plugins?: { OneSignal?: OneSignalPlugin } };
 
-function plugin(): OneSignalPlugin | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean }; plugins?: { OneSignal?: OneSignalPlugin } };
-  if (!w.Capacitor?.isNativePlatform?.()) return null;
-  return w.plugins?.OneSignal ?? null;
+function isNative(): boolean {
+  return typeof window !== "undefined" && (window as unknown as NativeWindow).Capacitor?.isNativePlatform?.() === true;
 }
 
 let initialized = false;
-/** Links this device to the signed-in user. Asking for permission is a separate, explained step. */
-export function syncPushUser(userId: string | null) {
-  const os = plugin();
-  if (!os) return;
+/** The plugin, started with the App ID on first use; null on the website or before the plugin has loaded. */
+function started(): OneSignalPlugin | null {
+  if (!isNative()) return null;
+  const os = (window as unknown as NativeWindow).plugins?.OneSignal ?? null;
+  if (os && !initialized) { os.initialize(ONESIGNAL_APP_ID); initialized = true; }
+  return os;
+}
+
+// undefined until the app knows whether someone is signed in.
+let wantedUser: string | null | undefined;
+function applyUser() {
   try {
-    if (!initialized) { os.initialize(ONESIGNAL_APP_ID); initialized = true; }
-    if (!userId) { os.logout(); return; }
-    os.login(userId);
+    const os = started();
+    if (!os || wantedUser === undefined) return;
+    if (wantedUser) os.login(wantedUser); else os.logout();
   } catch (e) {
     console.warn("Push setup failed", e);
   }
 }
 
+/** Starts OneSignal when the Android app opens. It never asks for permission by itself. */
+export function initPush() {
+  if (!isNative()) return;
+  applyUser();
+  // The plugin can load a moment after the page; start it as soon as the phone says it is ready.
+  if (!initialized) document.addEventListener("deviceready", applyUser, { once: true });
+}
+
+/** Links this device to the signed-in user. Asking for permission is a separate, explained step. */
+export function syncPushUser(userId: string | null) {
+  wantedUser = userId;
+  applyUser();
+}
+
 /** True on the Android app until the person has answered Sidoo's own explanation prompt. */
 export function pushPermissionPending(): boolean {
-  return Boolean(plugin()) && localStorage.getItem(ASKED_KEY) !== "1";
+  return isNative() && localStorage.getItem(ASKED_KEY) !== "1";
 }
 
 /** Records the answer; the system permission dialog only opens after the person taps Allow. */
 export function answerPushPermission(allow: boolean) {
   localStorage.setItem(ASKED_KEY, "1");
   if (!allow) return;
-  try { void plugin()?.Notifications.requestPermission(true); }
+  try { void started()?.Notifications.requestPermission(true)?.catch((e: unknown) => console.warn("Push permission failed", e)); }
   catch (e) { console.warn("Push permission failed", e); }
 }
