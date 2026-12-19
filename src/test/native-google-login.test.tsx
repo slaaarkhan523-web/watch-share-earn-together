@@ -29,8 +29,8 @@ afterEach(() => { delete (window as NativeWindow).Capacitor; });
 
 describe("Google sign-in inside the Android app", () => {
   it("reads the code from the callback link and ignores other links", () => {
-    expect(readNativeAuthCallback("com.sidoo.app://auth/callback?code=abc123")).toEqual({ code: "abc123" });
-    expect(readNativeAuthCallback("com.sidoo.app://auth/callback?error=access_denied&error_description=Cancelled")).toEqual({ error: "Cancelled" });
+    expect(readNativeAuthCallback("com.sidoostudio.app://auth/callback?code=abc123")).toEqual({ code: "abc123" });
+    expect(readNativeAuthCallback("com.sidoostudio.app://auth/callback?error=access_denied&error_description=Cancelled")).toEqual({ error: "Cancelled" });
     expect(readNativeAuthCallback("https://sidoo.app/?code=abc123")).toBeNull();
   });
 
@@ -48,7 +48,7 @@ describe("Google sign-in inside the Android app", () => {
   });
 
   it("trades the code for a session once, hands it to the app's session and closes the browser", async () => {
-    const url = "com.sidoo.app://auth/callback?code=xyz";
+    const url = "com.sidoostudio.app://auth/callback?code=xyz";
     expect(await completeNativeLogin(url)).toBe(true);
     expect(await completeNativeLogin(url)).toBe(true);
     expect(mocks.exchangeCodeForSession).toHaveBeenCalledTimes(1);
@@ -61,7 +61,7 @@ describe("Google sign-in inside the Android app", () => {
   it("registers the callback link on the main screen and never loads the app from a remote address", () => {
     const root = path.resolve(__dirname, "../..");
     const manifest = readFileSync(path.join(root, "android/app/src/main/AndroidManifest.xml"), "utf8");
-    expect(manifest).toMatch(/<data android:scheme="com\.sidoo\.app" android:host="auth" \/>/);
+    expect(manifest).toMatch(/<data android:scheme="com\.sidoostudio\.app" android:host="auth" android:path="\/callback" \/>/);
     expect(manifest).toContain("android.intent.category.BROWSABLE");
     expect(readFileSync(path.join(root, "capacitor.config.ts"), "utf8")).not.toMatch(/server\s*:/);
   });

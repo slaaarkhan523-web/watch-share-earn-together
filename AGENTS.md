@@ -33,7 +33,7 @@ use the editor.
 - AdMob uses only the Capacitor native SDK, with unit IDs read from app_public_settings and missing IDs producing no ad; Native feed slots are SDK-owned and App Open is startup-only. Android never calls Rewarded APIs or credits balances; legacy website verification stays isolated.
 - Store VIP entitlements separately with admin-only writes, and reward completions with service-only atomic crediting; client input cannot establish paid eligibility.
 - Direct messages use participant-scoped policies and bounded reads; conversations must not expose other users' private messages.
-- Google sign-in always asks account selection. Website: managed Lovable helper. Android (isNativeApp): phone browser + PKCE helper client via com.sidoo.app://auth/callback (WebView has no /~oauth).
+- Google sign-in always asks account selection. Website: managed Lovable helper. Android (isNativeApp): phone browser + PKCE helper via com.sidoostudio.app://auth/callback (no /~oauth in WebView).
 - Mint coins only through claim_daily_streak and service-verified ad rewards; atomic server coin spending prevents forged boosts and never changes cash balances.
 - Boost functions use authenticated RPCs and discovery views expose only currently active promotion expiry; expiry-based filtering avoids polling jobs and enforces one active boost per kind.
 - Store creator rates in admin-only rate tables, never public settings or profiles; owner earning APIs return aggregates only to avoid exposing configured rates.
