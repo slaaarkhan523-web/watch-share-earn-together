@@ -52,7 +52,7 @@ website before you test account deletion on a phone.
 GOOGLE SIGN-IN IN THE APP
 -------------------------
 Google sign-in opens in the phone's browser and returns to the app through
-com.sidoostudio.app://auth/callback. Run npx cap sync android after npm install so
+com.sidoo.app://auth/callback. Run npx cap sync android after npm install so
 the Browser and App plugins are added to the Android project.
 In Lovable, under Users > Settings, Google needs your own Google client ID
-and secret, and Advanced > Redirect URLs needs com.sidoostudio.app://auth/callback.
+and secret, and Advanced > Redirect URLs needs com.sidoo.app://auth/callback.

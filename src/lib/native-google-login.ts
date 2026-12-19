@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /** Address Google sign-in returns to inside the Android app (see AndroidManifest.xml). */
-export const NATIVE_AUTH_CALLBACK = "com.sidoostudio.app://auth/callback";
+export const NATIVE_AUTH_CALLBACK = "com.sidoo.app://auth/callback";
 const STORAGE_KEY = "sidoo-native-google";
 
 /** True only inside the Capacitor Android app, never in a browser. */

@@ -22,12 +22,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Google sign-in returns to the app through com.sidoostudio.app://auth/callback -->
+            <!-- Google sign-in returns to the app through com.sidoo.app://auth/callback -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.sidoostudio.app" android:host="auth" android:path="/callback" />
+                <data android:scheme="com.sidoo.app" android:host="auth" android:path="/callback" />
             </intent-filter>
 
         </activity>
