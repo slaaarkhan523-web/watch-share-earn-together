@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useApp } from "@/lib/app-context";
+import { isNativeApp, startNativeGoogleLogin } from "@/lib/native-google-login";
 import { MINIMUM_AGE, ageInYears, blockForAge, isAgeBlocked, markAgeChecked } from "@/lib/age-gate";
 
 export function AuthModal() {
@@ -81,6 +82,16 @@ export function AuthModal() {
 
   const handleGoogleSignIn = async () => {
     setBusy(true);
+    // Inside the Android app the sign-in runs in the phone's browser and returns through a link.
+    if (isNativeApp()) {
+      try {
+        await startNativeGoogleLogin();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Google sign-in failed");
+      }
+      setBusy(false);
+      return;
+    }
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
       extraParams: { prompt: "select_account" },

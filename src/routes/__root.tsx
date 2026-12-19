@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  Navigate,
+  redirect,
   createRootRouteWithContext,
   useRouter,
   useRouterState,
@@ -9,7 +11,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import appCss from "@surface/surface.css?url";
 import { ROUTE_SEGMENTS, SITE } from "@surface/config";
@@ -20,8 +22,15 @@ import { ActivitySync } from "@/components/ActivitySync";
 import { AgeGate } from "@/components/AgeGate";
 import { pathAllowed } from "@/lib/surface-paths";
 import { AppProvider } from "@/lib/app-context";
+import { NativeAuthCallback } from "@/components/NativeAuthCallback";
+import { isNativeApp } from "@/lib/native-google-login";
+
+const noSubscription = () => () => undefined;
 
 function NotFoundComponent() {
+  // Inside the Android app, an address that is not one of the app's own screens opens Home.
+  const native = useSyncExternalStore(noSubscription, isNativeApp, () => false);
+  if (native) return <Navigate to="/" replace />;
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -82,6 +91,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Inside the Android app, any address that is not one of the app's own screens opens Home.
+  beforeLoad: ({ location }) => {
+    if (isNativeApp() && !pathAllowed(ROUTE_SEGMENTS, location.pathname)) throw redirect({ to: "/", replace: true });
+  },
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -141,6 +154,7 @@ function RootComponent() {
       <AppProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <ActivitySync />
+        <NativeAuthCallback />
         <AgeGate />
         <SurfaceShell>{allowed ? <Outlet /> : <NotFoundComponent />}</SurfaceShell>
         <Toaster position="top-center" richColors />
