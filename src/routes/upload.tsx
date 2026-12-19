@@ -3,7 +3,8 @@ import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Camera, Film, Upload as UploadIcon } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { parseHashtags, uploadBlockReason } from "@/lib/upload-rules";
+import { readVideoSeconds, uploadVideo } from "@/lib/video-upload";
 import { useApp } from "@/lib/app-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,24 @@ function UploadPage() {
   const [hashtags, setHashtags] = useState("#sidoo #trending");
   const [category, setCategory] = useState("Entertainment");
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [seconds, setSeconds] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const pickFile = async (picked: File | null) => {
+    setError(null);
+    setFile(picked);
+    setSeconds(null);
+    if (!picked) return;
+    const length = await readVideoSeconds(picked);
+    setSeconds(length);
+    const blocked = uploadBlockReason(length, picked.size);
+    if (blocked) {
+      setFile(null);
+      setError(blocked);
+      toast.error(blocked);
+    }
+  };
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,47 +70,25 @@ function UploadPage() {
       toast.error("Please select a video file and enter a title.");
       return;
     }
-    if (file.size > 50 * 1024 * 1024) {
-      toast.error("Video must be under 50 MB.");
+    const blocked = uploadBlockReason(seconds, file.size);
+    if (blocked) {
+      setError(blocked);
+      toast.error(blocked);
       return;
     }
 
     setUploading(true);
+    setProgress(0);
+    setError(null);
     try {
-      toast.info("Optimizing video…");
-      const { compressVideo } = await import("@/lib/video-compress");
-      const ready = await compressVideo(file).catch(() => file);
-      const ext = ready.name.split(".").pop() || "mp4";
-      const storagePath = `${user.id}/${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage.from("videos").upload(storagePath, ready, {
-        contentType: ready.type || "video/mp4",
-      });
-      if (uploadErr) throw uploadErr;
-
-      const { data: signed } = await supabase.storage.from("videos").createSignedUrl(storagePath, 3600);
-      const parsedTags = hashtags
-        .split(/[\s,]+/)
-        .map((t) => t.trim())
-        .filter(Boolean)
-        .map((t) => (t.startsWith("#") ? t : `#${t}`));
-
-      const { error: dbErr } = await supabase.from("videos").insert({
-        user_id: user.id,
-        title: title.trim(),
-        description: description.trim(),
-        hashtags: parsedTags,
-        category,
-        music_name: "Original Sound",
-        video_url: signed?.signedUrl ?? storagePath,
-        storage_path: storagePath,
-      });
-      if (dbErr) throw dbErr;
-
+      await uploadVideo(file, seconds, { title: title.trim(), description: description.trim(), hashtags: parseHashtags(hashtags), category }, setProgress);
       await refreshProfile();
       toast.success("Video published!");
       void navigate({ to: "/" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      const message = err instanceof Error && err.message ? err.message : "Upload failed. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setUploading(false);
     }
@@ -115,19 +112,19 @@ function UploadPage() {
       ) : (
         <form onSubmit={handleUpload} className="mt-5 space-y-4">
           {prompt && <PermissionPrompt kinds={prompt === "camera" ? ["camera", "mic"] : ["gallery"]} onCancel={() => setPrompt(null)} onAllow={() => { const target = prompt === "camera" ? cameraRef.current : galleryRef.current; if (prompt === "gallery") setGalleryAllowed(true); setPrompt(null); target?.click(); }} />}
-          <input ref={cameraRef} type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <input ref={cameraRef} type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => { void pickFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
           <Button type="button" variant="secondary" className="w-full" onClick={() => setPrompt("camera")}><Camera className="mr-2 h-4 w-4" /> Record with Camera</Button>
           <label onClick={(e) => { if (!galleryAllowed) { e.preventDefault(); setPrompt("gallery"); } }} className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center hover:border-primary/60">
             <UploadIcon className="h-8 w-8 text-primary" />
             <span className="mt-2 text-sm font-semibold text-foreground">
-              {file ? file.name : "Tap to select MP4 / WebM video (max 50 MB)"}
+              {file ? file.name : "Tap to select a video (max 3 minutes, 100 MB)"}
             </span>
             <input
               ref={galleryRef}
               type="file"
               accept="video/*"
               className="hidden"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => { void pickFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
             />
           </label>
 
@@ -173,12 +170,21 @@ function UploadPage() {
             </div>
           </div>
 
+          {error && <p role="alert" className="rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm font-semibold text-destructive">{error}</p>}
+          {uploading && (
+            <div className="space-y-1.5">
+              <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="bg-sidoo-gradient h-full rounded-full transition-[width] duration-200" style={{ width: `${progress}%` }} />
+              </div>
+              <p className="text-center text-xs font-semibold text-muted-foreground">{progress < 100 ? `Uploading… ${progress}%` : "Publishing…"}</p>
+            </div>
+          )}
           <Button
             type="submit"
             disabled={uploading}
             className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground"
           >
-            {uploading ? "Uploading Video..." : "Publish Video"}
+            {uploading ? `Uploading Video... ${progress}%` : "Publish Video"}
           </Button>
         </form>
       )}

@@ -1570,6 +1570,7 @@ export type Database = {
       }
       videos: {
         Row: {
+          bunny_video_id: string | null
           category: string
           comments_count: number
           created_at: string
@@ -1591,6 +1592,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bunny_video_id?: string | null
           category?: string
           comments_count?: number
           created_at?: string
@@ -1611,6 +1613,7 @@ export type Database = {
           views_count?: number
         }
         Update: {
+          bunny_video_id?: string | null
           category?: string
           comments_count?: number
           created_at?: string

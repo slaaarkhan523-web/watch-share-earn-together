@@ -1,17 +1,57 @@
-import { useRef, useState, type VideoHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
 type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "onLoadedMetadata" | "onPause" | "onError" | "onEnded" | "onTimeUpdate"> & {
   index: number;
   muted: boolean;
   onToggleSound: () => void;
+  /** True for the video on screen, so a stream starts as soon as it is ready. */
+  active?: boolean;
+  /** A stream that cannot be played at all (the picture element reports plain files itself). */
+  onStreamFailed?: () => void;
 };
 
+const isStream = (src: string | undefined): src is string => Boolean(src && /\.m3u8(\?|$)/i.test(src));
+
 /** Playback state comes from the media element, never a simulated timer. */
-export function FeedPlayback({ index, muted, onToggleSound, onPause, onTimeUpdate, ...mediaProps }: Props) {
+export function FeedPlayback({ index, muted, onToggleSound, onPause, onTimeUpdate, active, onStreamFailed, src, ...mediaProps }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
   const [progress, setProgress] = useState(0);
+  const live = useRef({ active, onStreamFailed });
+  live.current = { active, onStreamFailed };
+
+  // Adaptive streams: hls.js picks the quality for the connection; Safari plays them natively.
+  useEffect(() => {
+    const media = ref.current;
+    if (!media || !isStream(src)) return;
+    let cancelled = false;
+    let stop = () => {};
+    const start = () => { if (live.current.active && media.dataset["userPaused"] !== "true") void media.play().catch(() => {}); };
+    const fail = () => { if (!cancelled) live.current.onStreamFailed?.(); };
+    void import("hls.js").then(({ default: Hls }) => {
+      if (cancelled) return;
+      if (Hls.isSupported()) {
+        const hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 15 });
+        stop = () => hls.destroy();
+        hls.on(Hls.Events.MANIFEST_PARSED, start);
+        hls.on(Hls.Events.ERROR, (_event, data) => { if (data.fatal) fail(); });
+        hls.loadSource(src);
+        hls.attachMedia(media);
+      } else if (media.canPlayType("application/vnd.apple.mpegurl")) {
+        media.addEventListener("loadedmetadata", start, { once: true });
+        media.addEventListener("error", fail, { once: true });
+        stop = () => { media.removeEventListener("loadedmetadata", start); media.removeEventListener("error", fail); };
+        media.src = src;
+      } else fail();
+    }).catch(fail);
+    return () => {
+      cancelled = true;
+      stop();
+      media.removeAttribute("src");
+      media.load();
+    };
+  }, [src]);
 
   const togglePlayback = () => {
     const media = ref.current;
@@ -30,6 +70,7 @@ export function FeedPlayback({ index, muted, onToggleSound, onPause, onTimeUpdat
       <div className="absolute inset-x-0 bottom-14 top-0">
         <video
           {...mediaProps}
+          {...(src && !isStream(src) ? { src } : {})}
           ref={ref}
           data-index={index}
           data-testid="feed-video"

@@ -449,7 +449,9 @@ export function VideoFeed() {
               ) : (
               <FeedPlayback
                 index={idx}
-                src={near ? video.video_url : undefined}
+                active={idx === activeIndex}
+                onStreamFailed={() => setFailedIds((p) => new Set(p).add(video.id))}
+                {...(near ? { src: video.video_url } : {})}
                 preload={idx === activeIndex || idx === activeIndex + 1 ? "auto" : near ? "metadata" : "none"}
                 muted={muted}
                 onToggleSound={() => setMuted((value) => !value)}
