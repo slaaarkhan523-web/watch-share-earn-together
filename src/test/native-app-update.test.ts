@@ -33,11 +33,11 @@ describe("Android startup update", () => {
     expect(mocks.openAppStore).not.toHaveBeenCalled();
   });
 
-  it("opens the store when an immediate update is not allowed", async () => {
+  it("requires a blocking screen without opening the store automatically when immediate update is not allowed", async () => {
     mocks.getAppUpdateInfo.mockResolvedValue({ updateAvailability: 2, immediateUpdateAllowed: false });
     const { checkNativeAppUpdate } = await import("@/lib/native-app-update");
-    await checkNativeAppUpdate();
-    expect(mocks.openAppStore).toHaveBeenCalledTimes(1);
+    expect(await checkNativeAppUpdate()).toBe(true);
+    expect(mocks.openAppStore).not.toHaveBeenCalled();
     expect(mocks.performImmediateUpdate).not.toHaveBeenCalled();
   });
 
@@ -59,11 +59,16 @@ describe("Android startup update", () => {
     expect(mocks.openAppStore).not.toHaveBeenCalled();
   });
 
-  it.each(["getAppUpdateInfo", "performImmediateUpdate", "openAppStore"] as const)("safely handles %s failure", async (method) => {
-    if (method === "openAppStore") mocks.getAppUpdateInfo.mockResolvedValue({ updateAvailability: 2, immediateUpdateAllowed: false });
+  it.each(["getAppUpdateInfo", "performImmediateUpdate"] as const)("safely handles %s failure", async (method) => {
     mocks[method].mockRejectedValue(new Error("Store unavailable"));
     const { checkNativeAppUpdate } = await import("@/lib/native-app-update");
-    await expect(checkNativeAppUpdate()).resolves.toBeUndefined();
+    await expect(checkNativeAppUpdate()).resolves.toBe(false);
+  });
+
+  it("opens the Play Store on request from the update button", async () => {
+    const { openNativeUpdateStore } = await import("@/lib/native-app-update");
+    await openNativeUpdateStore();
+    expect(mocks.openAppStore).toHaveBeenCalledTimes(1);
   });
 
   it("checks only once when startup is invoked more than once", async () => {
