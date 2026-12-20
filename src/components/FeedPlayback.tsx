@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
-import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 
 type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "onLoadedMetadata" | "onPause" | "onError" | "onEnded" | "onTimeUpdate"> & {
   index: number;
-  muted: boolean;
-  onToggleSound: () => void;
   /** True for the video on screen, so a stream starts as soon as it is ready. */
   active?: boolean;
   /** A stream that cannot be played at all (the picture element reports plain files itself). */
@@ -14,7 +12,7 @@ type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "on
 const isStream = (src: string | undefined): src is string => Boolean(src && /\.m3u8(\?|$)/i.test(src));
 
 /** Playback state comes from the media element, never a simulated timer. */
-export function FeedPlayback({ index, muted, onToggleSound, onPause, onTimeUpdate, active, onStreamFailed, src, ...mediaProps }: Props) {
+export function FeedPlayback({ index, onPause, onTimeUpdate, active, onStreamFailed, src, ...mediaProps }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -75,7 +73,7 @@ export function FeedPlayback({ index, muted, onToggleSound, onPause, onTimeUpdat
           data-index={index}
           data-testid="feed-video"
           className="h-full w-full object-cover"
-          muted={muted}
+          muted={false}
           playsInline
           onClick={togglePlayback}
           onPlay={() => setPaused(false)}
@@ -97,9 +95,6 @@ export function FeedPlayback({ index, muted, onToggleSound, onPause, onTimeUpdat
         <div role="progressbar" aria-label="Video progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/25">
           <div className="h-full rounded-full bg-foreground transition-[width] duration-150 ease-linear" style={{ width: `${progress}%` }} />
         </div>
-        <button type="button" aria-label={muted ? "Unmute" : "Mute"} aria-pressed={!muted} onClick={onToggleSound} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground focus-visible:outline-2 focus-visible:outline-foreground">
-          {muted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
-        </button>
       </div>
     </>
   );

@@ -6,7 +6,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("For You playback controls", () => {
   it("toggles the media from the button and picture and reflects real pause events", () => {
-    render(<FeedPlayback index={0} muted onToggleSound={vi.fn()} />);
+    render(<FeedPlayback index={0} />);
     const media = screen.getByTestId("feed-video") as HTMLVideoElement;
     let paused = true;
     Object.defineProperty(media, "paused", { get: () => paused });
@@ -28,7 +28,7 @@ describe("For You playback controls", () => {
 
   it("tracks actual playback progress and handles unknown duration", () => {
     const onTimeUpdate = vi.fn();
-    render(<FeedPlayback index={0} muted onToggleSound={vi.fn()} onTimeUpdate={onTimeUpdate} />);
+    render(<FeedPlayback index={0} onTimeUpdate={onTimeUpdate} />);
     const media = screen.getByTestId("feed-video");
     Object.defineProperty(media, "duration", { configurable: true, value: 20 });
     Object.defineProperty(media, "currentTime", { configurable: true, value: 5 });
@@ -40,15 +40,13 @@ describe("For You playback controls", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 
-  it("changes sound only through the sound control", () => {
-    const onToggleSound = vi.fn();
-    const { rerender } = render(<FeedPlayback index={0} muted onToggleSound={onToggleSound} />);
-    expect((screen.getByTestId("feed-video") as HTMLVideoElement).muted).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Unmute" }));
-    expect(onToggleSound).toHaveBeenCalledOnce();
-    rerender(<FeedPlayback index={0} muted={false} onToggleSound={onToggleSound} />);
-    expect((screen.getByTestId("feed-video") as HTMLVideoElement).muted).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: /^Mute$/ }));
-    expect(onToggleSound).toHaveBeenCalledTimes(2);
+  it("keeps sound enabled on initial render, playback and subsequent videos", () => {
+    const { rerender } = render(<FeedPlayback index={0} />);
+    const media = screen.getByTestId("feed-video") as HTMLVideoElement;
+    expect(media.muted).toBe(false);
+    fireEvent.play(media);
+    expect(media.muted).toBe(false);
+    rerender(<FeedPlayback index={1} />);
+    expect(media.muted).toBe(false);
   });
 });

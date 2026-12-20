@@ -80,7 +80,6 @@ export function VideoFeed() {
   const loadingMoreRef = useRef(false);
   const [videos, setVideos] = useState<FeedVideo[]>(feedCache.videos);
   const [activeIndex, setActiveIndex] = useState(feedCache.index);
-  const [muted, setMuted] = useState(true);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
@@ -453,8 +452,6 @@ export function VideoFeed() {
                 onStreamFailed={() => setFailedIds((p) => new Set(p).add(video.id))}
                 {...(near ? { src: video.video_url } : {})}
                 preload={idx === activeIndex || idx === activeIndex + 1 ? "auto" : near ? "metadata" : "none"}
-                muted={muted}
-                onToggleSound={() => setMuted((value) => !value)}
                 onLoadedMetadata={(e) => {
                   const t = positionsRef.current.get(video.id);
                   if (t && t < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = t;
