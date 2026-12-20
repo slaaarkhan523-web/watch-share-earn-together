@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Crown, Loader2, Pencil, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { AvatarPhoto } from "@/components/AvatarPhoto";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { adminRecordAction, listTeam, saveSubAdmin } from "@/lib/admin.functions";
@@ -50,7 +51,7 @@ export function SidooTeam({ mainAdmin }: { mainAdmin: boolean }) {
     {subadmins.length === 0 ? <p className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">No Sub-Admin Yet</p> :
       <div className="grid gap-4 md:grid-cols-2">{subadmins.map(s => <article key={s.user_id} className="rounded-lg border border-border bg-card p-5">
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
-          {s.avatar_url ? <img src={s.avatar_url} alt="" className="h-12 w-12 rounded-full object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary font-semibold text-primary">{s.name.slice(0, 2).toUpperCase()}</div>}
+          {s.avatar_url ? <AvatarPhoto url={s.avatar_url} alt="" className="h-12 w-12 rounded-full object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary font-semibold text-primary">{s.name.slice(0, 2).toUpperCase()}</div>}
           <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="truncate font-semibold">{s.name}</p><span className="flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase text-primary"><ShieldCheck size={11} />Sub-Admin</span>{s.self && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-bold">You</span>}</div><p className="truncate text-xs text-muted-foreground">{s.email}</p></div>
         </div>
         {s.permissions && <div className="mt-4 flex flex-wrap gap-2">{LABELS.filter(([k]) => s.permissions?.[k]).map(([k, l]) => <span key={k} className="rounded-md bg-secondary px-2 py-1 text-xs">{l}</span>)}</div>}

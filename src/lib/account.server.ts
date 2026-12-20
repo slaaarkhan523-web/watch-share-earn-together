@@ -14,6 +14,8 @@ export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: fa
   if (cfg) for (const row of streamed ?? []) if (row.bunny_video_id) await bunny.deleteBunnyVideo(cfg, row.bunny_video_id);
   const { data: photos } = await supabaseAdmin.storage.from("chat-photos").list(id, { limit: 1000 });
   if (photos?.length) await supabaseAdmin.storage.from("chat-photos").remove(photos.map((f) => `${id}/${f.name}`));
+  const { data: avatars } = await supabaseAdmin.storage.from("avatars").list(id, { limit: 1000 });
+  if (avatars?.length) await supabaseAdmin.storage.from("avatars").remove(avatars.map((f) => `${id}/${f.name}`));
   const failed = { ok: false as const, status: 500, error: "Could not delete your account. Please try again." };
   const { error: msgError } = await supabaseAdmin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
   if (msgError) return failed;

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
+import { ProfileAvatarEditor } from "@/components/ProfileAvatarEditor";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
-  const { user, profile, setAuthModalOpen } = useApp();
+  const { user, profile, setAuthModalOpen, refreshProfile } = useApp();
   const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const [unread, setUnread] = useState(0);
@@ -85,9 +86,12 @@ function ProfilePage() {
         <>
           {/* User Header */}
           <div className="mt-5 flex flex-col items-center text-center">
-            <div className="bg-sidoo-gradient flex h-20 w-20 items-center justify-center rounded-full text-2xl font-extrabold text-primary-foreground">
-              {(profile.display_name || profile.username).slice(0, 1).toUpperCase()}
-            </div>
+            <ProfileAvatarEditor
+              userId={user.id}
+              name={profile.display_name || profile.username}
+              url={profile.avatar_url}
+              onUploaded={refreshProfile}
+            />
             <div className="mt-3 flex items-center gap-1.5">
               <h2 className="text-lg font-bold text-foreground">{profile.display_name || profile.username}</h2>
               {profile.is_verified && <BadgeCheck className="h-5 w-5 text-sidoo-cyan" />}
