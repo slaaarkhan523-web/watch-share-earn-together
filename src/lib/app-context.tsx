@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Language } from "@/lib/i18n";
 import { initPush, syncPushUser } from "@/lib/onesignal-native";
+import { checkNativeAppUpdate } from "@/lib/native-app-update";
 import { PROFILE_COLUMNS, PROFILE_LIVE, SETTINGS_COLUMNS, SETTINGS_LIVE, type SurfaceProfile, type SurfaceSettings } from "@surface/config";
 
 export type Profile = SurfaceProfile;
@@ -65,6 +66,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user, loadUserProfile]);
 
   useEffect(() => {
+    void checkNativeAppUpdate();
     initPush();
     void refreshSettings();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
