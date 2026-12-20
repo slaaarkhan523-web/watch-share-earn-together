@@ -4,6 +4,11 @@ export const ONLINE_BEAT_MS = 60_000;
 export const TYPING_SHOW_MS = 3_000;
 export const TYPING_SEND_MS = 2_000;
 
+/** Conversations follow their latest message, not the order returned by a fetch. */
+export function newestChatsFirst<T extends { created_at: string }>(chats: readonly T[]): T[] {
+  return [...chats].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+
 export type TickState = "sent" | "delivered" | "seen";
 /** One tick = sent, two ticks = delivered, blue ticks = seen. */
 export function tickState(message: { delivered_at: string | null; read_at: string | null }): TickState {

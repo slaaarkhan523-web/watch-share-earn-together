@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { chatListTime, chatStatus, photoSize, tickState, typingTopic } from "@/lib/chat-rules";
+import { chatListTime, chatStatus, newestChatsFirst, photoSize, tickState, typingTopic } from "@/lib/chat-rules";
 
 describe("chat rules", () => {
+  it("moves the conversation with a new message above the other chats without mutating the fetched list", () => {
+    const chats = [
+      { peer_id: "a", created_at: "2026-12-20T05:00:00Z" },
+      { peer_id: "b", created_at: "2026-12-20T04:00:00Z" },
+      { peer_id: "c", created_at: "2026-12-20T03:00:00Z" },
+    ];
+    expect(newestChatsFirst(chats).map((chat) => chat.peer_id)).toEqual(["a", "b", "c"]);
+    const updated = chats.map((chat) => chat.peer_id === "c" ? { ...chat, created_at: "2026-12-20T05:07:00Z" } : chat);
+    expect(newestChatsFirst(updated).map((chat) => chat.peer_id)).toEqual(["c", "a", "b"]);
+    expect(updated.map((chat) => chat.peer_id)).toEqual(["a", "b", "c"]);
+  });
+
   it("shows one tick for sent, two for delivered and blue for seen", () => {
     expect(tickState({ delivered_at: null, read_at: null })).toBe("sent");
     expect(tickState({ delivered_at: "2026-12-17T05:00:00Z", read_at: null })).toBe("delivered");

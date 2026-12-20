@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteChat, fetchChatList, fetchPeople, type ChatPerson, type ChatSummary } from "@/lib/chat-client";
-import { chatListTime } from "@/lib/chat-rules";
+import { chatListTime, newestChatsFirst } from "@/lib/chat-rules";
 import { Input } from "@/components/ui/input";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
@@ -20,7 +20,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
   const load = useCallback(async () => {
     try {
       const list = await fetchChatList();
-      setChats(list);
+      setChats(newestChatsFirst(list));
       setPeople(await fetchPeople(me, list.map((c) => c.peer_id)));
     } catch { toast.error("Chats could not be loaded"); } finally { setLoaded(true); }
   }, [me]);
@@ -33,6 +33,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
     const channel = supabase
       .channel(name)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${me}` }, refresh)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `sender_id=eq.${me}` }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `sender_id=eq.${me}` }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `recipient_id=eq.${me}` }, (payload) => { if ((payload.new as { deleted_for_everyone_at?: string | null }).deleted_for_everyone_at) refresh(); })
       .subscribe((status) => { if (status === "SUBSCRIBED") refresh(); });
