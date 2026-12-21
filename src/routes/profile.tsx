@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowLeft,
   BadgeCheck,
   Bell,
   Film,
@@ -14,8 +15,11 @@ import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileAvatarEditor } from "@/components/ProfileAvatarEditor";
+import { ProfileListScreen } from "@/components/ProfileLists";
+import { profileList } from "@/lib/social-rules";
 
 export const Route = createFileRoute("/profile")({
+  validateSearch: (search: Record<string, unknown>): { list?: string } => (typeof search["list"] === "string" ? { list: search["list"] } : {}),
   head: () => ({
     meta: [
       { title: "Profile — Sidoo" },
@@ -34,6 +38,11 @@ function ProfilePage() {
   const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
   const [unread, setUnread] = useState(0);
+  const { list } = Route.useSearch();
+  const openList = user && profile ? profileList(list, true) : null;
+
+  // The counts are read again whenever the profile or one of its lists is opened.
+  useEffect(() => { if (user) void refreshProfile(); }, [user?.id, list]);
 
   useEffect(() => {
     if (!user) return;
@@ -62,6 +71,13 @@ function ProfilePage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
+      {user && profile && openList ? (
+        <ProfileListScreen
+          ownerId={user.id} kind={openList}
+          count={openList === "followers" ? profile.followers_count : openList === "following" ? profile.following_count : profile.total_likes}
+          back={<Link to="/profile" aria-label="Back to profile" className="rounded-lg bg-secondary p-2 text-foreground"><ArrowLeft className="h-4 w-4" /></Link>}
+        />
+      ) : (<>
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-extrabold text-foreground">Profile</h1>
         <div className="flex items-center gap-2">
@@ -104,18 +120,18 @@ function ProfilePage() {
                 <p className="text-base font-extrabold text-foreground">{myVideos.length}</p>
                 <p className="text-[10px] text-muted-foreground">Videos</p>
               </div>
-              <div>
+              <Link to="/profile" search={{ list: "followers" }} className="rounded-lg">
                 <p className="text-base font-extrabold text-foreground">{profile.followers_count}</p>
                 <p className="text-[10px] text-muted-foreground">Followers</p>
-              </div>
-              <div>
+              </Link>
+              <Link to="/profile" search={{ list: "following" }} className="rounded-lg">
                 <p className="text-base font-extrabold text-foreground">{profile.following_count}</p>
                 <p className="text-[10px] text-muted-foreground">Following</p>
-              </div>
-              <div>
+              </Link>
+              <Link to="/profile" search={{ list: "likes" }} className="rounded-lg">
                 <p className="text-base font-extrabold text-foreground">{profile.total_likes}</p>
                 <p className="text-[10px] text-muted-foreground">Likes</p>
-              </div>
+              </Link>
             </div>
           </div>
 
@@ -163,6 +179,7 @@ function ProfilePage() {
       <div className="mt-6">
         <AdMobBanner placement="Profile" />
       </div>
+      </>)}
       <BottomNav />
       <AuthModal />
     </div>

@@ -27,6 +27,7 @@ import { Route as UploadRouteImport } from './routes/upload'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as PostVideoIdRouteImport } from './routes/post/$videoId'
+import { Route as UserUserIdRouteImport } from './routes/user.$userId'
 import { Route as ApiPublicAdmobRewardRouteImport } from './routes/api/public/admob-reward'
 import { Route as ApiPublicDeleteAccountRouteImport } from './routes/api/public/delete-account'
 import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
@@ -122,6 +123,11 @@ const PostVideoIdRoute = PostVideoIdRouteImport.update({
   path: '/post/$videoId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UserUserIdRoute = UserUserIdRouteImport.update({
+  id: '/user/$userId',
+  path: '/user/$userId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAdmobRewardRoute = ApiPublicAdmobRewardRouteImport.update({
   id: '/api/public/admob-reward',
   path: '/api/public/admob-reward',
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/user/$userId': typeof UserUserIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/user/$userId': typeof UserUserIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/admin_/login': typeof AdminLoginRoute
   '/post/$videoId': typeof PostVideoIdRoute
+  '/user/$userId': typeof UserUserIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/post/$videoId'
+    | '/user/$userId'
     | '/api/public/admob-reward'
     | '/api/public/delete-account'
     | '/api/public/push-notify'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/post/$videoId'
+    | '/user/$userId'
     | '/api/public/admob-reward'
     | '/api/public/delete-account'
     | '/api/public/push-notify'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin_/login'
     | '/post/$videoId'
+    | '/user/$userId'
     | '/api/public/admob-reward'
     | '/api/public/delete-account'
     | '/api/public/push-notify'
@@ -310,6 +322,7 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   AdminLoginRoute: typeof AdminLoginRoute
   PostVideoIdRoute: typeof PostVideoIdRoute
+  UserUserIdRoute: typeof UserUserIdRoute
   ApiPublicAdmobRewardRoute: typeof ApiPublicAdmobRewardRoute
   ApiPublicDeleteAccountRoute: typeof ApiPublicDeleteAccountRoute
   ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
@@ -444,6 +457,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostVideoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/user/$userId': {
+      id: '/user/$userId'
+      path: '/user/$userId'
+      fullPath: '/user/$userId'
+      preLoaderRoute: typeof UserUserIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/admob-reward': {
       id: '/api/public/admob-reward'
       path: '/api/public/admob-reward'
@@ -494,6 +514,7 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   AdminLoginRoute: AdminLoginRoute,
   PostVideoIdRoute: PostVideoIdRoute,
+  UserUserIdRoute: UserUserIdRoute,
   ApiPublicAdmobRewardRoute: ApiPublicAdmobRewardRoute,
   ApiPublicDeleteAccountRoute: ApiPublicDeleteAccountRoute,
   ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,

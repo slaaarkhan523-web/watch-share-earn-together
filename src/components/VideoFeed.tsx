@@ -8,7 +8,6 @@ import {
   Music2,
   Share2,
   UserPlus,
-  X,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -19,10 +18,11 @@ import { AdMobBanner, AdMobInterstitialModal } from "@/components/AdMobComponent
 import { adUnitId, canShowAd, shouldShowInterstitial, withNativeAds } from "@/lib/ad-rules";
 import { NativeFeedAd, useNativeFeedAds } from "@/components/NativeFeedAds";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NotificationBell } from "@/components/NotificationBell";
 import { shareSidoo } from "@/lib/sidoo-share";
 import { FeedPlayback } from "@/components/FeedPlayback";
+import { UserAvatar } from "@/components/UserAvatar";
+import { CommentsSheet } from "@/components/CommentsSheet";
 
 export interface FeedVideo {
   id: string;
@@ -41,6 +41,7 @@ export interface FeedVideo {
   creator_name: string;
   creator_username: string;
   creator_verified: boolean;
+  creator_avatar: string | null;
   featured_until?: string | null;
   is_sample?: boolean;
 }
@@ -84,9 +85,7 @@ export function VideoFeed() {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
   const [interstitialOpen, setInterstitialOpen] = useState(false);
-  const [commentVideoId, setCommentVideoId] = useState<string | null>(null);
-  const [comments, setComments] = useState<{ id: string; content: string; username: string }[]>([]);
-  const [commentText, setCommentText] = useState("");
+  const [commentVideo, setCommentVideo] = useState<FeedVideo | null>(null);
   const scrollCountRef = useRef(0);
   const feedRef = useRef<HTMLDivElement>(null);
   const checkedIds = useRef(new Set<string>());
@@ -95,7 +94,7 @@ export function VideoFeed() {
   // Where each video was paused, so it resumes there instead of from the start.
   const positionsRef = useRef(new Map<string, number>());
   const blocked = useBlockedIds();
-  const nativeFeed = useNativeFeedAds(Boolean(commentVideoId) || interstitialOpen || authModalOpen);
+  const nativeFeed = useNativeFeedAds(Boolean(commentVideo) || interstitialOpen || authModalOpen);
   const feedItems = withNativeAds(videos.filter(video => !blocked.has(video.user_id)), Boolean(nativeFeed));
 
   const itemHeight = () => feedRef.current?.querySelector<HTMLElement>(".snap-feed-item")?.offsetHeight || window.innerHeight - 64;
@@ -174,7 +173,7 @@ export function VideoFeed() {
         const authorIds = Array.from(new Set(data.map((v) => v.user_id)));
         const { data: authors } = await supabase
           .from("profiles_public")
-          .select("id, display_name, username, is_verified")
+          .select("id, display_name, username, is_verified, avatar_url")
           .in("id", authorIds);
         const authorById = new Map((authors ?? []).map((a) => [a.id, a] as const));
 
@@ -206,6 +205,7 @@ export function VideoFeed() {
               creator_name: p?.display_name || "Sidoo Creator",
               creator_username: p?.username || "creator",
               creator_verified: Boolean(p?.is_verified),
+              creator_avatar: p?.avatar_url ?? null,
             };
           }),
         );
@@ -354,64 +354,8 @@ export function VideoFeed() {
     toast.info("Video reported to the Sidoo Team for review.");
   };
 
-  const openComments = async (video: FeedVideo) => {
-    setCommentVideoId(video.id);
-    if (video.is_sample) {
-      setComments([
-        { id: "c1", username: "ali_pk", content: "Amazing video!" },
-        { id: "c2", username: "sara_pk", content: "Love this creator!" },
-      ]);
-      return;
-    }
-    const { data } = await supabase
-      .from("video_comments")
-      .select("id, content, user_id")
-      .eq("video_id", video.id)
-      .order("created_at", { ascending: false });
-
-    const commenterIds = Array.from(new Set((data ?? []).map((c) => c.user_id)));
-    const commenterById = new Map<string, string>();
-    if (commenterIds.length > 0) {
-      const { data: authors } = await supabase
-        .from("profiles_public")
-        .select("id, username")
-        .in("id", commenterIds);
-      (authors ?? []).forEach((a) => {
-        if (a.id) commenterById.set(a.id, a.username ?? "user");
-      });
-    }
-
-    setComments(
-      (data ?? []).map((c) => ({
-        id: c.id,
-        content: c.content,
-        username: commenterById.get(c.user_id) ?? "user",
-      })),
-    );
-  };
-
-  const submitComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) {
-      setAuthModalOpen(true);
-      return;
-    }
-    if (!commentText.trim() || !commentVideoId) return;
-    const isSample = commentVideoId.startsWith("sample-");
-    if (!isSample) {
-      bump(commentVideoId, "comments_count", 1);
-      await supabase.from("video_comments").insert({
-        video_id: commentVideoId,
-        user_id: user.id,
-        content: commentText.trim(),
-      });
-    }
-    setComments((prev) => [
-      { id: crypto.randomUUID(), username: profile?.username ?? "you", content: commentText.trim() },
-      ...prev,
-    ]);
-    setCommentText("");
-  };
+  const setCommentCount = (id: string, count: number) =>
+    setVideos((prev) => prev.map((v) => (v.id === id && v.comments_count !== count ? { ...v, comments_count: count } : v)));
 
   return (
     <div className="relative w-full bg-background">
@@ -492,7 +436,7 @@ export function VideoFeed() {
 
                 <button
                   type="button"
-                  onClick={() => void openComments(video)}
+                  onClick={() => setCommentVideo(video)}
                   className="flex flex-col items-center gap-1"
                 >
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-background/60 backdrop-blur-md">
@@ -537,6 +481,7 @@ export function VideoFeed() {
               {/* Bottom Left Creator & Caption */}
               <div className="absolute bottom-20 left-4 right-20 z-20 space-y-1.5">
                 <div className="flex items-center gap-1.5">
+                  <UserAvatar size="sm" name={video.creator_name || video.creator_username} url={video.user_id === user?.id ? (profile?.avatar_url ?? null) : video.creator_avatar} />
                   <span className="text-sm font-bold text-foreground">@{video.creator_username}</span>
                   {video.creator_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                 </div>
@@ -567,35 +512,13 @@ export function VideoFeed() {
       <AdMobInterstitialModal open={interstitialOpen} onClose={() => setInterstitialOpen(false)} />
 
       {/* Comments Drawer */}
-      {commentVideoId && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/70 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-t-2xl border-t border-border bg-card p-4">
-            <div className="flex items-center justify-between pb-3">
-              <h3 className="text-sm font-bold text-foreground">Comments</h3>
-              <button type="button" onClick={() => setCommentVideoId(null)}>
-                <X className="h-5 w-5 text-muted-foreground" />
-              </button>
-            </div>
-            <div className="max-h-60 space-y-3 overflow-y-auto py-2">
-              {comments.map((c) => (
-                <div key={c.id} className="rounded-lg bg-secondary/70 p-2.5 text-xs">
-                  <span className="font-bold text-foreground">@{c.username}</span>
-                  <p className="mt-0.5 text-muted-foreground">{c.content}</p>
-                </div>
-              ))}
-            </div>
-            <form onSubmit={submitComment} className="mt-3 flex gap-2">
-              <Input
-                placeholder="Add a comment..."
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-              />
-              <Button type="submit" className="bg-sidoo-gradient text-primary-foreground">
-                Post
-              </Button>
-            </form>
-          </div>
-        </div>
+      {commentVideo && (
+        <CommentsSheet
+          videoId={commentVideo.id}
+          videoOwnerId={commentVideo.user_id}
+          onClose={() => setCommentVideo(null)}
+          onCount={(count) => setCommentCount(commentVideo.id, count)}
+        />
       )}
     </div>
   );

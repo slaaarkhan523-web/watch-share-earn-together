@@ -246,6 +246,13 @@
       "when": 1797766454578,
       "tag": "0034_profile_avatar_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797830382488,
+      "tag": "0035_comment_delete_by_video_owner_and_live_comments",
+      "breakpoints": true
     }
   ]
 }

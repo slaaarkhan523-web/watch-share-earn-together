@@ -13,6 +13,7 @@ export const APP_ROUTE_FILES = [
   "search.tsx",
   "settings.tsx",
   "upload.tsx",
+  "user.$userId.tsx",
 ] as const;
 /** Entries of src/routes that only the website ships (server endpoints included). */
 export const WEB_ROUTE_FILES = [

@@ -7,6 +7,7 @@ import { AdMobBanner } from "@/components/AdMobComponents";
 import { BottomNav } from "@/components/BottomNav";
 import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
 import { AuthModal } from "@/components/AuthModal";
+import { UserAvatar } from "@/components/UserAvatar";
 
 export const Route = createFileRoute("/search")({
   head: () => ({
@@ -29,7 +30,7 @@ function SearchPage() {
   const [tab, setTab] = useState<"videos" | "users" | "hashtags">("videos");
   const blocked = useBlockedIds();
   const [videos, setVideos] = useState<Array<{ id: string; title: string; views_count: number; category: string; hashtags: string[] }>>([]);
-  const [users, setUsers] = useState<Array<{ id: string; username: string; display_name: string; followers_count: number; is_verified: boolean; featured_until: string | null }>>([]);
+  const [users, setUsers] = useState<Array<{ id: string; username: string; display_name: string; avatar_url: string | null; followers_count: number; is_verified: boolean; featured_until: string | null }>>([]);
 
   useEffect(() => {
     const run = async () => {
@@ -46,7 +47,7 @@ function SearchPage() {
 
       let uq = supabase
         .from("profiles_public")
-        .select("id, username, display_name, followers_count, is_verified, featured_until")
+        .select("id, username, display_name, avatar_url, followers_count, is_verified, featured_until")
         .order("featured_until", { ascending: false, nullsFirst: false })
         .order("followers_count", { ascending: false })
         .limit(20);
@@ -58,6 +59,7 @@ function SearchPage() {
           id: u.id ?? "",
           username: u.username ?? "",
           display_name: u.display_name ?? "",
+          avatar_url: u.avatar_url ?? null,
           followers_count: u.followers_count ?? 0,
           is_verified: u.is_verified ?? false,
           featured_until: u.featured_until,
@@ -161,9 +163,7 @@ function SearchPage() {
                 className="flex items-center justify-between rounded-xl border border-border bg-card p-3"
               >
                 <div className="flex items-center gap-3">
-                  <div className="bg-sidoo-gradient flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-primary-foreground">
-                    {(u.display_name || u.username).slice(0, 1).toUpperCase()}
-                  </div>
+                  <UserAvatar name={u.display_name || u.username} url={u.avatar_url} />
                   <div>
                     <div className="flex items-center gap-1">
                       <span className="text-sm font-bold text-foreground">{u.display_name || u.username}</span>
