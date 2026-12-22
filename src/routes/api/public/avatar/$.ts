@@ -25,7 +25,7 @@ export const Route = createFileRoute("/api/public/avatar/$")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data, error } = await supabaseAdmin.storage.from("avatars").download(parsed.data);
           if (error || !data || !data.type.startsWith("image/")) return missing();
-          return new Response(data, {
+          return new Response(await data.arrayBuffer(), {
             status: 200,
             headers: {
               ...CORS,
