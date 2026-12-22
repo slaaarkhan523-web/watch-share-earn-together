@@ -42,10 +42,10 @@ it("shows the actual upload failure", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("The image could not be saved");
 });
 
-it("loads a saved private photo through a fresh secure link", async () => {
-  mocks.display.mockResolvedValue("https://images.test/signed-avatar");
+it("loads a saved photo through its stable public address", async () => {
+  mocks.display.mockResolvedValue("https://sidoo.app/api/public/avatar/user-1/saved.png");
   render(<ProfileAvatarEditor userId="user-1" name="Ali" url="user-1/saved.png" onUploaded={vi.fn()} />);
 
   expect(mocks.display).toHaveBeenCalledWith("user-1/saved.png");
-  expect(await screen.findByRole("img", { name: "Profile photo" })).toHaveAttribute("src", "https://images.test/signed-avatar");
+  expect(await screen.findByRole("img", { name: "Profile photo" })).toHaveAttribute("src", "https://sidoo.app/api/public/avatar/user-1/saved.png");
 });

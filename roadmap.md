@@ -50,3 +50,9 @@
 - [x] Add Native slots after every five videos and a startup-only App Open placement; keep existing Banner/Interstitial system.
 - [x] All 103 tests pass, including five-video insertion, SDK calls, VIP/switch exclusions, startup cutoff and slot lifecycle; typecheck clean. Browser checked social navigation only, not native delivery.
 - [ ] Live delivery requires a freshly synced Android build on a physical test device; unavailable in this sandbox.
+
+# Profile photos, lists and comments
+- [ ] Make uploaded profile photos visible to everyone through stable public URLs; the workspace blocks public buckets.
+- [ ] Verify photos on the feed, comments, search and profiles, plus tappable Followers, Following and Likes lists.
+- [ ] Verify live comments and deletion by the comment author or video owner; add regression tests.
+- [ ] Run the full tests, code checks and browser checks, then save the finished version.

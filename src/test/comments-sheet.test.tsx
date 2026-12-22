@@ -1,0 +1,100 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CommentsSheet } from "@/components/CommentsSheet";
+import type { VideoComment } from "@/lib/social-client";
+
+const mocks = vi.hoisted(() => ({
+  fetchComments: vi.fn(),
+  addComment: vi.fn(),
+  removeComment: vi.fn(),
+  listeners: [] as { event: string; filter: string; callback: () => void }[],
+}));
+
+vi.mock("@/lib/app-context", () => ({
+  useApp: () => ({
+    user: { id: "owner" },
+    profile: { id: "owner", username: "owner", display_name: "Owner", avatar_url: null },
+    setAuthModalOpen: vi.fn(),
+  }),
+}));
+vi.mock("@/lib/social-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/social-client")>();
+  return { ...actual, fetchComments: mocks.fetchComments, addComment: mocks.addComment, removeComment: mocks.removeComment };
+});
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    channel: () => {
+      const channel = {
+        on: (_kind: string, options: { event: string; filter: string }, callback: () => void) => {
+          mocks.listeners.push({ ...options, callback });
+          return channel;
+        },
+        subscribe: () => channel,
+      };
+      return channel;
+    },
+    removeChannel: vi.fn(),
+  },
+}));
+vi.mock("@/components/UserAvatar", () => ({
+  UserAvatar: ({ name }: { name: string }) => <span data-testid={`avatar-${name}`}>{name.slice(0, 1)}</span>,
+}));
+
+const comment = (id: string, userId: string, name: string, content: string): VideoComment => ({
+  id, user_id: userId, content, created_at: "2026-12-22T09:00:00Z",
+  person: { id: userId, username: name.toLowerCase(), display_name: name, avatar_url: `${userId}/photo.png` },
+});
+const ali = comment("c1", "author", "Ali", "First comment");
+
+function renderComments(onCount = vi.fn()) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <CommentsSheet videoId="video-1" videoOwnerId="owner" onClose={vi.fn()} onCount={onCount} />
+    </QueryClientProvider>,
+  );
+  return onCount;
+}
+
+beforeEach(() => { mocks.removeComment.mockResolvedValue(undefined); });
+afterEach(() => { cleanup(); mocks.listeners.length = 0; vi.clearAllMocks(); });
+
+it("shows a new comment from anyone when its INSERT arrives and updates the count", async () => {
+  mocks.fetchComments.mockResolvedValueOnce([ali]).mockResolvedValueOnce([comment("c2", "sara-id", "Sara", "New reply"), ali]);
+  const onCount = renderComments();
+  expect(await screen.findByText("First comment")).toBeVisible();
+  expect(screen.getByTestId("avatar-Ali")).toBeVisible();
+  await waitFor(() => expect(onCount).toHaveBeenCalledWith(1));
+
+  const incoming = mocks.listeners.find((listener) => listener.event === "INSERT" && listener.filter === "video_id=eq.video-1");
+  expect(incoming).toBeDefined();
+  act(() => { incoming?.callback(); });
+
+  expect(await screen.findByText("New reply")).toBeVisible();
+  await waitFor(() => expect(onCount).toHaveBeenCalledWith(2));
+});
+
+it("lets the video owner delete another person's comment and updates the count", async () => {
+  mocks.fetchComments.mockResolvedValue([ali]);
+  const onCount = renderComments();
+  fireEvent.click(await screen.findByRole("button", { name: "Delete comment by Ali" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+  await waitFor(() => expect(mocks.removeComment).toHaveBeenCalledWith("c1"));
+  await waitFor(() => expect(screen.queryByText("First comment")).not.toBeInTheDocument());
+  expect(screen.getByText("No comments yet. Be the first to comment.")).toBeVisible();
+  await waitFor(() => expect(onCount).toHaveBeenCalledWith(0));
+});
+
+it("shows the signed-in person's new comment immediately", async () => {
+  mocks.fetchComments.mockResolvedValue([ali]);
+  mocks.addComment.mockResolvedValue({ id: "c3", user_id: "owner", content: "My reply", created_at: "2026-12-22T10:00:00Z" });
+  renderComments();
+  fireEvent.change(await screen.findByLabelText("Add a comment"), { target: { value: "My reply" } });
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+
+  expect(await screen.findByText("My reply")).toBeVisible();
+  expect(mocks.addComment).toHaveBeenCalledWith("video-1", "owner", "My reply");
+  expect(screen.getByLabelText("Add a comment")).toHaveValue("");
+});

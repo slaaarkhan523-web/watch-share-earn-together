@@ -16,21 +16,13 @@ function fileExtension(file: File): string {
   return fromType || "jpg";
 }
 
-// One photo shown in many rows (feed, comments, lists) asks storage for its link only once.
-const displayLinks = new Map<string, { link: Promise<string>; until: number }>();
+const HOSTED_ORIGIN = import.meta.env.DEV ? "" : "https://sidoo.app";
 
-/** External sign-in photos keep their URL; uploaded photos keep a permanent storage path. */
+/** External sign-in photos keep their URL; uploaded photos use a stable public address. */
 export function avatarDisplayUrl(value: string): Promise<string> {
   if (/^https?:\/\//i.test(value)) return Promise.resolve(value);
-  const known = displayLinks.get(value);
-  if (known && known.until > Date.now()) return known.link;
-  const link = supabase.storage.from("avatars").createSignedUrl(value, 3600).then(({ data, error }) => {
-    if (error) throw new Error(error.message);
-    return data.signedUrl;
-  });
-  displayLinks.set(value, { link, until: Date.now() + 50 * 60_000 });
-  link.catch(() => { displayLinks.delete(value); });
-  return link;
+  const path = value.split("/").map(encodeURIComponent).join("/");
+  return Promise.resolve(`${HOSTED_ORIGIN}/api/public/avatar/${path}`);
 }
 
 export async function uploadAvatar(userId: string, file: File): Promise<string> {

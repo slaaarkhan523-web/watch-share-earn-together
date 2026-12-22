@@ -17,7 +17,7 @@ export function useAvatarUrl(url: string | null): string | null {
 
     setResolved(null);
     void avatarDisplayUrl(url)
-      .then((signedUrl) => { if (active) setResolved(signedUrl); })
+      .then((displayUrl) => { if (active) setResolved(displayUrl); })
       .catch(() => { if (active) setResolved(null); });
     return () => { active = false; };
   }, [url]);

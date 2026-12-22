@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { avatarFileError, MAX_AVATAR_BYTES, uploadAvatar } from "@/lib/avatar-client";
+import { avatarDisplayUrl, avatarFileError, MAX_AVATAR_BYTES, uploadAvatar } from "@/lib/avatar-client";
 
 const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
@@ -25,6 +25,13 @@ beforeEach(() => {
 });
 
 describe("profile photo uploads", () => {
+  it("uses stable public photo addresses without requesting signed URLs", async () => {
+    const path = "123e4567-e89b-42d3-a456-426614174000/123e4567-e89b-42d3-a456-426614174001.png";
+    await expect(avatarDisplayUrl(path)).resolves.toBe(`/api/public/avatar/${path}`);
+    await expect(avatarDisplayUrl("https://images.test/avatar.png")).resolves.toBe("https://images.test/avatar.png");
+    expect(mocks.sign).not.toHaveBeenCalled();
+  });
+
   it("accepts image files only and enforces the storage size limit", () => {
     expect(avatarFileError({ type: "text/plain", size: 100 })).toBe("Please choose an image file.");
     expect(avatarFileError({ type: "image/png", size: 0 })).toBe("This image is empty. Please choose another image.");
