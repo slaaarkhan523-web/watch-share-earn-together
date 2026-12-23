@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { bunnyFailureMessage } from "@/lib/upload-rules";
 
 // The packaged Android app has no server of its own; the upload is prepared by Sidoo's hosted
 // backend and the file then goes straight from the phone to Bunny Stream.
@@ -6,6 +7,8 @@ const API_ORIGIN = import.meta.env.DEV ? "" : "https://sidoo.app";
 const TUS_ENDPOINT = "https://video.bunnycdn.com/tusupload";
 
 export type VideoDetails = { title: string; description: string; hashtags: string[]; category: string };
+const CHUNK_BYTES = 5 * 1024 * 1024;
+const RETRY_DELAYS = [0, 1000, 3000, 5000, 10000, 20000];
 type Ticket = { videoId: string; libraryId: string; expiration: number; signature: string };
 
 /** Length of a chosen video in seconds, or null when the phone cannot read it. */
@@ -39,7 +42,7 @@ async function call(body: Record<string, unknown>, fallback: string): Promise<un
   const result: unknown = await response.json().catch(() => null);
   if (response.ok && result != null) return result;
   const message = result != null && typeof result === "object" && "error" in result && typeof result.error === "string" ? result.error : "";
-  throw new Error(message || fallback);
+  throw new Error(message || `${fallback} (HTTP ${response.status})`);
 }
 
 function isTicket(value: unknown): value is Ticket {
@@ -56,7 +59,14 @@ export async function uploadVideo(file: File, seconds: number | null, details: V
   await new Promise<void>((resolve, reject) => {
     const upload = new tus.Upload(file, {
       endpoint: TUS_ENDPOINT,
-      retryDelays: [0, 3000, 5000, 10000],
+      // Sent in pieces, so a dropped connection resumes from the last piece instead of starting again.
+      chunkSize: CHUNK_BYTES,
+      retryDelays: RETRY_DELAYS,
+      // Retry when the network drops or Bunny is busy; a refusal such as 401 or 403 is shown at once.
+      onShouldRetry: (error) => {
+        const status = error.originalResponse?.getStatus() ?? 0;
+        return status === 0 || status === 409 || status === 423 || status === 429 || status >= 500;
+      },
       storeFingerprintForResuming: false,
       headers: {
         AuthorizationSignature: ticket.signature,
@@ -66,7 +76,15 @@ export async function uploadVideo(file: File, seconds: number | null, details: V
       },
       metadata: { filetype: file.type || "video/mp4", title: details.title },
       onProgress: (sent, total) => onProgress(total > 0 ? Math.min(100, Math.round((sent / total) * 100)) : 0),
-      onError: () => reject(new Error("The video upload to Bunny Stream failed. Check your internet and try again.")),
+      onError: (error) => {
+        const reply = "originalResponse" in error ? error.originalResponse : null;
+        const status = reply ? reply.getStatus() : null;
+        const body = reply ? reply.getBody() : "";
+        console.error("Bunny upload failed", { status, body, message: error.message });
+        // Best effort: keeps the exact reason in the server log too.
+        void call({ action: "report", videoId: ticket.videoId, status, detail: (body || error.message).slice(0, 1000) }, "").catch(() => undefined);
+        reject(new Error(bunnyFailureMessage("The video could not be sent", status, body)));
+      },
       onSuccess: () => resolve(),
     });
     upload.start();

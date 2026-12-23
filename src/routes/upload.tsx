@@ -1,9 +1,8 @@
-import { useRef, useState } from "react";
-import { PermissionPrompt } from "@/components/PermissionPrompt";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Camera, Film, Upload as UploadIcon } from "lucide-react";
+import { ArrowLeft, Film, Image as ImageIcon, Type, Upload as UploadIcon } from "lucide-react";
 import { toast } from "sonner";
-import { parseHashtags, uploadBlockReason } from "@/lib/upload-rules";
+import { PHOTO_ACCEPT, VIDEO_ACCEPT, isAllowedPhoto, isAllowedVideo, parseHashtags, uploadBlockReason } from "@/lib/upload-rules";
 import { readVideoSeconds, uploadVideo } from "@/lib/video-upload";
 import { useApp } from "@/lib/app-context";
 import { Button } from "@/components/ui/button";
@@ -15,10 +14,10 @@ import { AuthModal } from "@/components/AuthModal";
 export const Route = createFileRoute("/upload")({
   head: () => ({
     meta: [
-      { title: "Upload Video — Sidoo" },
-      { name: "description", content: "Upload short videos to Sidoo and grow your audience." },
-      { property: "og:title", content: "Upload Video — Sidoo" },
-      { property: "og:description", content: "Upload short videos to Sidoo and grow your audience." },
+      { title: "Upload — Sidoo" },
+      { name: "description", content: "Share a new post on Sidoo and grow your audience." },
+      { property: "og:title", content: "Upload — Sidoo" },
+      { property: "og:description", content: "Share a new post on Sidoo and grow your audience." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -27,15 +26,19 @@ export const Route = createFileRoute("/upload")({
 });
 
 const CATEGORIES = ["Entertainment", "Comedy", "Food", "Travel", "Sports", "Music", "Education", "Tech"];
+const NOT_READY = "Text and photo posts are not available yet.";
+type Step = "start" | "choose" | "text" | "photo" | "video";
+const TILE = "flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card text-base font-bold text-foreground shadow-sm transition-colors hover:border-primary/60 active:bg-secondary";
 
 function UploadPage() {
   const { user, profile, setAuthModalOpen, refreshProfile } = useApp();
   const navigate = useNavigate();
+  const [step, setStep] = useState<Step>("start");
   const [file, setFile] = useState<File | null>(null);
-  const [prompt, setPrompt] = useState<"camera" | "gallery" | null>(null);
-  const [galleryAllowed, setGalleryAllowed] = useState(false);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const galleryRef = useRef<HTMLInputElement>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const photoRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [hashtags, setHashtags] = useState("#sidoo #trending");
@@ -45,37 +48,38 @@ function UploadPage() {
   const [seconds, setSeconds] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const pickFile = async (picked: File | null) => {
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
+
+  const fail = (message: string) => { setError(message); toast.error(message); };
+
+  const pickVideo = async (picked: File | null) => {
     setError(null);
-    setFile(picked);
-    setSeconds(null);
     if (!picked) return;
+    if (!isAllowedVideo(picked)) { fail("Please choose a video."); return; }
     const length = await readVideoSeconds(picked);
-    setSeconds(length);
     const blocked = uploadBlockReason(length, picked.size);
-    if (blocked) {
-      setFile(null);
-      setError(blocked);
-      toast.error(blocked);
-    }
+    if (blocked) { fail(blocked); return; }
+    setFile(picked);
+    setSeconds(length);
+    setStep("video");
   };
+
+  const pickPhoto = (picked: File | null) => {
+    setError(null);
+    if (!picked) return;
+    if (!isAllowedPhoto(picked)) { fail("Please choose a photo."); return; }
+    setPhotoUrl(URL.createObjectURL(picked));
+    setStep("photo");
+  };
+
+  const back = () => { setError(null); setStep("choose"); };
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !profile) {
-      setAuthModalOpen(true);
-      return;
-    }
-    if (!file || !title.trim()) {
-      toast.error("Please select a video file and enter a title.");
-      return;
-    }
+    if (!user || !profile) { setAuthModalOpen(true); return; }
+    if (!file || !title.trim()) { toast.error("Please enter a title."); return; }
     const blocked = uploadBlockReason(seconds, file.size);
-    if (blocked) {
-      setError(blocked);
-      toast.error(blocked);
-      return;
-    }
+    if (blocked) { fail(blocked); return; }
 
     setUploading(true);
     setProgress(0);
@@ -86,91 +90,90 @@ function UploadPage() {
       toast.success("Video published!");
       void navigate({ to: "/" });
     } catch (err) {
-      const message = err instanceof Error && err.message ? err.message : "Upload failed. Please try again.";
-      setError(message);
-      toast.error(message);
+      fail(err instanceof Error && err.message ? err.message : "Upload failed. Please try again.");
     } finally {
       setUploading(false);
     }
   };
 
+  const backButton = (
+    <button type="button" aria-label="Back" disabled={uploading} onClick={back} className="rounded-lg bg-secondary p-2 text-foreground disabled:opacity-50">
+      <ArrowLeft className="h-4 w-4" />
+    </button>
+  );
+  const errorBox = error && <p role="alert" className="break-words rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm font-semibold text-destructive">{error}</p>;
+
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
-      <h1 className="text-2xl font-extrabold text-foreground">Upload Short Video</h1>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Only upload videos and sound that you made yourself or have permission to use.
-      </p>
+      <input ref={photoRef} type="file" accept={PHOTO_ACCEPT} aria-label="Choose photo" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+      <input ref={videoRef} type="file" accept={VIDEO_ACCEPT} aria-label="Choose video" className="hidden" onChange={(e) => { void pickVideo(e.target.files?.[0] ?? null); e.target.value = ""; }} />
 
-      {!user ? (
-        <div className="mt-6 rounded-2xl border border-border bg-card p-6 text-center">
-          <Film className="mx-auto h-10 w-10 text-primary" />
-          <p className="mt-3 text-sm font-semibold text-foreground">Sign in to upload videos</p>
-          <Button onClick={() => setAuthModalOpen(true)} className="bg-sidoo-gradient mt-4 text-primary-foreground">
-            Sign In / Create Account
+      {step === "start" && (
+        <div className="flex min-h-[70vh] items-center justify-center">
+          <Button type="button" onClick={() => (user ? setStep("choose") : setAuthModalOpen(true))} className="bg-sidoo-gradient h-16 w-full max-w-xs rounded-2xl text-lg font-extrabold text-primary-foreground">
+            <UploadIcon className="mr-2 h-6 w-6" /> Upload
           </Button>
         </div>
-      ) : (
-        <form onSubmit={handleUpload} className="mt-5 space-y-4">
-          {prompt && <PermissionPrompt kinds={prompt === "camera" ? ["camera", "mic"] : ["gallery"]} onCancel={() => setPrompt(null)} onAllow={() => { const target = prompt === "camera" ? cameraRef.current : galleryRef.current; if (prompt === "gallery") setGalleryAllowed(true); setPrompt(null); target?.click(); }} />}
-          <input ref={cameraRef} type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => { void pickFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
-          <Button type="button" variant="secondary" className="w-full" onClick={() => setPrompt("camera")}><Camera className="mr-2 h-4 w-4" /> Record with Camera</Button>
-          <label onClick={(e) => { if (!galleryAllowed) { e.preventDefault(); setPrompt("gallery"); } }} className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center hover:border-primary/60">
-            <UploadIcon className="h-8 w-8 text-primary" />
-            <span className="mt-2 text-sm font-semibold text-foreground">
-              {file ? file.name : "Tap to select a video (max 3 minutes, 100 MB)"}
-            </span>
-            <input
-              ref={galleryRef}
-              type="file"
-              accept="video/*"
-              className="hidden"
-              onChange={(e) => { void pickFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
-            />
-          </label>
+      )}
 
+      {step === "choose" && (
+        <div className="flex min-h-[70vh] flex-col justify-center gap-4">
+          <div className="grid grid-cols-3 gap-3">
+            <button type="button" className={TILE} onClick={() => { setError(null); setStep("text"); }}>
+              <Type className="h-10 w-10 text-primary" /> Text
+            </button>
+            <button type="button" className={TILE} onClick={() => photoRef.current?.click()}>
+              <ImageIcon className="h-10 w-10 text-primary" /> Photo
+            </button>
+            <button type="button" className={TILE} onClick={() => videoRef.current?.click()}>
+              <Film className="h-10 w-10 text-primary" /> Video
+            </button>
+          </div>
+          {errorBox}
+        </div>
+      )}
+
+      {step === "text" && (
+        <div className="space-y-4">
+          {backButton}
+          <Textarea aria-label="Write your post" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write something..." rows={8} maxLength={2000} autoFocus />
+          {errorBox}
+          <Button type="button" disabled={!text.trim()} onClick={() => fail(NOT_READY)} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">Post</Button>
+        </div>
+      )}
+
+      {step === "photo" && (
+        <div className="space-y-4">
+          {backButton}
+          {photoUrl && <img src={photoUrl} alt="Chosen photo" className="max-h-[60vh] w-full rounded-2xl border border-border object-contain" />}
+          {errorBox}
+          <Button type="button" onClick={() => fail(NOT_READY)} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">Post</Button>
+        </div>
+      )}
+
+      {step === "video" && (
+        <form onSubmit={handleUpload} className="space-y-4">
+          {backButton}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-muted-foreground">Video Title</label>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Give your video a catchy title"
-              required
-            />
+            <label htmlFor="video-title" className="text-xs font-semibold text-muted-foreground">Title</label>
+            <Input id="video-title" value={title} onChange={(e) => setTitle(e.target.value)} required />
           </div>
-
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-muted-foreground">Description</label>
-            <Textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe your video..."
-              rows={3}
-            />
+            <label htmlFor="video-description" className="text-xs font-semibold text-muted-foreground">Description</label>
+            <Textarea id="video-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
           </div>
-
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-muted-foreground">Hashtags</label>
-            <Input value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#sidoo #viral" />
+            <label htmlFor="video-hashtags" className="text-xs font-semibold text-muted-foreground">Hashtags</label>
+            <Input id="video-hashtags" value={hashtags} onChange={(e) => setHashtags(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="video-category" className="text-xs font-semibold text-muted-foreground">Category</label>
+            <select id="video-category" value={category} onChange={(e) => setCategory(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
           </div>
 
-          <div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-muted-foreground">Category</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {error && <p role="alert" className="rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm font-semibold text-destructive">{error}</p>}
+          {errorBox}
           {uploading && (
             <div className="space-y-1.5">
               <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-muted">
@@ -179,12 +182,8 @@ function UploadPage() {
               <p className="text-center text-xs font-semibold text-muted-foreground">{progress < 100 ? `Uploading… ${progress}%` : "Publishing…"}</p>
             </div>
           )}
-          <Button
-            type="submit"
-            disabled={uploading}
-            className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground"
-          >
-            {uploading ? `Uploading Video... ${progress}%` : "Publish Video"}
+          <Button type="submit" disabled={uploading} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">
+            {uploading ? `Uploading… ${progress}%` : "Publish"}
           </Button>
         </form>
       )}

@@ -16,3 +16,21 @@ export function uploadBlockReason(seconds: number | null, bytes: number): string
 export function parseHashtags(text: string): string[] {
   return text.split(/[\s,]+/).map((t) => t.trim()).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`));
 }
+
+// What the pickers offer. The screen never names these formats.
+export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
+export const VIDEO_ACCEPT = "video/mp4,video/quicktime,video/webm";
+const PHOTO_TYPES = /^image\/(jpeg|png|webp)$/i;
+const VIDEO_TYPES = /^video\/(mp4|quicktime|webm)$/i;
+type Picked = { name: string; type: string };
+// Some phones hand over a file with no type, so the file name decides then.
+const matches = (file: Picked, types: RegExp, endings: RegExp) => (file.type ? types.test(file.type) : endings.test(file.name));
+export const isAllowedPhoto = (file: Picked) => matches(file, PHOTO_TYPES, /\.(jpe?g|png|webp)$/i);
+export const isAllowedVideo = (file: Picked) => matches(file, VIDEO_TYPES, /\.(mp4|mov|webm)$/i);
+
+/** The exact reason a transfer to Bunny Stream failed: its HTTP status and reply, or a network failure. */
+export function bunnyFailureMessage(step: string, status: number | null, body: string): string {
+  if (!status) return `${step}: no reply from Bunny Stream (network error). Check your internet and try again.`;
+  const detail = body.replace(/\s+/g, " ").trim().slice(0, 300);
+  return `${step}: Bunny Stream answered HTTP ${status}${detail ? ` — ${detail}` : " with no details"}.`;
+}

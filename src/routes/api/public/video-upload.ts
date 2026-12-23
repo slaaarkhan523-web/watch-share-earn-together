@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { uploadBlockReason } from "@/lib/upload-rules";
+import { bunnyFailureMessage, uploadBlockReason } from "@/lib/upload-rules";
 
 // The Android app is a static bundle with no server of its own, so it calls this hosted endpoint.
 // "create" opens a video on Bunny Stream and signs a direct upload for the signed-in person;
@@ -17,6 +17,8 @@ const json = (body: unknown, status: number) => Response.json(body, { status, he
 const title = z.string().trim().min(1).max(150);
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), title, bytes: z.number().int().positive(), seconds: z.number().nonnegative().nullable() }),
+  // The phone reports why its direct transfer to Bunny failed, so the reason is kept in the server log.
+  z.object({ action: z.literal("report"), videoId: z.string().max(60), status: z.number().int().nullable(), detail: z.string().max(1000) }),
   z.object({
     action: z.literal("publish"),
     videoId: z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i),
@@ -53,9 +55,18 @@ export const Route = createFileRoute("/api/public/video-upload")({
         if (!parsed.success) return json({ error: "Please check the video details and try again." }, 400);
         const input = parsed.data;
 
+        if (input.action === "report") {
+          console.error("Bunny upload failed on the device", { userId, videoId: input.videoId, status: input.status, detail: input.detail });
+          return json({ ok: true }, 200);
+        }
+
         const bunny = await import("@/lib/bunny.server");
         const cfg = bunny.bunnyConfig();
-        if (!cfg) { console.error("Bunny Stream settings are missing"); return json({ error: UNAVAILABLE }, 503); }
+        if (!cfg) {
+          const missing = bunny.missingBunnySettings().join(", ");
+          console.error("Bunny Stream settings are missing", missing);
+          return json({ error: `${UNAVAILABLE} Missing server setting: ${missing}.` }, 503);
+        }
 
         if (input.action === "create") {
           const blocked = uploadBlockReason(input.seconds, input.bytes);
@@ -68,8 +79,9 @@ export const Route = createFileRoute("/api/public/video-upload")({
             const { count } = await db.from("videos").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", dayStart.toISOString());
             if ((count ?? 0) >= limit) return json({ error: "Aaj ki limit khatam ho gay" }, 400);
           }
-          const videoId = await bunny.createBunnyVideo(cfg, input.title);
-          if (!videoId) return json({ error: "Bunny Stream could not start the upload. Please try again." }, 502);
+          const created = await bunny.createBunnyVideo(cfg, input.title);
+          if (!created.ok) return json({ error: bunnyFailureMessage("The upload could not be started", created.status, created.body) }, 502);
+          const videoId = created.videoId;
           const expiration = Math.floor(Date.now() / 1000) + SIGNATURE_SECONDS;
           const signature = await bunny.tusSignature(cfg.libraryId, cfg.apiKey, expiration, videoId);
           return json({ videoId, libraryId: cfg.libraryId, expiration, signature }, 200);
