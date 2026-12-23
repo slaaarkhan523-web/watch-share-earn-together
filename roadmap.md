@@ -52,7 +52,7 @@
 - [ ] Live delivery requires a freshly synced Android build on a physical test device; unavailable in this sandbox.
 
 # Profile photos, lists and comments
-- [ ] Make uploaded profile photos visible to everyone through stable public URLs; the workspace blocks public buckets.
-- [ ] Verify photos on the feed, comments, search and profiles, plus tappable Followers, Following and Likes lists.
-- [ ] Verify live comments and deletion by the comment author or video owner; add regression tests.
-- [ ] Run the full tests, code checks and browser checks, then save the finished version.
+- [x] Make uploaded profile photos visible to everyone through stable public URLs; the workspace blocks public buckets.
+- [x] Verify photos on the feed, comments, search and profiles, plus tappable Followers, Following and Likes lists.
+- [x] Verify live comments and deletion by the comment author or video owner; add regression tests.
+- [x] Run the full tests, code checks and browser checks, then save the finished version.
