@@ -58,4 +58,4 @@ use the editor.
 - Chat deletes are per-side: delete_chat_message/delete_chat RPCs set hidden_by_sender/hidden_by_recipient and the messages SELECT policy hides those rows, so one person can never erase the other's copy; rows are removed only when both sides hid them. Only the sender can delete for everyone (delete_chat_message_for_everyone wipes text and photo and leaves a placeholder).
 - Chat: only the recipient marks delivered/seen via mark_messages_delivered and mark_chat_read RPCs (no client UPDATE); photos sit in private chat-photos under the sender folder, shown by signed URL; online/typing use private Realtime topics and last seen only touch_chat_presence, so none can be forged.
 - Blocks: RLS helpers is_blocked_by/is_blocked_from_video plus both discovery views. App loads only surface PROFILE_COLUMNS/SETTINGS_COLUMNS, no realtime; alert listeners filter on app_user_id.
-- Avatars: private bucket, owner-only writes; everyone reads via hosted /api/public/avatar/<path> (public buckets blocked), never signed URLs.
+- Avatars: private bucket, owner-only writes; everyone reads via hosted /api/public/avatar/<path>, never signed URLs.
