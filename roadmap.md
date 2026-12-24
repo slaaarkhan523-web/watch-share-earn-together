@@ -56,3 +56,7 @@
 - [x] Verify photos on the feed, comments, search and profiles, plus tappable Followers, Following and Likes lists.
 - [x] Verify live comments and deletion by the comment author or video owner; add regression tests.
 - [x] Run the full tests, code checks and browser checks, then save the finished version.
+
+# Upload screen and Bunny upload fix
+- [x] One "Upload" button, then Text, Photo, Video; pickers open in one tap; resumable upload with exact Bunny errors, percent progress and automatic retry. Verified with a real upload to Bunny through a dropped connection; 153 tests pass.
+- [ ] Publishing text and photo posts waits on the owner's answer about where they should appear; today "Post" says they are not available yet.
