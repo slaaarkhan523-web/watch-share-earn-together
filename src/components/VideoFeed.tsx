@@ -23,6 +23,7 @@ import { shareSidoo } from "@/lib/sidoo-share";
 import { FeedPlayback } from "@/components/FeedPlayback";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CommentsSheet } from "@/components/CommentsSheet";
+import type { PostType } from "@/lib/post-client";
 
 export interface FeedVideo {
   id: string;
@@ -44,6 +45,7 @@ export interface FeedVideo {
   creator_avatar: string | null;
   featured_until?: string | null;
   is_sample?: boolean;
+  post_type?: PostType;
 }
 
 
@@ -53,6 +55,12 @@ const FEED_PAGE = 8;
 const TOP_GAP = 2;
 // Lives for the whole app session so the feed keeps its videos and position across pages.
 const feedCache: { videos: FeedVideo[]; index: number; exhausted: boolean; inflight: Promise<void> | null } = { videos: [], index: 0, exhausted: false, inflight: null };
+
+export function resetFeedCache() {
+  feedCache.videos = [];
+  feedCache.index = 0;
+  feedCache.exhausted = false;
+}
 
 
 /** Keeps one broken video from taking down the whole feed. */
@@ -163,9 +171,10 @@ export function VideoFeed() {
     try {
       const { data } = await supabase
         .from("discovery_videos")
-        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count, featured_until")
+        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count, featured_until, post_type")
         .order("featured_until", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(offset, offset + FEED_PAGE - 1);
       if (!data || data.length < FEED_PAGE) feedCache.exhausted = true;
 
@@ -189,6 +198,7 @@ export function VideoFeed() {
             const p = authorById.get(v.user_id) ?? null;
             return {
               featured_until: v.featured_until,
+              post_type: v.post_type === "text" || v.post_type === "photo" ? v.post_type : "video",
               id: v.id,
               user_id: v.user_id,
               title: v.title ?? "",
@@ -248,8 +258,10 @@ export function VideoFeed() {
       const idx = Math.max(0, Math.min(Math.round((window.scrollY - TOP_GAP) / h), feedItems.length - 1));
       if (idx !== activeIndex) {
         setActiveIndex(idx);
-        if (feedItems[idx]?.kind === "video") scrollCountRef.current += 1;
-        if (feedItems[idx]?.kind === "video" && canShowAd(appSettings, isVip, "interstitial") && adUnitId(appSettings, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
+        const item = feedItems[idx];
+        const isVideo = item?.kind === "video" && (!item.video.post_type || item.video.post_type === "video");
+        if (isVideo) scrollCountRef.current += 1;
+        if (isVideo && canShowAd(appSettings, isVip, "interstitial") && adUnitId(appSettings, "interstitial") && shouldShowInterstitial(scrollCountRef.current, appSettings?.video_ad_interval ?? 3)) {
           setInterstitialOpen(true);
         }
       }
@@ -260,7 +272,7 @@ export function VideoFeed() {
 
   const viewedIds = useRef(new Set<string>());
   const handleView = async (video: FeedVideo) => {
-    if (video.is_sample || viewedIds.current.has(video.id)) return;
+    if (video.is_sample || (video.post_type && video.post_type !== "video") || viewedIds.current.has(video.id)) return;
     viewedIds.current.add(video.id);
     const { data } = await supabase.rpc("record_video_view", { p_video_id: video.id });
     if (typeof data === "number" && data > 0) setVideos((prev) => prev.map((v) => (v.id === video.id ? { ...v, views_count: data } : v)));
@@ -384,7 +396,13 @@ export function VideoFeed() {
           return (
             <SlideBoundary key={video.id}><RenderSlide render={() => (
             <div className="snap-feed-item relative flex h-[calc(100svh-4rem)] w-full items-center justify-center bg-background">
-              {failed ? (
+              {video.post_type === "text" ? (
+                <div className="flex h-full w-full items-center justify-center px-6 pb-44 pt-20 pr-20">
+                  <p className="max-h-full overflow-y-auto whitespace-pre-wrap break-words text-xl font-semibold leading-relaxed text-foreground">{video.title}</p>
+                </div>
+              ) : video.post_type === "photo" ? (
+                <img src={near ? video.video_url : undefined} alt="Photo post" width={1080} height={1440} loading={idx === activeIndex ? "eager" : "lazy"} fetchPriority={idx === activeIndex ? "high" : "auto"} className="h-full w-full object-contain" />
+              ) : failed ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
                   <p className="text-sm text-muted-foreground">This video couldn't load.</p>
                   <Button variant="outline" size="sm" onClick={() => setFailedIds((p) => { const n = new Set(p); n.delete(video.id); return n; })}>Try again</Button>
@@ -485,17 +503,17 @@ export function VideoFeed() {
                   <span className="text-sm font-bold text-foreground">@{video.creator_username}</span>
                   {video.creator_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                 </div>
-                <p className="text-sm font-semibold text-foreground">{video.title}</p>
+                {video.post_type !== "text" && <p className="text-sm font-semibold text-foreground">{video.title}</p>}
                 <p className="line-clamp-2 text-xs text-muted-foreground">{video.description}</p>
                 <div className="flex flex-wrap gap-1.5 text-xs font-medium text-sidoo-cyan">
                   {video.hashtags.map((tag) => (
                     <span key={tag}>{tag}</span>
                   ))}
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-foreground/90">
+                {(!video.post_type || video.post_type === "video") && <div className="flex items-center gap-1.5 text-xs text-foreground/90">
                   <Music2 className="h-3.5 w-3.5" />
                   <span className="truncate">{video.music_name}</span>
-                </div>
+                </div>}
               </div>
             </div>
             )} /></SlideBoundary>

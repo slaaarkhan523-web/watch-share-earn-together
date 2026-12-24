@@ -4,6 +4,8 @@ import { ArrowLeft, Film, Image as ImageIcon, Type, Upload as UploadIcon } from 
 import { toast } from "sonner";
 import { PHOTO_ACCEPT, VIDEO_ACCEPT, isAllowedPhoto, isAllowedVideo, parseHashtags, uploadBlockReason } from "@/lib/upload-rules";
 import { readVideoSeconds, uploadVideo } from "@/lib/video-upload";
+import { publishPhotoPost, publishTextPost } from "@/lib/post-client";
+import { resetFeedCache } from "@/components/VideoFeed";
 import { useApp } from "@/lib/app-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +28,6 @@ export const Route = createFileRoute("/upload")({
 });
 
 const CATEGORIES = ["Entertainment", "Comedy", "Food", "Travel", "Sports", "Music", "Education", "Tech"];
-const NOT_READY = "Text and photo posts are not available yet.";
 type Step = "start" | "choose" | "text" | "photo" | "video";
 const TILE = "flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card text-base font-bold text-foreground shadow-sm transition-colors hover:border-primary/60 active:bg-secondary";
 
@@ -68,11 +69,28 @@ function UploadPage() {
     setError(null);
     if (!picked) return;
     if (!isAllowedPhoto(picked)) { fail("Please choose a photo."); return; }
+    setFile(picked);
     setPhotoUrl(URL.createObjectURL(picked));
     setStep("photo");
   };
 
   const back = () => { setError(null); setStep("choose"); };
+
+  const publishPost = async () => {
+    if (!user || !profile) { setAuthModalOpen(true); return; }
+    setUploading(true);
+    setError(null);
+    try {
+      if (step === "text") await publishTextPost(text);
+      else if (step === "photo" && file) await publishPhotoPost(file);
+      else throw new Error("Please choose a photo.");
+      resetFeedCache();
+      toast.success("Post published!");
+      void navigate({ to: "/" });
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not publish your post. Please try again.");
+    } finally { setUploading(false); }
+  };
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +105,7 @@ function UploadPage() {
     try {
       await uploadVideo(file, seconds, { title: title.trim(), description: description.trim(), hashtags: parseHashtags(hashtags), category }, setProgress);
       await refreshProfile();
+      resetFeedCache();
       toast.success("Video published!");
       void navigate({ to: "/" });
     } catch (err) {
@@ -136,9 +155,9 @@ function UploadPage() {
       {step === "text" && (
         <div className="space-y-4">
           {backButton}
-          <Textarea aria-label="Write your post" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write something..." rows={8} maxLength={2000} autoFocus />
+          <Textarea aria-label="Write your post" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write something..." rows={8} maxLength={2000} autoFocus disabled={uploading} />
           {errorBox}
-          <Button type="button" disabled={!text.trim()} onClick={() => fail(NOT_READY)} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">Post</Button>
+          <Button type="button" disabled={!text.trim() || uploading} onClick={() => void publishPost()} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">{uploading ? "Posting…" : "Post"}</Button>
         </div>
       )}
 
@@ -147,7 +166,7 @@ function UploadPage() {
           {backButton}
           {photoUrl && <img src={photoUrl} alt="Chosen photo" className="max-h-[60vh] w-full rounded-2xl border border-border object-contain" />}
           {errorBox}
-          <Button type="button" onClick={() => fail(NOT_READY)} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">Post</Button>
+          <Button type="button" disabled={uploading} onClick={() => void publishPost()} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">{uploading ? "Posting…" : "Post"}</Button>
         </div>
       )}
 

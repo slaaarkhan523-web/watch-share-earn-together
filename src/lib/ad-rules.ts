@@ -29,11 +29,16 @@ export function shouldShowInterstitial(count: number, interval: number): boolean
   return Number.isInteger(interval) && interval > 0 && count > 0 && count % interval === 0;
 }
 export type NativeFeedItem<T> = { kind: "video"; video: T } | { kind: "native"; slotKey: string };
-export function withNativeAds<T extends { id: string }>(videos: T[], enabled: boolean): NativeFeedItem<T>[] {
-  return videos.flatMap((video, index): NativeFeedItem<T>[] => [
+export function withNativeAds<T extends { id: string; post_type?: string }>(videos: T[], enabled: boolean): NativeFeedItem<T>[] {
+  let count = 0;
+  return videos.flatMap((video): NativeFeedItem<T>[] => {
+    const isVideo = !video.post_type || video.post_type === "video";
+    if (isVideo) count += 1;
+    return [
     { kind: "video", video },
-    ...(enabled && (index + 1) % 5 === 0 ? [{ kind: "native" as const, slotKey: `after-${video.id}` }] : []),
-  ]);
+    ...(enabled && isVideo && count % 5 === 0 ? [{ kind: "native" as const, slotKey: `after-${video.id}` }] : []),
+    ];
+  });
 }
 export function withinAppStart(startedAt: number, now: number, interacted: boolean): boolean {
   return !interacted && now - startedAt >= 0 && now - startedAt < 5000;

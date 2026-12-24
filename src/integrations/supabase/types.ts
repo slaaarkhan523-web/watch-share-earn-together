@@ -1581,6 +1581,7 @@ export type Database = {
           likes_count: number
           moderation_status: string
           music_name: string
+          post_type: string
           saves_count: number
           shares_count: number
           storage_path: string | null
@@ -1603,6 +1604,7 @@ export type Database = {
           likes_count?: number
           moderation_status?: string
           music_name?: string
+          post_type?: string
           saves_count?: number
           shares_count?: number
           storage_path?: string | null
@@ -1624,6 +1626,7 @@ export type Database = {
           likes_count?: number
           moderation_status?: string
           music_name?: string
+          post_type?: string
           saves_count?: number
           shares_count?: number
           storage_path?: string | null
@@ -1767,6 +1770,7 @@ export type Database = {
           id: string | null
           likes_count: number | null
           music_name: string | null
+          post_type: string | null
           saves_count: number | null
           shares_count: number | null
           storage_path: string | null
