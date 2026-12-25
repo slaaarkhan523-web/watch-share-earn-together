@@ -1,0 +1,1 @@
+ALTER TABLE public.videos ADD CONSTRAINT videos_photo_file_required CHECK (post_type <> 'photo' OR storage_path IS NOT NULL);

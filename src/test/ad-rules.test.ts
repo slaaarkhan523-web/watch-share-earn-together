@@ -70,6 +70,18 @@ describe("Ad rules", () => {
       expect(canShowAd(null, false, format)).toBe(false);
     }
   });
+  it("keeps text and photo posts in order without counting them as videos for Native ads", () => {
+    const posts = [
+      { id: "text-1", post_type: "text" },
+      ...Array.from({ length: 4 }, (_, i) => ({ id: `video-${i + 1}`, post_type: "video" })),
+      { id: "photo-1", post_type: "photo" },
+      { id: "video-5", post_type: "video" },
+      { id: "text-2", post_type: "text" },
+    ];
+    const items = withNativeAds(posts, true);
+    expect(items.filter(item => item.kind === "video").map(item => item.video)).toEqual(posts);
+    expect(items.filter(item => item.kind === "native")).toEqual([{ kind: "native", slotKey: "after-video-5" }]);
+  });
   it("allows App Open only during startup and before any user interaction", () => {
     expect(withinAppStart(1000, 1000, false)).toBe(true);
     expect(withinAppStart(1000, 5999, false)).toBe(true);

@@ -59,4 +59,5 @@
 
 # Upload screen and Bunny upload fix
 - [x] One "Upload" button, then Text, Photo, Video; pickers open in one tap; resumable upload with exact Bunny errors, percent progress and automatic retry. Verified with a real upload to Bunny through a dropped connection; 153 tests pass.
-- [ ] Publishing text and photo posts waits on the owner's answer about where they should appear; today "Post" says they are not available yet.
+- [x] Owner chose text and photo posts mixed into For You alongside videos; publishing and mixed-feed changes are saved.
+- [x] Verify text/photo publishing and mixed-feed reload in the Android-version browser with intercepted sample data; existing video loads with sound enabled. All 163 tests pass, including owner-folder uploads, failure cleanup and Android isolation; code checks pass and the photo-file constraint is deployed. No real posts were created and no physical phone was tested.

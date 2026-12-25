@@ -260,6 +260,13 @@
       "when": 1798086526563,
       "tag": "0036_text_and_photo_feed_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798173277798,
+      "tag": "0037_require_photo_post_file",
+      "breakpoints": true
     }
   ]
 }
