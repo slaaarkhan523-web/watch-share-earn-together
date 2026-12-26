@@ -3,7 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Film, Image as ImageIcon, Type, Upload as UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { PHOTO_ACCEPT, VIDEO_ACCEPT, isAllowedPhoto, isAllowedVideo, parseHashtags, uploadBlockReason } from "@/lib/upload-rules";
-import { readVideoSeconds, uploadVideo } from "@/lib/video-upload";
+import { readVideoSeconds } from "@/lib/video-upload";
+import { startUploadJob, retryUploadJob, uploadBusy, useUploadJob } from "@/lib/upload-job";
 import { publishPhotoPost, publishTextPost } from "@/lib/post-client";
 import { resetFeedCache } from "@/components/VideoFeed";
 import { useApp } from "@/lib/app-context";
@@ -46,6 +47,10 @@ function UploadPage() {
   const [category, setCategory] = useState("Entertainment");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const job = useUploadJob();
+  const videoBusy = uploadBusy(job.phase);
+  const [startedHere, setStartedHere] = useState(false);
+  useEffect(() => { if (startedHere && job.phase === "done") { resetFeedCache(); void navigate({ to: "/" }); } }, [job.phase, startedHere, navigate]);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,20 +104,8 @@ function UploadPage() {
     const blocked = uploadBlockReason(seconds, file.size);
     if (blocked) { fail(blocked); return; }
 
-    setUploading(true);
-    setProgress(0);
     setError(null);
-    try {
-      await uploadVideo(file, seconds, { title: title.trim(), description: description.trim(), hashtags: parseHashtags(hashtags), category }, setProgress);
-      await refreshProfile();
-      resetFeedCache();
-      toast.success("Video published!");
-      void navigate({ to: "/" });
-    } catch (err) {
-      fail(err instanceof Error && err.message ? err.message : "Upload failed. Please try again.");
-    } finally {
-      setUploading(false);
-    }
+    if (startUploadJob(file, seconds, { title: title.trim(), description: description.trim(), hashtags: parseHashtags(hashtags), category })) setStartedHere(true);
   };
 
   const backButton = (
@@ -193,16 +186,17 @@ function UploadPage() {
           </div>
 
           {errorBox}
-          {uploading && (
+          {videoBusy && (
             <div className="space-y-1.5">
-              <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-muted">
-                <div className="bg-sidoo-gradient h-full rounded-full transition-[width] duration-200" style={{ width: `${progress}%` }} />
+              <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={job.progress} className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="bg-sidoo-gradient h-full rounded-full transition-[width] duration-200" style={{ width: `${job.progress}%` }} />
               </div>
-              <p className="text-center text-xs font-semibold text-muted-foreground">{progress < 100 ? `Uploading… ${progress}%` : "Publishing…"}</p>
+              <p className="text-center text-xs font-semibold text-muted-foreground">{job.phase === "preparing" ? `Preparing… ${job.progress}%` : job.phase === "processing" ? "Preparing playback…" : `Uploading… ${job.progress}%`}</p>
             </div>
           )}
-          <Button type="submit" disabled={uploading} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">
-            {uploading ? `Uploading… ${progress}%` : "Publish"}
+          {job.phase === "failed" && <><p role="alert" className="break-words text-sm text-destructive">{job.error}</p><Button type="button" onClick={() => { setStartedHere(true); retryUploadJob(); }}>Retry</Button></>}
+          <Button type="submit" disabled={videoBusy} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">
+            {videoBusy ? `${job.phase === "preparing" ? "Preparing" : "Uploading"}… ${job.progress}%` : "Publish"}
           </Button>
         </form>
       )}

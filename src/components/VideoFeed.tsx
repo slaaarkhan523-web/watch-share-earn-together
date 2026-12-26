@@ -24,6 +24,7 @@ import { FeedPlayback } from "@/components/FeedPlayback";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CommentsSheet } from "@/components/CommentsSheet";
 import type { PostType } from "@/lib/post-client";
+import { allowVideoPreload, type ConnectionInfo } from "@/lib/playback-rules";
 
 export interface FeedVideo {
   id: string;
@@ -99,11 +100,22 @@ export function VideoFeed() {
   const checkedIds = useRef(new Set<string>());
   const [feedLoading, setFeedLoading] = useState(feedCache.videos.length === 0);
   const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
+  const [preloadAllowed, setPreloadAllowed] = useState(false);
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: ConnectionInfo & EventTarget }).connection;
+    const update = () => setPreloadAllowed(allowVideoPreload(connection));
+    update();
+    connection?.addEventListener("change", update);
+    return () => connection?.removeEventListener("change", update);
+  }, []);
   // Where each video was paused, so it resumes there instead of from the start.
   const positionsRef = useRef(new Map<string, number>());
   const blocked = useBlockedIds();
   const nativeFeed = useNativeFeedAds(Boolean(commentVideo) || interstitialOpen || authModalOpen);
   const feedItems = withNativeAds(videos.filter(video => !blocked.has(video.user_id)), Boolean(nativeFeed));
+  const warmIndices = new Set(preloadAllowed ? feedItems.map((item, index) => ({ item, index }))
+    .filter(({ item, index }) => index > activeIndex && item.kind === "video" && (!item.video.post_type || item.video.post_type === "video"))
+    .slice(0, 3).map(({ index }) => index) : []);
 
   const itemHeight = () => feedRef.current?.querySelector<HTMLElement>(".snap-feed-item")?.offsetHeight || window.innerHeight - 64;
   const scrollToIndex = (i: number) => window.scrollTo({ top: TOP_GAP + i * itemHeight(), behavior: "instant" as ScrollBehavior });
@@ -390,7 +402,7 @@ export function VideoFeed() {
           const saved = savedIds.has(video.id);
           const followed = followedIds.has(video.user_id);
 
-          const near = Math.abs(idx - activeIndex) <= 1;
+          const near = idx === activeIndex || warmIndices.has(idx);
           const failed = failedIds.has(video.id);
 
           return (
@@ -411,15 +423,16 @@ export function VideoFeed() {
               <FeedPlayback
                 index={idx}
                 active={idx === activeIndex}
+                warm={warmIndices.has(idx)}
                 onStreamFailed={() => setFailedIds((p) => new Set(p).add(video.id))}
                 {...(near ? { src: video.video_url } : {})}
-                preload={idx === activeIndex || idx === activeIndex + 1 ? "auto" : near ? "metadata" : "none"}
+                preload={idx === activeIndex ? "auto" : "none"}
                 onLoadedMetadata={(e) => {
                   const t = positionsRef.current.get(video.id);
                   if (t && t < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = t;
                 }}
                 onPause={(e) => { if (e.currentTarget.currentTime > 0) positionsRef.current.set(video.id, e.currentTarget.currentTime); }}
-                onError={(e) => { if (e.currentTarget.getAttribute("src")) setFailedIds((p) => new Set(p).add(video.id)); }}
+                onError={(e) => { if (!/\.m3u8(?:\?|$)/i.test(video.video_url) && e.currentTarget.getAttribute("src")) setFailedIds((p) => new Set(p).add(video.id)); }}
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget;
                   if (v.currentTime >= 3) void handleView(video);

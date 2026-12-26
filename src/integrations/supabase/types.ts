@@ -1568,6 +1568,43 @@ export type Database = {
           },
         ]
       }
+      video_upload_tickets: {
+        Row: {
+          bunny_video_id: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bunny_video_id?: string | null
+          created_at?: string
+          id: string
+          user_id: string
+        }
+        Update: {
+          bunny_video_id?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_upload_tickets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_upload_tickets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       videos: {
         Row: {
           bunny_video_id: string | null

@@ -16,7 +16,7 @@ const CORS = {
 const json = (body: unknown, status: number) => Response.json(body, { status, headers: CORS });
 const title = z.string().trim().min(1).max(150);
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("create"), title, bytes: z.number().int().positive(), seconds: z.number().nonnegative().nullable() }),
+  z.object({ action: z.literal("create"), requestId: z.string().uuid().optional(), title, bytes: z.number().int().positive(), seconds: z.number().nonnegative().nullable() }),
   // The phone reports why its direct transfer to Bunny failed, so the reason is kept in the server log.
   z.object({ action: z.literal("report"), videoId: z.string().max(60), status: z.number().int().nullable(), detail: z.string().max(1000) }),
   z.object({
@@ -67,6 +67,7 @@ export const Route = createFileRoute("/api/public/video-upload")({
           console.error("Bunny Stream settings are missing", missing);
           return json({ error: `${UNAVAILABLE} Missing server setting: ${missing}.` }, 503);
         }
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         if (input.action === "create") {
           const blocked = uploadBlockReason(input.seconds, input.bytes);
@@ -79,9 +80,23 @@ export const Route = createFileRoute("/api/public/video-upload")({
             const { count } = await db.from("videos").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", dayStart.toISOString());
             if ((count ?? 0) >= limit) return json({ error: "Aaj ki limit khatam ho gay" }, 400);
           }
-          const created = await bunny.createBunnyVideo(cfg, input.title);
-          if (!created.ok) return json({ error: bunnyFailureMessage("The upload could not be started", created.status, created.body) }, 502);
-          const videoId = created.videoId;
+          const requestId = input.requestId ?? crypto.randomUUID();
+          const { data: previous } = await supabaseAdmin.from("video_upload_tickets").select("user_id,bunny_video_id").eq("id", requestId).maybeSingle();
+          if (previous && previous.user_id !== userId) return json({ error: "This upload belongs to another account." }, 403);
+          let videoId = previous?.bunny_video_id;
+          if (!videoId) {
+            if (previous) return json({ error: "The upload is being prepared. Please retry shortly." }, 409);
+            const { error: reserved } = await supabaseAdmin.from("video_upload_tickets").insert({ id: requestId, user_id: userId });
+            if (reserved) return json({ error: "The upload is being prepared. Please retry shortly." }, reserved.code === "23505" ? 409 : 503);
+            const created = await bunny.createBunnyVideo(cfg, input.title);
+            if (!created.ok) {
+              await supabaseAdmin.from("video_upload_tickets").delete().eq("id", requestId).eq("user_id", userId);
+              return json({ error: bunnyFailureMessage("The upload could not be started", created.status, created.body) }, 502);
+            }
+            videoId = created.videoId;
+            const { error: saved } = await supabaseAdmin.from("video_upload_tickets").update({ bunny_video_id: videoId }).eq("id", requestId).eq("user_id", userId);
+            if (saved) { await bunny.deleteBunnyVideo(cfg, videoId); return json({ error: UNAVAILABLE }, 503); }
+          }
           const expiration = Math.floor(Date.now() / 1000) + SIGNATURE_SECONDS;
           const signature = await bunny.tusSignature(cfg.libraryId, cfg.apiKey, expiration, videoId);
           return json({ videoId, libraryId: cfg.libraryId, expiration, signature }, 200);
@@ -89,6 +104,8 @@ export const Route = createFileRoute("/api/public/video-upload")({
 
         // Only the person who was handed the upload signature for this video can publish it.
         const NOT_FOUND = "This upload was not found. Please upload the video again.";
+        const { data: owner } = await supabaseAdmin.from("video_upload_tickets").select("user_id").eq("bunny_video_id", input.videoId).maybeSingle();
+        if (owner?.user_id !== userId) return json({ error: NOT_FOUND }, 403);
         if (input.signature !== await bunny.tusSignature(cfg.libraryId, cfg.apiKey, input.expiration, input.videoId)) return json({ error: NOT_FOUND }, 403);
         const video = await bunny.getBunnyVideo(cfg, input.videoId);
         if (!video) return json({ error: NOT_FOUND }, 403);
@@ -97,7 +114,8 @@ export const Route = createFileRoute("/api/public/video-upload")({
         const remove = () => bunny.deleteBunnyVideo(cfg, input.videoId);
         // 5 = Bunny could not process the file, 6 = the upload did not finish.
         if (video.status === 5 || video.status === 6) { await remove(); return json({ error: "Bunny Stream could not process this video. Please try another file." }, 422); }
-        // Bunny reports the length once it has read the file; before that only the phone's check applies.
+        // Status 4 is Ready. Never list an unfinished or still-encoding video in the feed.
+        if (video.status !== 4) return json({ ready: false }, 202);
         const tooBig = uploadBlockReason(video.length > 0 ? video.length : null, 0);
         if (tooBig) { await remove(); return json({ error: tooBig }, 400); }
 

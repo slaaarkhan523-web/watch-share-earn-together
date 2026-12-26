@@ -267,6 +267,13 @@
       "when": 1798173277798,
       "tag": "0037_require_photo_post_file",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798267863290,
+      "tag": "0038_video_upload_tickets",
+      "breakpoints": true
     }
   ]
 }

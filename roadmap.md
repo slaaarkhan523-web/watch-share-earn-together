@@ -61,3 +61,9 @@
 - [x] One "Upload" button, then Text, Photo, Video; pickers open in one tap; resumable upload with exact Bunny errors, percent progress and automatic retry. Verified with a real upload to Bunny through a dropped connection; 153 tests pass.
 - [x] Owner chose text and photo posts mixed into For You alongside videos; publishing and mixed-feed changes are saved.
 - [x] Verify text/photo publishing and mixed-feed reload in the Android-version browser with intercepted sample data; existing video loads with sound enabled. All 163 tests pass, including owner-folder uploads, failure cleanup and Android isolation; code checks pass and the photo-file constraint is deployed. No real posts were created and no physical phone was tested.
+
+# Slow-network playback and reliable uploads
+- [ ] Verify and tune low-quality adaptive HLS, thumbnails, bounded caching, two retries and short next-three preloads.
+- [ ] Compress new uploads to 720p, keep progress across screens, prevent duplicates, retry failures and wait for Bunny Ready before publishing.
+- [ ] Safely clean only empty unfinished unreferenced Bunny entries; preserve every existing post, like and comment.
+- [ ] Exercise all four named streams on throttled network, upload handling and regression tests; save finished changes.

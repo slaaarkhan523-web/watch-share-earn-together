@@ -10,6 +10,7 @@ export type VideoDetails = { title: string; description: string; hashtags: strin
 const CHUNK_BYTES = 5 * 1024 * 1024;
 const RETRY_DELAYS = [0, 1000, 3000, 5000, 10000, 20000];
 type Ticket = { videoId: string; libraryId: string; expiration: number; signature: string };
+export type UploadAttempt = { requestId: string; ticket?: Ticket; uploadUrl?: string; transferred?: boolean };
 
 /** Length of a chosen video in seconds, or null when the phone cannot read it. */
 export function readVideoSeconds(file: File): Promise<number | null> {
@@ -52,13 +53,15 @@ function isTicket(value: unknown): value is Ticket {
 }
 
 /** Sends the file to Bunny Stream and then lists the video. Throws a readable message on any failure. */
-export async function uploadVideo(file: File, seconds: number | null, details: VideoDetails, onProgress: (percent: number) => void): Promise<void> {
-  const ticket = await call({ action: "create", title: details.title, bytes: file.size, seconds }, "Bunny Stream could not start the upload. Please try again.");
+export async function uploadVideo(file: File, seconds: number | null, details: VideoDetails, onProgress: (percent: number) => void, attempt: UploadAttempt = { requestId: crypto.randomUUID() }, onProcessing: () => void = () => {}): Promise<void> {
+  const ticket = attempt.ticket ?? await call({ action: "create", requestId: attempt.requestId, title: details.title, bytes: file.size, seconds }, "Bunny Stream could not start the upload. Please try again.");
   if (!isTicket(ticket)) throw new Error("Bunny Stream could not start the upload. Please try again.");
+  attempt.ticket = ticket;
   const tus = await import("tus-js-client");
-  await new Promise<void>((resolve, reject) => {
+  if (!attempt.transferred) await new Promise<void>((resolve, reject) => {
     const upload = new tus.Upload(file, {
       endpoint: TUS_ENDPOINT,
+      ...(attempt.uploadUrl ? { uploadUrl: attempt.uploadUrl } : {}),
       // Sent in pieces, so a dropped connection resumes from the last piece instead of starting again.
       chunkSize: CHUNK_BYTES,
       retryDelays: RETRY_DELAYS,
@@ -77,6 +80,7 @@ export async function uploadVideo(file: File, seconds: number | null, details: V
       metadata: { filetype: file.type || "video/mp4", title: details.title },
       onProgress: (sent, total) => onProgress(total > 0 ? Math.min(100, Math.round((sent / total) * 100)) : 0),
       onError: (error) => {
+        if (upload.url) attempt.uploadUrl = upload.url;
         const reply = "originalResponse" in error ? error.originalResponse : null;
         const status = reply ? reply.getStatus() : null;
         const body = reply ? reply.getBody() : "";
@@ -85,10 +89,16 @@ export async function uploadVideo(file: File, seconds: number | null, details: V
         void call({ action: "report", videoId: ticket.videoId, status, detail: (body || error.message).slice(0, 1000) }, "").catch(() => undefined);
         reject(new Error(bunnyFailureMessage("The video could not be sent", status, body)));
       },
-      onSuccess: () => resolve(),
+      onSuccess: () => { attempt.transferred = true; resolve(); },
     });
     upload.start();
   });
   onProgress(100);
-  await call({ action: "publish", videoId: ticket.videoId, expiration: ticket.expiration, signature: ticket.signature, ...details }, "The video was uploaded but could not be published. Please try again.");
+  onProcessing();
+  for (let tries = 0; tries < 120; tries += 1) {
+    const result = await call({ action: "publish", videoId: ticket.videoId, expiration: ticket.expiration, signature: ticket.signature, ...details }, "The video was uploaded but could not be published. Please try again.");
+    if (result && typeof result === "object" && "ok" in result && result.ok === true) return;
+    await new Promise(resolve => setTimeout(resolve, 3000));
+  }
+  throw new Error("Bunny Stream is still preparing your video. Tap Retry to check again; your file will not be uploaded twice.");
 }
