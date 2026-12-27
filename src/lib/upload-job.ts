@@ -22,6 +22,7 @@ async function run() {
     await uploadVideo(current.prepared, current.seconds, current.details, progress => set({ phase: "uploading", progress, error: null }), current.attempt,
       () => set({ phase: "processing", progress: 100, error: null }));
     set({ phase: "done", progress: 100, error: null });
+    task = undefined;
   } catch (error) { set({ phase: "failed", progress: state.progress, error: error instanceof Error ? error.message : "Upload failed. Please try again." }); }
 }
 export function startUploadJob(file: File, seconds: number | null, details: VideoDetails): boolean {

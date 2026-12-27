@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
 import { Pause, Play } from "lucide-react";
 import type Hls from "hls.js";
 import { lowStartLevel, PRELOAD_SECONDS, STREAM_RETRIES, videoThumbnail } from "@/lib/playback-rules";
-import { cachedLoader, cacheMedia, readCachedMedia } from "@/lib/video-cache";
+import { cachedLoader } from "@/lib/video-cache";
 
 type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "onLoadedMetadata" | "onPause" | "onError" | "onEnded" | "onTimeUpdate"> & {
   index: number;
@@ -29,20 +29,6 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
   useEffect(() => {
     const thumbnail = src ? videoThumbnail(src) : undefined;
     setPoster(thumbnail);
-    if (!thumbnail) return;
-    let cancelled = false;
-    let objectUrl: string | undefined;
-    void (async () => {
-      const cached = await readCachedMedia(thumbnail);
-      const response = cached ?? await fetch(thumbnail);
-      if (!response.ok || cancelled) return;
-      const bytes = await response.arrayBuffer();
-      if (!cached) void cacheMedia(thumbnail, bytes);
-      if (cancelled) return;
-      objectUrl = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
-      setPoster(objectUrl);
-    })().catch(() => {});
-    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [src]);
 
   // Adaptive streams: hls.js picks the quality for the connection; Safari plays them natively.
@@ -138,6 +124,7 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
       <div className="absolute inset-x-0 bottom-14 top-0">
         <video
           {...mediaProps}
+          preload={isStream(src) && (active || warm) ? "auto" : mediaProps.preload}
           {...(src && !isStream(src) ? { src } : {})}
           ref={ref}
           data-index={index}
@@ -156,7 +143,6 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
             onTimeUpdate?.(event);
           }}
         />
-        {loading && poster && <img src={poster} alt="Video thumbnail" width={720} height={1280} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />}
         {paused && <div data-testid="video-pause-indicator" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-hidden="true">
           <Pause className="h-20 w-20 fill-foreground/80 text-foreground/90 drop-shadow-lg" strokeWidth={1.5} />
         </div>}

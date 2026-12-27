@@ -33,7 +33,7 @@ type Step = "start" | "choose" | "text" | "photo" | "video";
 const TILE = "flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card text-base font-bold text-foreground shadow-sm transition-colors hover:border-primary/60 active:bg-secondary";
 
 function UploadPage() {
-  const { user, profile, setAuthModalOpen, refreshProfile } = useApp();
+  const { user, profile, setAuthModalOpen } = useApp();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("start");
   const [file, setFile] = useState<File | null>(null);
@@ -46,7 +46,6 @@ function UploadPage() {
   const [hashtags, setHashtags] = useState("#sidoo #trending");
   const [category, setCategory] = useState("Entertainment");
   const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
   const job = useUploadJob();
   const videoBusy = uploadBusy(job.phase);
   const [startedHere, setStartedHere] = useState(false);
@@ -121,8 +120,10 @@ function UploadPage() {
       <input ref={videoRef} type="file" accept={VIDEO_ACCEPT} aria-label="Choose video" className="hidden" onChange={(e) => { void pickVideo(e.target.files?.[0] ?? null); e.target.value = ""; }} />
 
       {step === "start" && (
-        <div className="flex min-h-[70vh] items-center justify-center">
-          <Button type="button" onClick={() => (user ? setStep("choose") : setAuthModalOpen(true))} className="bg-sidoo-gradient h-16 w-full max-w-xs rounded-2xl text-lg font-extrabold text-primary-foreground">
+        <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4">
+          {videoBusy && <p role="status" className="text-sm font-semibold">{job.phase === "preparing" ? "Preparing" : job.phase === "processing" ? "Preparing playback" : "Uploading"}… {job.progress}%</p>}
+          {job.phase === "failed" && <><p role="alert" className="break-words text-sm text-destructive">{job.error}</p><Button type="button" onClick={() => { setStartedHere(true); retryUploadJob(); }}>Retry</Button></>}
+          <Button type="button" disabled={videoBusy} onClick={() => (user ? setStep("choose") : setAuthModalOpen(true))} className="bg-sidoo-gradient h-16 w-full max-w-xs rounded-2xl text-lg font-extrabold text-primary-foreground">
             <UploadIcon className="mr-2 h-6 w-6" /> Upload
           </Button>
         </div>

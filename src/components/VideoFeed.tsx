@@ -61,6 +61,7 @@ export function resetFeedCache() {
   feedCache.videos = [];
   feedCache.index = 0;
   feedCache.exhausted = false;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("sidoo-feed-refresh"));
 }
 
 
@@ -177,6 +178,15 @@ export function VideoFeed() {
     feedCache.inflight = fetchPage().finally(() => { feedCache.inflight = null; });
     return feedCache.inflight;
   };
+  useEffect(() => {
+    const refresh = () => {
+      setVideos([]);
+      setActiveIndex(0);
+      void loadPage().then(() => scrollToIndex(0));
+    };
+    window.addEventListener("sidoo-feed-refresh", refresh);
+    return () => window.removeEventListener("sidoo-feed-refresh", refresh);
+  }, []);
   const fetchPage = async () => {
     loadingMoreRef.current = true;
     const offset = feedCache.videos.length;

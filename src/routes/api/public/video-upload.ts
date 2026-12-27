@@ -95,7 +95,7 @@ export const Route = createFileRoute("/api/public/video-upload")({
             }
             videoId = created.videoId;
             const { error: saved } = await supabaseAdmin.from("video_upload_tickets").update({ bunny_video_id: videoId }).eq("id", requestId).eq("user_id", userId);
-            if (saved) { await bunny.deleteBunnyVideo(cfg, videoId); return json({ error: UNAVAILABLE }, 503); }
+            if (saved) { await bunny.deleteBunnyVideo(cfg, videoId); await supabaseAdmin.from("video_upload_tickets").delete().eq("id", requestId).eq("user_id", userId); return json({ error: UNAVAILABLE }, 503); }
           }
           const expiration = Math.floor(Date.now() / 1000) + SIGNATURE_SECONDS;
           const signature = await bunny.tusSignature(cfg.libraryId, cfg.apiKey, expiration, videoId);
@@ -113,7 +113,7 @@ export const Route = createFileRoute("/api/public/video-upload")({
         if (existing) return json({ ok: true }, 200);
         const remove = () => bunny.deleteBunnyVideo(cfg, input.videoId);
         // 5 = Bunny could not process the file, 6 = the upload did not finish.
-        if (video.status === 5 || video.status === 6) { await remove(); return json({ error: "Bunny Stream could not process this video. Please try another file." }, 422); }
+        if (video.status === 5 || video.status === 6) return json({ error: "Bunny Stream could not process this video. Please try another file." }, 422);
         // Status 4 is Ready. Never list an unfinished or still-encoding video in the feed.
         if (video.status !== 4) return json({ ready: false }, 202);
         const tooBig = uploadBlockReason(video.length > 0 ? video.length : null, 0);
@@ -131,7 +131,6 @@ export const Route = createFileRoute("/api/public/video-upload")({
         });
         if (error) {
           if (error.code === "23505") return json({ ok: true }, 200);
-          await remove();
           // P0001 carries the app's own wording, such as the daily upload limit.
           return json({ error: error.code === "P0001" ? error.message : "The video was uploaded but could not be published. Please try again." }, error.code === "P0001" ? 400 : 500);
         }
