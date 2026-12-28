@@ -21,7 +21,6 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
   const stream = useRef<Hls | null>(null);
   const [paused, setPaused] = useState(true);
   const [progress, setProgress] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [poster, setPoster] = useState<string | undefined>();
   const live = useRef({ active, warm, onStreamFailed });
   live.current = { active, warm, onStreamFailed };
@@ -35,7 +34,6 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
   useEffect(() => {
     const media = ref.current;
     if (!media || !isStream(src)) return;
-    setLoading(true);
     setProgress(0);
     let cancelled = false;
     let retries = 0;
@@ -134,8 +132,7 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
           poster={poster}
           playsInline
           onClick={togglePlayback}
-          onPlay={() => { setPaused(false); setLoading(false); }}
-          onLoadedData={() => setLoading(false)}
+          onPlay={() => setPaused(false)}
           onPause={(event) => { setPaused(true); onPause?.(event); }}
           onTimeUpdate={(event) => {
             const media = event.currentTarget;
