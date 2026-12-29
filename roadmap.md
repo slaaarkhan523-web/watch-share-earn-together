@@ -63,7 +63,7 @@
 - [x] Verify text/photo publishing and mixed-feed reload in the Android-version browser with intercepted sample data; existing video loads with sound enabled. All 163 tests pass, including owner-folder uploads, failure cleanup and Android isolation; code checks pass and the photo-file constraint is deployed. No real posts were created and no physical phone was tested.
 
 # Slow-network playback and reliable uploads
-- [ ] Verify and tune low-quality adaptive HLS, thumbnails, bounded caching, two retries and short next-three preloads.
-- [ ] Compress new uploads to 720p, keep progress across screens, prevent duplicates, retry failures and wait for Bunny Ready before publishing.
-- [ ] Safely clean only empty unfinished unreferenced Bunny entries; preserve every existing post, like and comment.
-- [ ] Exercise all four named streams on throttled network, upload handling and regression tests; save finished changes.
+- [x] Low-start adaptive HLS, Bunny thumbnails, bounded segment cache and two recovery attempts are checked. Next-three preloads stop after one short segment (about four seconds); slow connections suppress them, and passed videos detach and stop requesting data.
+- [x] New uploads compress to at most 720p and continue across screens. A real 20-second sample compressed from 22.4 MB to 3.84 MB; progress and double-submit prevention passed with intercepted upload responses. Ready-only publishing, ownership and retry reuse tests pass.
+- [x] Removed one rechecked stale empty Bunny upload with no post reference; remaining empty uploading entries: zero. The earlier nine empty IDs were already absent. No existing posts, likes, comments or older stored files were deleted or migrated.
+- [x] All four named Bunny streams played at 240p on 1 Mbps / 150 ms latency; next-three buffers and cache checked separately. All 178 regression tests and code checks pass. Physical Android and Safari were not tested; the new upload flow was not used to publish a real post.
