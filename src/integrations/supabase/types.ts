@@ -835,6 +835,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          actor_id: string | null
           app_user_id: string | null
           body: string
           created_at: string
@@ -847,6 +848,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          actor_id?: string | null
           app_user_id?: never
           body: string
           created_at?: string
@@ -858,6 +860,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          actor_id?: string | null
           app_user_id?: never
           body?: string
           created_at?: string
@@ -1907,6 +1910,34 @@ export type Database = {
       award_engagement_coins: {
         Args: { p_action: string; p_video_id: string }
         Returns: number
+      }
+      browse_social_videos: {
+        Args: {
+          p_following?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_owner?: string
+          p_query?: string
+        }
+        Returns: {
+          category: string
+          comments_count: number
+          created_at: string
+          description: string
+          featured_until: string
+          hashtags: string[]
+          id: string
+          likes_count: number
+          music_name: string
+          post_type: string
+          saves_count: number
+          shares_count: number
+          storage_path: string
+          title: string
+          user_id: string
+          video_url: string
+          views_count: number
+        }[]
       }
       buy_boost: {
         Args: { p_hours: number; p_kind: string; p_video_id?: string }

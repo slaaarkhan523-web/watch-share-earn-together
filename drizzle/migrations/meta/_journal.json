@@ -274,6 +274,13 @@
       "when": 1798267863290,
       "tag": "0038_video_upload_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798698191275,
+      "tag": "0039_social_browsing_and_notification_authors",
+      "breakpoints": true
     }
   ]
 }

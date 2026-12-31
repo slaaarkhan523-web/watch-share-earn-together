@@ -4,6 +4,7 @@ import { Home } from "@surface/Home";
 
 // "/" is the video feed in the Android app and the dashboard on the website.
 export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): { feed?: string } => typeof s["feed"] === "string" ? { feed: s["feed"] } : {},
   head: () => ({
     meta: [
       { title: SITE.title },

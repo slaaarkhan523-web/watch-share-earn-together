@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Music2,
   Share2,
+  Search,
   UserPlus,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -23,6 +24,8 @@ import { shareSidoo } from "@/lib/sidoo-share";
 import { FeedPlayback } from "@/components/FeedPlayback";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CommentsSheet } from "@/components/CommentsSheet";
+import { DeleteVideo } from "@/components/DeleteVideo";
+import { ProfileLink, SocialBack } from "@/components/ProfileLink";
 import type { PostType } from "@/lib/post-client";
 import { allowVideoPreload, type ConnectionInfo } from "@/lib/playback-rules";
 
@@ -55,13 +58,26 @@ const FEED_PAGE = 8;
 // app wrappers and browsers never see a "pull down to refresh" gesture on the feed.
 const TOP_GAP = 2;
 // Lives for the whole app session so the feed keeps its videos and position across pages.
-const feedCache: { videos: FeedVideo[]; index: number; exhausted: boolean; inflight: Promise<void> | null } = { videos: [], index: 0, exhausted: false, inflight: null };
-
+type FeedCache = { videos: FeedVideo[]; index: number; offset: number; exhausted: boolean; inflight: Promise<void> | null; positions: Map<string, number> };
+const feedCaches = new Map<string, FeedCache>();
+function getFeedCache(key: string): FeedCache {
+  let cache = feedCaches.get(key);
+  if (!cache) {
+    cache = { videos: [], index: 0, offset: 0, exhausted: false, inflight: null, positions: new Map() };
+    if (feedCaches.size >= 20) feedCaches.delete(feedCaches.keys().next().value ?? '');
+    feedCaches.set(key, cache);
+  }
+  return cache;
+}
 export function resetFeedCache() {
-  feedCache.videos = [];
-  feedCache.index = 0;
-  feedCache.exhausted = false;
+  for (const cache of feedCaches.values()) { cache.videos = []; cache.index = 0; cache.offset = 0; cache.exhausted = false; }
   if (typeof window !== "undefined") window.dispatchEvent(new Event("sidoo-feed-refresh"));
+}
+type FeedProps = { following?: boolean; initialId?: string; ownerId?: string; query?: string };
+export function VideoFeed(props: FeedProps) {
+  const { user } = useApp();
+  const key = JSON.stringify([user?.id ?? 'guest', Boolean(props.following), props.initialId, props.ownerId, props.query]);
+  return <SocialFeed key={key} cacheKey={key} {...props} />;
 }
 
 
@@ -78,7 +94,8 @@ class SlideBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 function RenderSlide({ render }: { render: () => ReactNode }) { return <>{render()}</>; }
 
-export function VideoFeed() {
+function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: FeedProps & { cacheKey: string }) {
+  const feedCache = getFeedCache(cacheKey);
   const {
     user,
     profile,
@@ -99,6 +116,7 @@ export function VideoFeed() {
   const scrollCountRef = useRef(0);
   const feedRef = useRef<HTMLDivElement>(null);
   const checkedIds = useRef(new Set<string>());
+  const [feedError, setFeedError] = useState("");
   const [feedLoading, setFeedLoading] = useState(feedCache.videos.length === 0);
   const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
   const [preloadAllowed, setPreloadAllowed] = useState(false);
@@ -110,7 +128,7 @@ export function VideoFeed() {
     return () => connection?.removeEventListener("change", update);
   }, []);
   // Where each video was paused, so it resumes there instead of from the start.
-  const positionsRef = useRef(new Map<string, number>());
+  const positionsRef = useRef(feedCache.positions);
   const blocked = useBlockedIds();
   const nativeFeed = useNativeFeedAds(Boolean(commentVideo) || interstitialOpen || authModalOpen);
   const feedItems = withNativeAds(videos.filter(video => !blocked.has(video.user_id)), Boolean(nativeFeed));
@@ -187,19 +205,37 @@ export function VideoFeed() {
     window.addEventListener("sidoo-feed-refresh", refresh);
     return () => window.removeEventListener("sidoo-feed-refresh", refresh);
   }, []);
+  useEffect(() => {
+    const removed = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      const before = feedItems.slice(0, activeIndex).filter(item => item.kind === 'video' && item.video.id === id).length;
+      for (const cache of feedCaches.values()) {
+        const at = cache.videos.findIndex(v => v.id === id);
+        if (at >= 0) { cache.videos = cache.videos.filter(v => v.id !== id); cache.offset = Math.max(0, cache.offset - 1); cache.index = Math.max(0, cache.index - (at < cache.index ? 1 : 0)); cache.positions.delete(id); }
+      }
+      setVideos(feedCache.videos);
+      const next = Math.max(0, Math.min(activeIndex - before, feedCache.videos.length - 1));
+      setActiveIndex(next);
+      requestAnimationFrame(() => scrollToIndex(next));
+    };
+    window.addEventListener('sidoo-video-deleted', removed);
+    return () => window.removeEventListener('sidoo-video-deleted', removed);
+  }, [activeIndex, feedItems]);
   const fetchPage = async () => {
     loadingMoreRef.current = true;
-    const offset = feedCache.videos.length;
+    const offset = feedCache.offset;
     try {
-      const { data } = await supabase
-        .from("discovery_videos")
-        .select("id, user_id, title, description, hashtags, category, music_name, video_url, storage_path, views_count, likes_count, comments_count, shares_count, saves_count, featured_until, post_type")
-        .order("featured_until", { ascending: false, nullsFirst: false })
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + FEED_PAGE - 1);
-      if (!data || data.length < FEED_PAGE) feedCache.exhausted = true;
-
+      setFeedError('');
+      const { data: page, error } = await supabase.rpc('browse_social_videos', { p_following: following, ...(ownerId ? { p_owner: ownerId } : {}), p_query: query ?? '', p_offset: feedCache.offset, p_limit: FEED_PAGE });
+      if (error) throw new Error(error.message);
+      feedCache.offset += page?.length ?? 0;
+      if (!page || page.length < FEED_PAGE) feedCache.exhausted = true;
+      let data = page ?? [];
+      if (initialId && offset === 0 && /^[0-9a-f-]{36}$/i.test(initialId)) {
+        const { data: selected, error: selectedError } = await supabase.from('discovery_videos').select('id,user_id,title,description,hashtags,category,music_name,video_url,storage_path,views_count,likes_count,comments_count,shares_count,saves_count,created_at,featured_until,post_type').eq('id', initialId).maybeSingle();
+        if (selectedError) throw new Error(selectedError.message);
+        if (selected?.id && selected.user_id) data = [selected as NonNullable<typeof page>[number], ...data.filter(v => v.id !== initialId)];
+      }
       if (data && data.length > 0) {
         const authorIds = Array.from(new Set(data.map((v) => v.user_id)));
         const { data: authors } = await supabase
@@ -245,7 +281,7 @@ export function VideoFeed() {
         feedCache.videos = [...feedCache.videos, ...resolved.filter((v) => !seen.has(v.id))];
         setVideos(feedCache.videos);
       }
-    } finally { loadingMoreRef.current = false; }
+    } catch (cause) { setFeedError(cause instanceof Error ? cause.message : "Videos could not be loaded."); } finally { loadingMoreRef.current = false; setFeedLoading(false); }
   };
   useEffect(() => {
     if (videos.length > 0 && activeIndex >= feedItems.length - 3) void loadPage();
@@ -395,16 +431,18 @@ export function VideoFeed() {
     <div className="relative w-full bg-background">
       {/* Top Floating Bar */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto flex max-w-lg items-center justify-between px-4 pt-3">
-        <span aria-hidden="true" className="w-9" />
-        <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-bold tracking-wide text-foreground backdrop-blur-md">
-          Sidoo • For You
-        </span>
-        <div className="flex items-center gap-2"><NotificationBell /></div>
+        <div className="pointer-events-auto">{initialId ? <SocialBack /> : <Link to="/search" aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-full bg-background/70"><Search className="h-5 w-5" /></Link>}</div>
+        {initialId ? <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-bold">Sidoo</span> : <div role="tablist" aria-label="Home feed" className="pointer-events-auto flex rounded-full bg-background/70 p-1 text-xs font-bold backdrop-blur-md">
+          <Link to="/" search={{ feed: 'following' }} role="tab" aria-selected={following} className={`rounded-full px-3 py-2 ${following ? 'bg-secondary text-foreground' : 'text-muted-foreground'}`}>Following</Link>
+          <Link to="/" search={{ feed: 'for-you' }} role="tab" aria-selected={!following} className={`rounded-full px-3 py-2 ${!following ? 'bg-secondary text-foreground' : 'text-muted-foreground'}`}>For You</Link>
+        </div>}
+        <div className="pointer-events-auto flex items-center gap-2"><NotificationBell /></div>
       </div>
 
       {/* Vertical Snap Scroll Feed */}
       <div ref={feedRef} className="w-full pb-16" style={{ paddingTop: TOP_GAP }}>
-        {videos.length === 0 && <div className="flex h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? "Loading videos…" : "No videos yet"}</p>{!feedLoading && <Button asChild className="mt-5"><Link to="/upload">Upload a video</Link></Button>}</div>}
+        {videos.length === 0 && <div className="flex h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 text-center"><h1 className="font-display text-5xl font-bold text-foreground">Sidoo</h1><p className="mt-4 text-sm text-muted-foreground">{feedLoading ? 'Loading videos…' : feedError || (following ? 'Follow people to see their videos here' : initialId ? 'This video is not available.' : 'No videos yet')}</p>{!feedLoading && (feedError ? <Button className="mt-5" onClick={() => void loadPage()}>Retry</Button> : <Button asChild className="mt-5">{following ? <Link to="/search">Search</Link> : <Link to="/upload">Upload a video</Link>}</Button>)}</div>}
+        {videos.length > 0 && feedError && <div className="fixed left-4 top-16 z-40 rounded-lg bg-card p-3 text-xs" role="alert">{feedError}<Button size="sm" onClick={() => void loadPage()}>Retry</Button></div>}
         {feedItems.map((item, idx) => {
           if (item.kind === "native") return nativeFeed ? <NativeFeedAd key={item.slotKey} feed={nativeFeed} slotKey={item.slotKey} /> : null;
           const { video } = item;
@@ -453,7 +491,7 @@ export function VideoFeed() {
 
               {/* Right Action Rail */}
               <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-4">
-                <button
+                {video.user_id !== user?.id && <button
                   type="button"
                   onClick={() => void handleFollow(video)}
                   className="flex flex-col items-center gap-1"
@@ -462,7 +500,8 @@ export function VideoFeed() {
                     <UserPlus className="h-5 w-5" />
                   </span>
                   <span className="text-[11px] font-semibold">{followed ? "Following" : "Follow"}</span>
-                </button>
+                </button>}
+                <DeleteVideo id={video.id} ownerId={video.user_id} />
 
                 <button
                   type="button"
@@ -522,8 +561,10 @@ export function VideoFeed() {
               {/* Bottom Left Creator & Caption */}
               <div className="absolute bottom-20 left-4 right-20 z-20 space-y-1.5">
                 <div className="flex items-center gap-1.5">
-                  <UserAvatar size="sm" name={video.creator_name || video.creator_username} url={video.user_id === user?.id ? (profile?.avatar_url ?? null) : video.creator_avatar} />
-                  <span className="text-sm font-bold text-foreground">@{video.creator_username}</span>
+                  <ProfileLink userId={video.user_id} name={video.creator_name || video.creator_username} className="flex items-center gap-1.5">
+                    <UserAvatar size="sm" name={video.creator_name || video.creator_username} url={video.user_id === user?.id ? (profile?.avatar_url ?? null) : video.creator_avatar} />
+                    <span className="text-sm font-bold text-foreground">@{video.creator_username}</span>
+                  </ProfileLink>
                   {video.creator_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
                 </div>
                 {video.post_type !== "text" && <p className="text-sm font-semibold text-foreground">{video.title}</p>}

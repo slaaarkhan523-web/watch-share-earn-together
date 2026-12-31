@@ -19,6 +19,7 @@ export const ROUTE_SEGMENTS: readonly string[] = [
   "terms",
   "upload",
   "user",
+  "video",
 ];
 /** The only account fields this product ever downloads. */
 export const PROFILE_FIELDS = ["id", "username", "display_name", "avatar_url", "bio", "language", "followers_count", "following_count", "total_likes", "is_verified", "is_banned", "age_confirmed_at"] as const;
