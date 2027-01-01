@@ -18,7 +18,7 @@ describe("For You playback controls", () => {
     fireEvent.click(media);
     expect(pause).toHaveBeenCalledOnce();
     expect(media.dataset["userPaused"]).toBe("true");
-    expect(screen.queryByTestId("video-pause-indicator")).not.toBeInTheDocument();
+    expect(screen.getByTestId("video-pause-indicator")).toBeInTheDocument();
     fireEvent.click(media);
     expect(play).toHaveBeenCalledTimes(2);
     expect(media.dataset["userPaused"]).toBe("false");

@@ -229,7 +229,7 @@ function SendNotifications() {
     <section><h3 className="mb-3 text-sm font-bold">History</h3>{history.isPending ? <Loading /> : history.isError ? <ErrorState retry={() => void history.refetch()} /> : history.data.length === 0 ? <EmptyState icon={Bell} text="No notifications sent yet" /> : <div className="space-y-2">{history.data.map(h => <div key={h.id} className="rounded-lg border border-border bg-card p-4"><div className="flex flex-wrap justify-between gap-2"><p className="font-semibold">{h.title}</p><p className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleString()} · {h.recipients} users</p></div><p className="mt-1 text-sm text-muted-foreground">{h.body}</p></div>)}</div>}</section></div>;
 }
 
-function PostLimits() {
+export function PostLimits() {
   const get = useServerFn(getPostLimits); const save = useServerFn(savePostLimits);
   const q = useQuery({ queryKey: ['admin','post-limits'], queryFn: () => get() });
   const [draft, setDraft] = useState<{ text_limit: number; photo_limit: number; video_limit: number } | null>(null);

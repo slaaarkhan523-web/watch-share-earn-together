@@ -22,10 +22,10 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "num
 
 function ChatPhoto({ path, onOpen }: { path: string; onOpen: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => { let live = true; void photoUrl(path).then((u) => { if (live) setUrl(u); }); return () => { live = false; }; }, [path]);
-  return url
-    ? <img onClick={onOpen} src={url} alt="Photo" width={224} height={224} className="h-56 w-56 rounded-lg object-cover" />
-    : <div aria-label="Loading photo" className="h-56 w-56 animate-pulse rounded-lg bg-muted" />;
+  const [failed,setFailed] = useState(false); const [retry,setRetry] = useState(0);
+  useEffect(() => { let live = true; void photoUrl(path).then(u => { if(live){if(u)setUrl(u);else setFailed(true);} }).catch(()=>{if(live)setFailed(true);}); return () => { live = false; }; }, [path,retry]);
+  if(failed) return <div><p role="alert">This photo could not load.</p><Button onClick={()=>{setFailed(false);setUrl(null);setRetry(n=>n+1);}}>Retry</Button></div>;
+  return url ? <button type="button" aria-label="Open photo attachment" onClick={onOpen}><img src={url} alt="Photo" width={224} height={224} onError={()=>setFailed(true)} className="h-56 w-56 rounded-lg object-cover" /></button> : <p role="status" className="h-56 w-56 rounded-lg bg-muted p-3">Loading photo…</p>;
 }
 
 /** One open conversation: live messages, ticks, photos, typing and online status. */

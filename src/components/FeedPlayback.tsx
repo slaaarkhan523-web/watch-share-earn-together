@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
 
+import { Pause } from "lucide-react";
 import type Hls from "hls.js";
 import { lowStartLevel, PRELOAD_SECONDS, STREAM_RETRIES, videoThumbnail } from "@/lib/playback-rules";
 import { cachedLoader } from "@/lib/video-cache";
@@ -23,6 +24,7 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
   const stream = useRef<Hls | null>(null);
   const [paused, setPaused] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [buffering, setBuffering] = useState(true);
   const [poster, setPoster] = useState<string | undefined>();
   const live = useRef({ active, warm, onStreamFailed });
   live.current = { active, warm, onStreamFailed };
@@ -134,6 +136,9 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
           poster={poster}
           playsInline
           onClick={() => { const media = ref.current; if (onOpen && media) { onOpen(media.currentTime); media.pause(); } else togglePlayback(); }}
+          onWaiting={() => setBuffering(true)}
+          onPlaying={() => setBuffering(false)}
+          onLoadedData={() => setBuffering(false)}
           onPlay={() => setPaused(false)}
           onPause={(event) => { setPaused(true); onPause?.(event); }}
           onTimeUpdate={(event) => {
@@ -142,6 +147,8 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
             onTimeUpdate?.(event);
           }}
         />
+        {src && buffering && <p role="status" className="pointer-events-none absolute inset-x-0 top-20 text-center text-sm text-foreground">Loading video…</p>}
+        {!fullScreen && paused && <div data-testid="video-pause-indicator" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-hidden="true"><Pause className="h-20 w-20 fill-foreground/80 text-foreground/90 drop-shadow-lg" strokeWidth={1.5} /></div>}
       </div>
       <div role="group" aria-label="Video controls" className="feed-control-bar absolute inset-x-0 bottom-0 z-20 flex h-14 items-center gap-3 px-3">
         {!fullScreen && <button type="button" aria-label={paused ? "Play video" : "Pause video"} onClick={togglePlayback} className="h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-foreground">{paused ? 'Play' : 'Pause'}</button>}
