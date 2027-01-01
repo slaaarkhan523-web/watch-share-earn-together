@@ -35,6 +35,7 @@ import { Route as ApiPublicPhotoUploadRouteImport } from './routes/api/public/ph
 import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
 import { Route as ApiPublicVideoDeleteRouteImport } from './routes/api/public/video-delete'
 import { Route as ApiPublicVideoUploadRouteImport } from './routes/api/public/video-upload'
+import { Route as ApiPublicVoiceMessageRouteImport } from './routes/api/public/voice-message'
 import { Route as ApiPublicAvatarSplatRouteImport } from './routes/api/public/avatar/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -167,6 +168,11 @@ const ApiPublicVideoUploadRoute = ApiPublicVideoUploadRouteImport.update({
   path: '/api/public/video-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVoiceMessageRoute = ApiPublicVoiceMessageRouteImport.update({
+  id: '/api/public/voice-message',
+  path: '/api/public/voice-message',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAvatarSplatRoute = ApiPublicAvatarSplatRouteImport.update({
   id: '/api/public/avatar/$',
   path: '/api/public/avatar/$',
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
+  '/api/public/voice-message': typeof ApiPublicVoiceMessageRoute
   '/api/public/avatar/$': typeof ApiPublicAvatarSplatRoute
 }
 export interface FileRoutesByTo {
@@ -229,6 +236,7 @@ export interface FileRoutesByTo {
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
+  '/api/public/voice-message': typeof ApiPublicVoiceMessageRoute
   '/api/public/avatar/$': typeof ApiPublicAvatarSplatRoute
 }
 export interface FileRoutesById {
@@ -259,6 +267,7 @@ export interface FileRoutesById {
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
+  '/api/public/voice-message': typeof ApiPublicVoiceMessageRoute
   '/api/public/avatar/$': typeof ApiPublicAvatarSplatRoute
 }
 export interface FileRouteTypes {
@@ -290,6 +299,7 @@ export interface FileRouteTypes {
     | '/api/public/push-notify'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
+    | '/api/public/voice-message'
     | '/api/public/avatar/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -319,6 +329,7 @@ export interface FileRouteTypes {
     | '/api/public/push-notify'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
+    | '/api/public/voice-message'
     | '/api/public/avatar/$'
   id:
     | '__root__'
@@ -348,6 +359,7 @@ export interface FileRouteTypes {
     | '/api/public/push-notify'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
+    | '/api/public/voice-message'
     | '/api/public/avatar/$'
   fileRoutesById: FileRoutesById
 }
@@ -378,6 +390,7 @@ export interface RootRouteChildren {
   ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
   ApiPublicVideoDeleteRoute: typeof ApiPublicVideoDeleteRoute
   ApiPublicVideoUploadRoute: typeof ApiPublicVideoUploadRoute
+  ApiPublicVoiceMessageRoute: typeof ApiPublicVoiceMessageRoute
   ApiPublicAvatarSplatRoute: typeof ApiPublicAvatarSplatRoute
 }
 
@@ -565,6 +578,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVideoUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/voice-message': {
+      id: '/api/public/voice-message'
+      path: '/api/public/voice-message'
+      fullPath: '/api/public/voice-message'
+      preLoaderRoute: typeof ApiPublicVoiceMessageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/avatar/$': {
       id: '/api/public/avatar/$'
       path: '/api/public/avatar/$'
@@ -602,6 +622,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,
   ApiPublicVideoDeleteRoute: ApiPublicVideoDeleteRoute,
   ApiPublicVideoUploadRoute: ApiPublicVideoUploadRoute,
+  ApiPublicVoiceMessageRoute: ApiPublicVoiceMessageRoute,
   ApiPublicAvatarSplatRoute: ApiPublicAvatarSplatRoute,
 }
 export const routeTree = rootRouteImport

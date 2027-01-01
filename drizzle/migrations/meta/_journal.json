@@ -295,6 +295,13 @@
       "when": 1798820200990,
       "tag": "0041_photo_posts_on_bunny_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798824739573,
+      "tag": "0042_add_voice_chat_fields",
+      "breakpoints": true
     }
   ]
 }

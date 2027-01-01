@@ -66,3 +66,12 @@ notification permission only after sign-in, after its own short explanation.
 In the OneSignal dashboard, the Android (Firebase) setup for app
 fdf3780f-8ce8-4612-a201-a4baffbc6a58 must be completed for package
 com.sidoo.app, or phones cannot receive anything.
+
+VOICE MESSAGES
+--------------
+The local SidooVoice plugin is included in android/app and registered in
+MainActivity. It records mono AAC/m4a at 32 kbps. No additional npm plugin is
+needed. RECORD_AUDIO is included; permission is requested only on mic use.
+Publish the website, then run npm run build and npx cap sync android and
+install the new Android Studio build. Existing installed apps cannot use
+this new native recorder until replaced with that build.

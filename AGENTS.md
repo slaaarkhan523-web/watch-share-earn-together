@@ -60,3 +60,5 @@ use the editor.
 - Chat: only the recipient marks delivered/seen via mark_messages_delivered and mark_chat_read RPCs (no client UPDATE); photos sit in private chat-photos under the sender folder, shown by signed URL; online/typing use private Realtime topics and last seen only touch_chat_presence, so none can be forged.
 - Blocks: RLS helpers is_blocked_by/is_blocked_from_video plus both discovery views. App loads only surface PROFILE_COLUMNS/SETTINGS_COLUMNS, no realtime; alert listeners filter on app_user_id.
 - Avatars: private bucket, owner-only writes; everyone reads via hosted /api/public/avatar/<path>, never signed URLs.
+
+- Voice chat adds fields only; use local SidooVoice Capacitor plugin for Android AAC, temporary IndexedDB drafts for failed uploads, hosted bearer-verified Bunny audio operations and recipient-only listen RPC. Existing deletion RPCs queue cleanup so per-side deletion cannot remove the other participant’s audio.

@@ -12,6 +12,9 @@ import { ProfileLink } from "@/components/ProfileLink";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ChatTicks } from "@/components/chat/ChatTicks";
+import { VoiceMessage, stopVoicePlayback } from "@/components/chat/VoiceMessage";
+import { VoiceRecorder } from "@/components/chat/VoiceRecorder";
+import { useApp } from "@/lib/app-context";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -25,9 +28,13 @@ function ChatPhoto({ path }: { path: string }) {
 
 /** One open conversation: live messages, ticks, photos, typing and online status. */
 export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson; onBack: () => void }) {
+  const { profile } = useApp();
+  const myPerson: ChatPerson = { id: me, username: profile?.username ?? "", display_name: profile?.display_name ?? "You", avatar_url: profile?.avatar_url ?? null };
+  useEffect(() => () => stopVoicePlayback(), []);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [askPhoto, setAskPhoto] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -118,17 +125,17 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
     const id = removing;
     setRemoving(null);
     if (!id) return;
-    try { await deleteMessage(id); setMessages((list) => list.filter((m) => m.id !== id)); }
-    catch { toast.error("Message could not be deleted"); }
+    try { await deleteMessage(id, target?.message_type === "voice"); setMessages((list) => list.filter((m) => m.id !== id)); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Message could not be deleted"); }
   };
   const removeForEveryone = async () => {
     const id = removing;
     setRemoving(null);
     if (!id) return;
     try {
-      await deleteMessageForEveryone(id);
+      await deleteMessageForEveryone(id, target?.message_type === "voice");
       setMessages((list) => list.map((m) => (m.id === id ? { ...m, content: "This message was deleted", image_path: null, deleted_for_everyone_at: new Date().toISOString() } : m)));
-    } catch { toast.error("Message could not be deleted"); }
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Message could not be deleted"); }
   };
   const pickPhoto = async (file: File | undefined) => {
     if (!file || sending) return;
@@ -160,7 +167,7 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
           return (
             <div key={m.id} className={`flex max-w-[92%] items-center gap-1 ${mine ? "flex-row-reverse self-end" : "self-start"}`}>
             <div className={`min-w-0 rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
-              {m.deleted_for_everyone_at ? <p className="italic opacity-80">This message was deleted</p> : m.image_path ? <ChatPhoto path={m.image_path} /> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+              {m.deleted_for_everyone_at ? <p className="italic opacity-80">This message was deleted</p> : m.message_type === "voice" ? <VoiceMessage message={m} sender={mine ? myPerson : peer} mine={mine} /> : m.image_path ? <ChatPhoto path={m.image_path} /> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
               <p className="mt-1 flex items-center justify-end gap-1 text-[10px]">
                 <time className="opacity-70" title={chatListTime(m.created_at)}>{clock(m.created_at)}</time>
                 {mine && !m.deleted_for_everyone_at && <ChatTicks message={m} />}
@@ -177,9 +184,9 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
       </div>
       <form onSubmit={submit} className="sticky bottom-16 z-20 -mx-4 flex gap-2 bg-background px-4 pb-16 pt-2">
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void pickPhoto(file); }} />
-        <Button type="button" size="icon" variant="secondary" disabled={sending} aria-label="Send photo" onClick={() => setAskPhoto(true)}><ImagePlus className="h-4 w-4" /></Button>
-        <Input aria-label="Message" placeholder="Message" value={text} maxLength={2000} onChange={(e) => onType(e.target.value)} />
-        <Button type="submit" size="icon" disabled={sending || !text.trim()} aria-label="Send message"><Send className="h-4 w-4" /></Button>
+        <Button type="button" size="icon" variant="secondary" disabled={sending || voiceBusy} aria-label="Send photo" onClick={() => setAskPhoto(true)}><ImagePlus className="h-4 w-4" /></Button>
+        <Input disabled={voiceBusy} aria-label="Message" placeholder="Message" value={text} maxLength={2000} onChange={(e) => onType(e.target.value)} />
+        {text.trim() ? <Button type="submit" size="icon" disabled={sending} aria-label="Send message"><Send className="h-4 w-4" /></Button> : <VoiceRecorder me={me} peer={peerId} disabled={sending} onSent={add} onBusy={setVoiceBusy} />}
       </form>
       <ConfirmDelete open={removing !== null} title="Delete this message?" body={canDeleteForEveryone ? "Delete it only from your chat, or for both of you." : "It will be removed from your chat."} action={canDeleteForEveryone ? "Delete for me" : "Delete"} extraAction={canDeleteForEveryone ? "Delete for everyone" : undefined} onCancel={() => setRemoving(null)} onConfirm={() => void remove()} onExtra={() => void removeForEveryone()} />
       {askPhoto && <PermissionPrompt kinds={["photos"]} onCancel={() => setAskPhoto(false)} onAllow={() => { setAskPhoto(false); fileRef.current?.click(); }} />}

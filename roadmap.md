@@ -75,3 +75,9 @@
 - [x] Profile links from feeds, comments, chat lists/threads, search, notifications and connection lists; Message/Edit Profile and playable grids checked.
 - [x] All 194 automated tests pass; latest code checks pass. Desktop/mobile Android-surface browser flows pass using intercepted samples. Real signed-in Following returns only followed creators' videos newest first.
 - [ ] Physical Android behavior and deletion of a real published Bunny post were not exercised: require a newly packaged phone app and a disposable owner-approved post. No real users' videos were deleted during testing.
+
+# Voice messages
+- [x] Add voice fields and recipient-only listen acknowledgement without changing old message fields.
+- [x] Add native AAC recording, hold/tap/cancel, retained retries and Bunny upload/delete.
+- [x] Add seekable voice bubbles; both participants played real Bunny audio in isolated browser chats. Hold/tap/slide/cancel, retained upload retries, simulated live delivery and listen acknowledgements passed. All voice and existing regression tests passed. No real chat messages were sent.
+- [ ] Physical Android recording requires a fresh packaged app; unavailable here.

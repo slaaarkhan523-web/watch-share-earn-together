@@ -771,9 +771,14 @@ export type Database = {
           hidden_by_sender: boolean
           id: string
           image_path: string | null
+          message_type: string
           read_at: string | null
           recipient_id: string
           sender_id: string
+          voice_duration: number | null
+          voice_listened_at: string | null
+          voice_request_id: string | null
+          voice_url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -785,9 +790,14 @@ export type Database = {
           hidden_by_sender?: boolean
           id?: string
           image_path?: string | null
+          message_type?: string
           read_at?: string | null
           recipient_id: string
           sender_id: string
+          voice_duration?: number | null
+          voice_listened_at?: string | null
+          voice_request_id?: string | null
+          voice_url?: string | null
         }
         Update: {
           content?: string
@@ -798,9 +808,14 @@ export type Database = {
           hidden_by_sender?: boolean
           id?: string
           image_path?: string | null
+          message_type?: string
           read_at?: string | null
           recipient_id?: string
           sender_id?: string
+          voice_duration?: number | null
+          voice_listened_at?: string | null
+          voice_request_id?: string | null
+          voice_url?: string | null
         }
         Relationships: [
           {
@@ -1709,6 +1724,31 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_media_cleanup: {
+        Row: {
+          audio_url: string
+          created_at: string
+          id: string
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_url: string
+          created_at?: string
+          id: string
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          audio_url?: string
+          created_at?: string
+          id?: string
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
       withdraw_requests: {
         Row: {
           account_number: string
@@ -2003,6 +2043,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      mark_voice_listened: { Args: { p_id: string }; Returns: boolean }
       record_referral_video_watch: {
         Args: { p_video_id: string }
         Returns: number

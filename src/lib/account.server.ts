@@ -19,6 +19,10 @@ export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: fa
   const failed = { ok: false as const, status: 500, error: "Could not delete your account. Please try again." };
   const { error: msgError } = await supabaseAdmin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
   if (msgError) return failed;
+  const { cleanupVoiceMedia } = await import("@/lib/voice-media.server");
+  // Audio deletion stays retryable if the account has more than one bounded cleanup batch.
+  const voiceClean = await cleanupVoiceMedia(supabaseAdmin, id, id, true);
+  if (voiceClean.error || voiceClean.more) return { ok: false, status: 502, error: voiceClean.error || "Audio cleanup is in progress. Please retry account deletion." };
   await supabaseAdmin.from("ad_revenue_events").delete().eq("viewer_id", id);
   const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
   if (error) return failed;

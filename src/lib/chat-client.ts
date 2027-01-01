@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { deleteVoiceMedia } from "@/lib/voice-client";
 import { PHOTO_TEXT, photoSize } from "@/lib/chat-rules";
 
 export type ChatMessage = Tables<"messages">;
@@ -75,19 +76,20 @@ export async function markRead(peer: string): Promise<void> { await supabase.rpc
 export async function touchPresence(): Promise<void> { await supabase.rpc("touch_chat_presence"); }
 
 /** Removes one message from the signed-in person's side only. */
-export async function deleteMessage(id: string): Promise<void> {
+export async function deleteMessage(id: string, voice = false): Promise<void> {
+  if (voice) { await deleteVoiceMedia("me", id); return; }
   const { error } = await supabase.rpc("delete_chat_message", { p_id: id });
   if (error) throw new Error("Message could not be deleted");
 }
 /** Wipes a message the signed-in person sent, for both people. */
-export async function deleteMessageForEveryone(id: string): Promise<void> {
+export async function deleteMessageForEveryone(id: string, voice = false): Promise<void> {
+  if (voice) { await deleteVoiceMedia("everyone", id); return; }
   const { data, error } = await supabase.rpc("delete_chat_message_for_everyone", { p_id: id });
   if (error || !data) throw new Error("Message could not be deleted");
 }
 /** Removes the whole conversation with one person from the signed-in person's side only. */
 export async function deleteChat(peer: string): Promise<void> {
-  const { error } = await supabase.rpc("delete_chat", { p_peer: peer });
-  if (error) throw new Error("Chat could not be deleted");
+  await deleteVoiceMedia("chat", peer);
 }
 
 export async function fetchLastSeen(userId: string): Promise<string | null> {
