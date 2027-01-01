@@ -11,11 +11,11 @@ import { Input } from "@/components/ui/input";
 import { EarningRateControl, UserRateButton } from "@/components/admin/EarningRateControl";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { adminRecordAction, getAdminAccess, getAdminDashboard, getRemoteConfig, listAdminRecords, saveRemoteConfig, getEarningControls, saveEarningControls, setUserEarning, reviewWithdrawal } from "@/lib/admin.functions";
+import { getPostLimits, savePostLimits, adminRecordAction, getAdminAccess, getAdminDashboard, getRemoteConfig, listAdminRecords, saveRemoteConfig, getEarningControls, saveEarningControls, setUserEarning, reviewWithdrawal } from "@/lib/admin.functions";
 import { PayoutHelper } from "@/components/admin/PayoutHelper";
 import { PayoutSources } from "@/components/admin/PayoutSources";
 import { SidooTeam } from "@/components/admin/SidooTeam";
-import { canManage, isAnyAdmin, uploadUsage, UPLOAD_LIMITS, type AdminAccess, type RemoteConfig } from "@/lib/admin-rules";
+import { canManage, isAnyAdmin, type AdminAccess, type RemoteConfig } from "@/lib/admin-rules";
 
 type Section = "dashboard" | "users" | "videos" | "withdraws" | "reports" | "settings" | "boosts" | "notifications" | "team";
 const sections = [
@@ -128,7 +128,7 @@ function RemoteSettings() {
   const query = useQuery({ queryKey: ["admin", "settings"], queryFn: () => fn() });
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState retry={() => void query.refetch()} />;
-  return <><EarningControls /><EarningRequirementsControl /><EarningRateControl /><ConfigForm initial={query.data} /></>;
+  return <><EarningControls /><EarningRequirementsControl /><EarningRateControl /><PostLimits /><ConfigForm initial={query.data} /></>;
 }
 
 function ConfigForm({ initial }: { initial: RemoteConfig }) {
@@ -139,9 +139,7 @@ function ConfigForm({ initial }: { initial: RemoteConfig }) {
   const client = useQueryClient();
   function update<K extends keyof RemoteConfig>(key: K, value: RemoteConfig[K]) { setConfig(previous => ({ ...previous, [key]: value })); setSaved(false); }
   async function save(e: FormEvent) { e.preventDefault(); setSaving(true); try { await fn({ data: config }); await client.invalidateQueries({ queryKey: ["admin", "settings"] }); setSaved(true); toast.success("Remote configuration saved"); } catch { toast.error("Check your settings and try again"); } finally { setSaving(false); } }
-  const usage = uploadUsage(1, config.daily_upload_limit);
   return <form onSubmit={e => void save(e)} className="max-w-4xl"><section className="grid gap-8 border-b border-border pb-8 md:grid-cols-[200px_1fr]"><div><h2 className="font-semibold">App identity</h2><p className="mt-2 text-xs text-muted-foreground">Name, logo & announcement</p></div><div className="space-y-5"><Field label="App name"><Input required maxLength={60} value={config.app_name} onChange={e => update("app_name", e.target.value)} /></Field><Field label="Logo image URL"><Input type="url" placeholder="https://…" value={config.logo_url} onChange={e => update("logo_url", e.target.value)} /></Field>{config.logo_url && <img src={config.logo_url} alt="App logo preview" className="h-14 w-14 rounded-md object-contain" />}<Field label="Announcement"><textarea aria-label="Announcement" maxLength={1000} rows={3} value={config.announcement} onChange={e => update("announcement", e.target.value)} className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring" /></Field></div></section>
-    <section className="grid gap-8 border-b border-border py-8 md:grid-cols-[200px_1fr]"><div><h2 className="font-semibold">Daily upload limit</h2><p className="mt-2 text-xs text-muted-foreground">Resets at 00:00 UTC</p></div><div><Field label="Videos per day"><Select value={String(config.daily_upload_limit)} onValueChange={value => update("daily_upload_limit", Number(value))}><SelectTrigger aria-label="Videos per day"><SelectValue /></SelectTrigger><SelectContent className="admin-theme">{UPLOAD_LIMITS.map(limit => <SelectItem key={limit} value={String(limit)}>{limit === 0 ? "Unlimited" : `${limit} videos`}</SelectItem>)}</SelectContent></Select></Field><div className="mt-4 flex flex-wrap items-center gap-3 text-xs"><span className="text-muted-foreground">Counter preview</span><span className="font-semibold text-primary">{usage.label}</span></div>{config.daily_upload_limit !== 0 && <p className="mt-2 text-xs text-muted-foreground">At limit: Aaj ki limit khatam ho gay</p>}</div></section>
     <div className="mt-7 flex items-center justify-end gap-4">{saved && <span className="flex items-center gap-2 text-xs text-primary"><CheckCircle2 size={15} />Saved</span>}<Button type="submit" disabled={saving}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}Save configuration</Button></div>
   </form>;
 }
@@ -229,4 +227,18 @@ function SendNotifications() {
   return <div className="space-y-6"><section className="rounded-lg border border-border bg-card p-6"><h2 className="text-lg font-bold">Send Notification to All Users</h2><p className="mt-1 text-sm text-muted-foreground">Goes to every user from Sidoo Team, in their bell and as a popup. Closed-app push requires the OneSignal connection and device setup.</p>
     <form className="mt-4 space-y-3" onSubmit={e => void send(e)}><Field label="Title"><Input value={title} maxLength={120} required onChange={e => setTitle(e.target.value)} /></Field><Field label="Message"><textarea value={body} maxLength={1000} required onChange={e => setBody(e.target.value)} rows={4} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></Field><Button type="submit" disabled={busy}><Send size={15} />Send to All Users</Button></form></section>
     <section><h3 className="mb-3 text-sm font-bold">History</h3>{history.isPending ? <Loading /> : history.isError ? <ErrorState retry={() => void history.refetch()} /> : history.data.length === 0 ? <EmptyState icon={Bell} text="No notifications sent yet" /> : <div className="space-y-2">{history.data.map(h => <div key={h.id} className="rounded-lg border border-border bg-card p-4"><div className="flex flex-wrap justify-between gap-2"><p className="font-semibold">{h.title}</p><p className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleString()} · {h.recipients} users</p></div><p className="mt-1 text-sm text-muted-foreground">{h.body}</p></div>)}</div>}</section></div>;
+}
+
+function PostLimits() {
+  const get = useServerFn(getPostLimits); const save = useServerFn(savePostLimits);
+  const q = useQuery({ queryKey: ['admin','post-limits'], queryFn: () => get() });
+  const [draft, setDraft] = useState<{ text_limit: number; photo_limit: number; video_limit: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <ErrorState retry={() => void q.refetch()} />;
+  const values = draft ?? q.data;
+  return <section className="max-w-4xl space-y-4 border-b border-border py-8"><h2 className="font-semibold">Daily post limits</h2><p className="text-xs text-muted-foreground">Resets at midnight Pakistan time. 0 closes that post type. Chat is unaffected.</p>
+    {(['text','photo','video'] as const).map(kind => { const key = `${kind}_limit` as keyof typeof values; const label = `Daily ${kind[0]?.toUpperCase()}${kind.slice(1)} Post Limit`; return <Field key={kind} label={label}><Input aria-label={label} type="number" min={0} max={100000} step={1} value={values[key]} onChange={e => setDraft({ ...values, [key]: Number(e.target.value) })} /></Field>; })}
+    <Button disabled={busy} onClick={() => { setBusy(true); void save({ data: values }).then(async () => { await q.refetch(); setDraft(null); toast.success('Post limits saved'); }).catch(e => toast.error(e instanceof Error ? e.message : 'Could not save limits')).finally(() => setBusy(false)); }}>Save post limits</Button>
+  </section>;
 }

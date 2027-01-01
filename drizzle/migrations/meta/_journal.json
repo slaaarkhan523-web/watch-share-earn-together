@@ -302,6 +302,41 @@
       "when": 1798824739573,
       "tag": "0042_add_voice_chat_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798826085861,
+      "tag": "0043_separate_pakistan_post_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798826126785,
+      "tag": "0044_add_bunny_chat_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798826410482,
+      "tag": "0045_chat_media_upload_cancellation",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798826444033,
+      "tag": "0046_safe_attachment_cancel",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798826511069,
+      "tag": "0047_count_only_inserted_posts",
+      "breakpoints": true
     }
   ]
 }

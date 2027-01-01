@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Link } from '@tanstack/react-router';
+import { PostViewer } from '@/components/PostViewer';
 import { Film } from 'lucide-react';
 import { videoThumbnail } from '@/lib/playback-rules';
 import { DeleteVideo } from '@/components/DeleteVideo';
@@ -25,11 +25,12 @@ function GridThumbnail({ video: v }: { video: GridVideo }) {
   </div>;
 }
 export function VideoGrid({ videos, ownerId, onDeleted, query }: { videos: readonly GridVideo[]; ownerId?: string; onDeleted?: () => void; query?: string }) {
-  return <div className="grid grid-cols-3 gap-2">{videos.map(v => <div key={v.id} className="relative overflow-hidden rounded-xl border border-border bg-card">
-    <Link to="/video/$videoId" params={{ videoId: v.id }} search={{ ...(ownerId ? { owner: ownerId } : {}), ...(query ? { q: query } : {}) }} aria-label={`Play ${v.title}`} className="block">
+  const [opened,setOpened] = useState<string | null>(null);
+  return <><div className="grid grid-cols-3 gap-2">{videos.map(v => <div key={v.id} className="relative overflow-hidden rounded-xl border border-border bg-card">
+    <button type="button" onClick={() => setOpened(v.id)} aria-label={`Open ${v.title}`} className="block w-full text-left">
       <GridThumbnail video={v} />
       <div className="p-2"><p className="line-clamp-1 text-xs font-bold">{v.title}</p><p className="text-[10px] text-muted-foreground">{v.views_count ?? 0} views</p></div>
-    </Link>
+    </button>
     {ownerId && <div className="absolute right-0 top-0 rounded-lg bg-background/80"><DeleteVideo id={v.id} ownerId={ownerId} {...(onDeleted ? { onDeleted } : {})} /></div>}
-  </div>)}</div>;
+  </div>)}</div>{opened && <PostViewer id={opened} onClose={() => setOpened(null)} />}</>;
 }

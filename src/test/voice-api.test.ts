@@ -13,6 +13,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({
   }; return q; }, rpc: m.rpc,
 }) }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
+vi.mock("@/lib/chat-media.server", () => ({ cleanupChatMedia: async () => ({ more: false }) }));
 vi.mock("@/lib/voice-media.server", () => ({ cleanupVoiceMedia: m.cleanup, ownVoicePath: (url: string, owner: string) => url.startsWith(`https://sidoo-pictures.b-cdn.net/voice/${owner}/`) ? "audio-path" : null }));
 const h = Route.options.server?.handlers;
 if (!h || typeof h === "function" || typeof h.POST !== "function" || typeof h.DELETE !== "function" || typeof h.GET !== "function") throw new Error("Missing voice handlers");

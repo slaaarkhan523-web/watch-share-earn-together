@@ -93,6 +93,9 @@ export const Route = createFileRoute("/api/public/voice-message")({ server: { ha
     const { cleanupVoiceMedia } = await import("@/lib/voice-media.server");
     const clean = await cleanupVoiceMedia(supabaseAdmin, auth.userId, id, action === "chat");
     if (clean.error) return json(clean, 502);
-    return json({ ok: true, more: clean.more ?? false });
+    const { cleanupChatMedia } = await import("@/lib/chat-media.server");
+    const mediaClean = await cleanupChatMedia(supabaseAdmin, auth.userId, id, action === "chat");
+    if (mediaClean.error) return json(mediaClean, 502);
+    return json({ ok: true, more: Boolean(clean.more || mediaClean.more) });
   },
 } } });

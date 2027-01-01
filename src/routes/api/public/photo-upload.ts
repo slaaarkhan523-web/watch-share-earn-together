@@ -38,14 +38,9 @@ export const Route = createFileRoute("/api/public/photo-upload")({
         const start = new Uint8Array(bytes, 0, Math.min(3, bytes.byteLength));
         if (start[0] !== 0xff || start[1] !== 0xd8 || start[2] !== 0xff) return json({ error: "Please choose a photo." }, 400);
 
-        // Same daily limit the database enforces on saving, checked first so no photo is stored in vain.
-        const { data: settings } = await db.from("app_public_settings").select("daily_upload_limit").eq("id", 1).maybeSingle();
-        const limit = settings?.daily_upload_limit ?? 0;
-        if (limit > 0) {
-          const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
-          const { count } = await db.from("videos").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", dayStart.toISOString());
-          if ((count ?? 0) >= limit) return json({ error: "Aaj ki limit khatam ho gay" }, 400);
-        }
+        const { data: allowances, error: allowanceError } = await db.rpc("get_post_allowances");
+        if (allowanceError) return json({ error: "Today's remaining posts could not load. Please retry." }, 503);
+        if (!allowances?.some(row => row.post_type === "photo" && row.remaining > 0)) return json({ error: "You have used today's photo post. You can post again tomorrow." }, 400);
 
         const storage = await import("@/lib/bunny-storage.server");
         if (!storage.bunnyStorageReady()) {

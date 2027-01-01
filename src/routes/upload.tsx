@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { getPostAllowances, postLimitMessage, type PostKind } from "@/lib/post-limits";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Film, Image as ImageIcon, Type, Upload as UploadIcon } from "lucide-react";
@@ -35,6 +37,12 @@ const TILE = "flex aspect-square flex-col items-center justify-center gap-3 roun
 function UploadPage() {
   const { user, profile, setAuthModalOpen } = useApp();
   const navigate = useNavigate();
+  const allowance = useQuery({ queryKey: ['post-allowances', user?.id], queryFn: getPostAllowances, enabled: Boolean(user), staleTime: 0, refetchInterval: 30000 });
+  const canPost = (kind: PostKind) => {
+    const left = allowance.data?.find(row => row.post_type === kind)?.remaining;
+    if (left === 0) { fail(postLimitMessage(kind)); return false; }
+    return true;
+  };
   const [step, setStep] = useState<Step>("start");
   const [file, setFile] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -60,6 +68,7 @@ function UploadPage() {
   const pickVideo = async (picked: File | null) => {
     setError(null);
     if (!picked) return;
+    if (!canPost("video")) return;
     if (!isAllowedVideo(picked)) { fail("Please choose a video."); return; }
     const length = await readVideoSeconds(picked);
     const blocked = uploadBlockReason(length, picked.size);
@@ -72,6 +81,7 @@ function UploadPage() {
   const pickPhoto = (picked: File | null) => {
     setError(null);
     if (!picked) return;
+    if (!canPost("photo")) return;
     if (!isAllowedPhoto(picked)) { fail("Please choose a photo."); return; }
     setFile(picked);
     setPhotoUrl(URL.createObjectURL(picked));
@@ -82,6 +92,7 @@ function UploadPage() {
 
   const publishPost = async () => {
     if (!user || !profile) { setAuthModalOpen(true); return; }
+    if (!canPost(step === "text" ? "text" : "photo")) return;
     setUploading(true);
     setError(null);
     try {
@@ -99,6 +110,7 @@ function UploadPage() {
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !profile) { setAuthModalOpen(true); return; }
+    if (!canPost("video")) return;
     if (!file || !title.trim()) { toast.error("Please enter a title."); return; }
     const blocked = uploadBlockReason(seconds, file.size);
     if (blocked) { fail(blocked); return; }
@@ -116,6 +128,8 @@ function UploadPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
+      {user && <div aria-label="Posts left today" className="mb-3 flex justify-center gap-4 text-sm text-muted-foreground">{(['text','photo','video'] as const).map(kind => <span key={kind} className="capitalize">{kind} {allowance.data?.find(row => row.post_type === kind)?.remaining ?? '…'} left</span>)}</div>}
+      {allowance.isError && <div role="alert">Today’s remaining posts could not load.<Button onClick={() => void allowance.refetch()}>Retry</Button></div>}
       <input ref={photoRef} type="file" accept={PHOTO_ACCEPT} aria-label="Choose photo" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0] ?? null); e.target.value = ""; }} />
       <input ref={videoRef} type="file" accept={VIDEO_ACCEPT} aria-label="Choose video" className="hidden" onChange={(e) => { void pickVideo(e.target.files?.[0] ?? null); e.target.value = ""; }} />
 
@@ -132,7 +146,7 @@ function UploadPage() {
       {step === "choose" && (
         <div className="flex min-h-[70vh] flex-col justify-center gap-4">
           <div className="grid grid-cols-3 gap-3">
-            <button type="button" className={TILE} onClick={() => { setError(null); setStep("text"); }}>
+            <button type="button" className={TILE} onClick={() => { setError(null); if (canPost("text")) setStep("text"); }}>
               <Type className="h-10 w-10 text-primary" /> Text
             </button>
             <button type="button" className={TILE} onClick={() => photoRef.current?.click()}>

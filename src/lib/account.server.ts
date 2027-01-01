@@ -23,6 +23,9 @@ export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: fa
   // Audio deletion stays retryable if the account has more than one bounded cleanup batch.
   const voiceClean = await cleanupVoiceMedia(supabaseAdmin, id, id, true);
   if (voiceClean.error || voiceClean.more) return { ok: false, status: 502, error: voiceClean.error || "Audio cleanup is in progress. Please retry account deletion." };
+  const { cleanupChatMedia } = await import("@/lib/chat-media.server");
+  const mediaClean = await cleanupChatMedia(supabaseAdmin, id, id, true);
+  if (mediaClean.error || mediaClean.more) return { ok: false, status: 502, error: mediaClean.error || "Attachment cleanup is in progress. Please retry account deletion." };
   await supabaseAdmin.from("ad_revenue_events").delete().eq("viewer_id", id);
   const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
   if (error) return failed;

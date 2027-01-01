@@ -1,0 +1,21 @@
+CREATE TABLE public.post_limit_settings (id integer PRIMARY KEY DEFAULT 1 CHECK(id=1), text_limit integer NOT NULL DEFAULT 1 CHECK(text_limit>=0), photo_limit integer NOT NULL DEFAULT 1 CHECK(photo_limit>=0), video_limit integer NOT NULL DEFAULT 1 CHECK(video_limit>=0));
+GRANT SELECT,UPDATE ON public.post_limit_settings TO authenticated; GRANT ALL ON public.post_limit_settings TO service_role;
+ALTER TABLE public.post_limit_settings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY post_limits_read ON public.post_limit_settings FOR SELECT TO authenticated USING ((select public.has_role((select auth.uid()),'admin')));
+CREATE POLICY post_limits_update ON public.post_limit_settings FOR UPDATE TO authenticated USING ((select public.has_role((select auth.uid()),'admin'))) WITH CHECK ((select public.has_role((select auth.uid()),'admin')));
+INSERT INTO public.post_limit_settings(id) VALUES(1);
+CREATE TABLE public.post_daily_usage (user_id uuid NOT NULL, post_day date NOT NULL, post_type text NOT NULL CHECK(post_type IN('text','photo','video')), used integer NOT NULL DEFAULT 0 CHECK(used>=0), PRIMARY KEY(user_id,post_day,post_type));
+GRANT ALL ON public.post_daily_usage TO service_role; ALTER TABLE public.post_daily_usage ENABLE ROW LEVEL SECURITY;
+INSERT INTO public.post_daily_usage(user_id,post_day,post_type,used) SELECT user_id,(created_at AT TIME ZONE 'Asia/Karachi')::date,coalesce(post_type,'video'),count(*)::integer FROM public.videos GROUP BY 1,2,3;
+CREATE OR REPLACE FUNCTION public.enforce_daily_upload_limit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE lim integer; used_count integer; d date := (now() AT TIME ZONE 'Asia/Karachi')::date; kind text := coalesce(NEW.post_type,'video'); BEGIN
+IF EXISTS(select 1 from public.profiles where id=NEW.user_id and is_banned) THEN RAISE EXCEPTION 'Your account is blocked'; END IF;
+PERFORM pg_advisory_xact_lock(hashtextextended(NEW.user_id::text,0));
+SELECT CASE kind WHEN 'text' THEN text_limit WHEN 'photo' THEN photo_limit ELSE video_limit END INTO lim FROM public.post_limit_settings WHERE id=1;
+INSERT INTO public.post_daily_usage(user_id,post_day,post_type,used) VALUES(NEW.user_id,d,kind,0) ON CONFLICT DO NOTHING;
+SELECT used INTO used_count FROM public.post_daily_usage WHERE user_id=NEW.user_id AND post_day=d AND post_type=kind FOR UPDATE;
+IF used_count >= coalesce(lim,1) THEN RAISE EXCEPTION 'You have used today''s % post. You can post again tomorrow.',kind; END IF;
+UPDATE public.post_daily_usage SET used=used+1 WHERE user_id=NEW.user_id AND post_day=d AND post_type=kind;
+NEW.created_at:=now(); RETURN NEW; END $$;
+CREATE FUNCTION public.get_post_allowances() RETURNS TABLE(post_type text,remaining integer) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF; RETURN QUERY SELECT kinds.kind,greatest(0,kinds.lim-coalesce(u.used,0)) FROM public.post_limit_settings s CROSS JOIN LATERAL (VALUES('text',s.text_limit),('photo',s.photo_limit),('video',s.video_limit)) kinds(kind,lim) LEFT JOIN public.post_daily_usage u ON u.user_id=auth.uid() AND u.post_day=(now() AT TIME ZONE 'Asia/Karachi')::date AND u.post_type=kinds.kind WHERE s.id=1; END $$;
+REVOKE ALL ON FUNCTION public.get_post_allowances() FROM public,anon; GRANT EXECUTE ON FUNCTION public.get_post_allowances() TO authenticated,service_role;
+COMMENT ON COLUMN public.app_settings.daily_upload_limit IS 'DEPRECATED: post_limit_settings now enforces independent Pakistan-day text/photo/video limits';

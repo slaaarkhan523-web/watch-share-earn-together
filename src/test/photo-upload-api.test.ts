@@ -11,6 +11,7 @@ const USER = "123e4567-e89b-42d3-a456-426614174000";
 const mocks = vi.hoisted(() => ({ insert: vi.fn(), signedIn: true, limit: 0, today: 0 }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({
   auth: { getUser: async () => (mocks.signedIn ? { data: { user: { id: "123e4567-e89b-42d3-a456-426614174000" } }, error: null } : { data: { user: null }, error: { message: "bad token" } }) },
+  rpc: async () => ({ data: [{ post_type: "photo", remaining: mocks.limit > 0 ? Math.max(0,mocks.limit-mocks.today) : 1 }], error: null }),
   from: () => {
     const chain = { select: () => chain, eq: () => chain, gte: async () => ({ count: mocks.today }), maybeSingle: async () => ({ data: { daily_upload_limit: mocks.limit } }), insert: mocks.insert };
     return chain;
@@ -103,7 +104,7 @@ it("stops at the daily limit before storing the photo", async () => {
   mocks.limit = 1; mocks.today = 1;
   const res = await send();
   expect(res.status).toBe(400);
-  expect(await res.json()).toEqual({ error: "Aaj ki limit khatam ho gay" });
+  expect(await res.json()).toEqual({ error: "You have used today's photo post. You can post again tomorrow." });
   expect(fetch).not.toHaveBeenCalled();
   mocks.today = 0;
   expect((await send()).status).toBe(200);

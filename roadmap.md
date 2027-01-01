@@ -81,3 +81,10 @@
 - [x] Add native AAC recording, hold/tap/cancel, retained retries and Bunny upload/delete.
 - [x] Add seekable voice bubbles; both participants played real Bunny audio in isolated browser chats. Hold/tap/slide/cancel, retained upload retries, simulated live delivery and listen acknowledgements passed. All voice and existing regression tests passed. No real chat messages were sent.
 - [ ] Physical Android recording requires a fresh packaged app; unavailable here.
+
+# Separate post limits and media viewers
+- [ ] Add atomic Pakistan-day per-type successful-post ledger and private admin limits.
+- [ ] Connect remaining counts and three admin controls; remove old combined-limit checks.
+- [ ] Add Bunny chat photo/video uploads, cancellation, progress, retry and safe cleanup.
+- [ ] Add shared full-screen chat/post viewer with zoom, seek, sound, adjacent media and retained origin.
+- [ ] Run regression tests, database checks and browser checks; save changes.

@@ -30,6 +30,7 @@ import { Route as PostVideoIdRouteImport } from './routes/post/$videoId'
 import { Route as UserUserIdRouteImport } from './routes/user.$userId'
 import { Route as VideoVideoIdRouteImport } from './routes/video.$videoId'
 import { Route as ApiPublicAdmobRewardRouteImport } from './routes/api/public/admob-reward'
+import { Route as ApiPublicChatMediaRouteImport } from './routes/api/public/chat-media'
 import { Route as ApiPublicDeleteAccountRouteImport } from './routes/api/public/delete-account'
 import { Route as ApiPublicPhotoUploadRouteImport } from './routes/api/public/photo-upload'
 import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
@@ -143,6 +144,11 @@ const ApiPublicAdmobRewardRoute = ApiPublicAdmobRewardRouteImport.update({
   path: '/api/public/admob-reward',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicChatMediaRoute = ApiPublicChatMediaRouteImport.update({
+  id: '/api/public/chat-media',
+  path: '/api/public/chat-media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDeleteAccountRoute = ApiPublicDeleteAccountRouteImport.update({
   id: '/api/public/delete-account',
   path: '/api/public/delete-account',
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/user/$userId': typeof UserUserIdRoute
   '/video/$videoId': typeof VideoVideoIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
+  '/api/public/chat-media': typeof ApiPublicChatMediaRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   '/user/$userId': typeof UserUserIdRoute
   '/video/$videoId': typeof VideoVideoIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
+  '/api/public/chat-media': typeof ApiPublicChatMediaRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/user/$userId': typeof UserUserIdRoute
   '/video/$videoId': typeof VideoVideoIdRoute
   '/api/public/admob-reward': typeof ApiPublicAdmobRewardRoute
+  '/api/public/chat-media': typeof ApiPublicChatMediaRoute
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/user/$userId'
     | '/video/$videoId'
     | '/api/public/admob-reward'
+    | '/api/public/chat-media'
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/user/$userId'
     | '/video/$videoId'
     | '/api/public/admob-reward'
+    | '/api/public/chat-media'
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
@@ -354,6 +365,7 @@ export interface FileRouteTypes {
     | '/user/$userId'
     | '/video/$videoId'
     | '/api/public/admob-reward'
+    | '/api/public/chat-media'
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
@@ -385,6 +397,7 @@ export interface RootRouteChildren {
   UserUserIdRoute: typeof UserUserIdRoute
   VideoVideoIdRoute: typeof VideoVideoIdRoute
   ApiPublicAdmobRewardRoute: typeof ApiPublicAdmobRewardRoute
+  ApiPublicChatMediaRoute: typeof ApiPublicChatMediaRoute
   ApiPublicDeleteAccountRoute: typeof ApiPublicDeleteAccountRoute
   ApiPublicPhotoUploadRoute: typeof ApiPublicPhotoUploadRoute
   ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
@@ -543,6 +556,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAdmobRewardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/chat-media': {
+      id: '/api/public/chat-media'
+      path: '/api/public/chat-media'
+      fullPath: '/api/public/chat-media'
+      preLoaderRoute: typeof ApiPublicChatMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/delete-account': {
       id: '/api/public/delete-account'
       path: '/api/public/delete-account'
@@ -617,6 +637,7 @@ const rootRouteChildren: RootRouteChildren = {
   UserUserIdRoute: UserUserIdRoute,
   VideoVideoIdRoute: VideoVideoIdRoute,
   ApiPublicAdmobRewardRoute: ApiPublicAdmobRewardRoute,
+  ApiPublicChatMediaRoute: ApiPublicChatMediaRoute,
   ApiPublicDeleteAccountRoute: ApiPublicDeleteAccountRoute,
   ApiPublicPhotoUploadRoute: ApiPublicPhotoUploadRoute,
   ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,

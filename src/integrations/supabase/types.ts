@@ -437,6 +437,31 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_media_cleanup: {
+        Row: {
+          created_at: string
+          id: string
+          media_url: string
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          media_url: string
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          media_url?: string
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
       chat_presence: {
         Row: {
           last_seen_at: string
@@ -467,6 +492,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      chat_upload_tickets: {
+        Row: {
+          cancelled: boolean
+          created_at: string
+          id: string
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled?: boolean
+          created_at?: string
+          id: string
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          cancelled?: boolean
+          created_at?: string
+          id?: string
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: []
       }
       coin_reward_claims: {
         Row: {
@@ -771,6 +821,9 @@ export type Database = {
           hidden_by_sender: boolean
           id: string
           image_path: string | null
+          media_duration: number | null
+          media_request_id: string | null
+          media_url: string | null
           message_type: string
           read_at: string | null
           recipient_id: string
@@ -790,6 +843,9 @@ export type Database = {
           hidden_by_sender?: boolean
           id?: string
           image_path?: string | null
+          media_duration?: number | null
+          media_request_id?: string | null
+          media_url?: string | null
           message_type?: string
           read_at?: string | null
           recipient_id: string
@@ -808,6 +864,9 @@ export type Database = {
           hidden_by_sender?: boolean
           id?: string
           image_path?: string | null
+          media_duration?: number | null
+          media_request_id?: string | null
+          media_url?: string | null
           message_type?: string
           read_at?: string | null
           recipient_id?: string
@@ -937,6 +996,50 @@ export type Database = {
           kind?: string
           merchant_id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      post_daily_usage: {
+        Row: {
+          post_day: string
+          post_type: string
+          used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          post_day: string
+          post_type: string
+          used?: number
+          user_id: string
+        }
+        Update: {
+          post_day?: string
+          post_type?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      post_limit_settings: {
+        Row: {
+          id: number
+          photo_limit: number
+          text_limit: number
+          video_limit: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          photo_limit?: number
+          text_limit?: number
+          video_limit?: number
+        }
+        Update: {
+          id?: number
+          photo_limit?: number
+          text_limit?: number
+          video_limit?: number
         }
         Relationships: []
       }
@@ -1984,6 +2087,10 @@ export type Database = {
         Returns: string
       }
       cancel_boost: { Args: { p_id: string }; Returns: boolean }
+      cancel_chat_attachment: {
+        Args: { p_id: string; p_recipient: string; p_sender: string }
+        Returns: boolean
+      }
       claim_daily_streak: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_referral: {
         Args: { p_code: string; p_device_id: string }
@@ -2013,6 +2120,43 @@ export type Database = {
         Returns: boolean
       }
       earning_unlocked: { Args: { p_user_id: string }; Returns: boolean }
+      finish_chat_attachment: {
+        Args: {
+          p_duration: number
+          p_id: string
+          p_kind: string
+          p_recipient: string
+          p_sender: string
+          p_url: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          deleted_for_everyone_at: string | null
+          delivered_at: string | null
+          hidden_by_recipient: boolean
+          hidden_by_sender: boolean
+          id: string
+          image_path: string | null
+          media_duration: number | null
+          media_request_id: string | null
+          media_url: string | null
+          message_type: string
+          read_at: string | null
+          recipient_id: string
+          sender_id: string
+          voice_duration: number | null
+          voice_listened_at: string | null
+          voice_request_id: string | null
+          voice_url: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       get_chat_list: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2027,6 +2171,13 @@ export type Database = {
         }[]
       }
       get_earning_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_post_allowances: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          post_type: string
+          remaining: number
+        }[]
+      }
       get_post_earnings: { Args: Record<PropertyKey, never>; Returns: Json }
       get_single_post_earning: { Args: { p_video_id: string }; Returns: number }
       has_role: {

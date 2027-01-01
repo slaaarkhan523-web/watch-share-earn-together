@@ -18,7 +18,7 @@ describe("For You playback controls", () => {
     fireEvent.click(media);
     expect(pause).toHaveBeenCalledOnce();
     expect(media.dataset["userPaused"]).toBe("true");
-    expect(screen.getByTestId("video-pause-indicator")).toBeInTheDocument();
+    expect(screen.queryByTestId("video-pause-indicator")).not.toBeInTheDocument();
     fireEvent.click(media);
     expect(play).toHaveBeenCalledTimes(2);
     expect(media.dataset["userPaused"]).toBe("false");
@@ -33,11 +33,23 @@ describe("For You playback controls", () => {
     Object.defineProperty(media, "duration", { configurable: true, value: 20 });
     Object.defineProperty(media, "currentTime", { configurable: true, value: 5 });
     fireEvent.timeUpdate(media);
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+    expect(screen.getByRole("slider", { name: "Video progress" })).toHaveValue("25");
     expect(onTimeUpdate).toHaveBeenCalledOnce();
     Object.defineProperty(media, "duration", { value: NaN });
     fireEvent.timeUpdate(media);
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    expect(screen.getByRole("slider", { name: "Video progress" })).toHaveValue("0");
+  });
+
+  it("seeks to the requested position and opens at the current position", () => {
+    const open = vi.fn();
+    render(<FeedPlayback index={0} onOpen={open} />);
+    const media = screen.getByTestId('feed-video') as HTMLVideoElement;
+    Object.defineProperty(media, 'duration', { value: 20 });
+    vi.spyOn(media, 'pause').mockImplementation(() => {});
+    fireEvent.change(screen.getByRole('slider', { name: 'Video progress' }), { target: { value: '75' } });
+    expect(media.currentTime).toBe(15);
+    fireEvent.click(media);
+    expect(open).toHaveBeenCalledWith(15);
   });
 
   it("keeps sound enabled on initial render, playback and subsequent videos", () => {

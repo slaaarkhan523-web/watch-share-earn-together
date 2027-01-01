@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
-import { Pause, Play } from "lucide-react";
+
 import type Hls from "hls.js";
 import { lowStartLevel, PRELOAD_SECONDS, STREAM_RETRIES, videoThumbnail } from "@/lib/playback-rules";
 import { cachedLoader } from "@/lib/video-cache";
 
 type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "onLoadedMetadata" | "onPause" | "onError" | "onEnded" | "onTimeUpdate"> & {
   index: number;
+  fullScreen?: boolean;
+  onOpen?: (time: number) => void;
   /** True for the video on screen, so a stream starts as soon as it is ready. */
   active?: boolean;
   warm?: boolean;
@@ -16,7 +18,7 @@ type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "on
 const isStream = (src: string | undefined): src is string => Boolean(src && /\.m3u8(\?|$)/i.test(src));
 
 /** Playback state comes from the media element, never a simulated timer. */
-export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStreamFailed, src, ...mediaProps }: Props) {
+export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStreamFailed, src, fullScreen, onOpen, ...mediaProps }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const stream = useRef<Hls | null>(null);
   const [paused, setPaused] = useState(true);
@@ -131,7 +133,7 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
           muted={false}
           poster={poster}
           playsInline
-          onClick={togglePlayback}
+          onClick={() => { const media = ref.current; if (onOpen && media) { onOpen(media.currentTime); media.pause(); } else togglePlayback(); }}
           onPlay={() => setPaused(false)}
           onPause={(event) => { setPaused(true); onPause?.(event); }}
           onTimeUpdate={(event) => {
@@ -140,17 +142,10 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
             onTimeUpdate?.(event);
           }}
         />
-        {paused && <div data-testid="video-pause-indicator" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-hidden="true">
-          <Pause className="h-20 w-20 fill-foreground/80 text-foreground/90 drop-shadow-lg" strokeWidth={1.5} />
-        </div>}
       </div>
       <div role="group" aria-label="Video controls" className="feed-control-bar absolute inset-x-0 bottom-0 z-20 flex h-14 items-center gap-3 px-3">
-        <button type="button" aria-label={paused ? "Play video" : "Pause video"} onClick={togglePlayback} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">
-          {paused ? <Play className="ml-0.5 h-5 w-5 fill-current" /> : <Pause className="h-5 w-5 fill-current" />}
-        </button>
-        <div role="progressbar" aria-label="Video progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/25">
-          <div className="h-full rounded-full bg-foreground transition-[width] duration-150 ease-linear" style={{ width: `${progress}%` }} />
-        </div>
+        {!fullScreen && <button type="button" aria-label={paused ? "Play video" : "Pause video"} onClick={togglePlayback} className="h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-foreground">{paused ? 'Play' : 'Pause'}</button>}
+        <input type="range" aria-label="Video progress" min={0} max={100} step={0.1} value={progress} className="h-6 min-w-0 flex-1 accent-primary" onChange={e => { const media = ref.current; if (media && Number.isFinite(media.duration)) { media.currentTime = Number(e.target.value) / 100 * media.duration; setProgress(Number(e.target.value)); } }} />
       </div>
     </>
   );

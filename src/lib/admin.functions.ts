@@ -215,3 +215,20 @@ export const saveSubAdmin = createServerFn({ method: "POST" }).middleware([requi
     if (error) throw new Error("Could not save sub-admin");
     return { ok: true };
   });
+
+export const getPostLimits = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { authorizeAdmin } = await import("./admin.server");
+  await authorizeAdmin(context.supabase, context.userId, "settings");
+  const { data, error } = await context.supabase.from("post_limit_settings").select("text_limit,photo_limit,video_limit").eq("id", 1).single();
+  if (error) throw new Error("Post limits could not load");
+  return data;
+});
+export const savePostLimits = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ text_limit: z.number().int().min(0).max(100000), photo_limit: z.number().int().min(0).max(100000), video_limit: z.number().int().min(0).max(100000) }))
+  .handler(async ({ data, context }) => {
+    const { authorizeAdmin } = await import("./admin.server");
+    await authorizeAdmin(context.supabase, context.userId, "settings");
+    const { error } = await context.supabase.from("post_limit_settings").update(data).eq("id", 1).select("id").single();
+    if (error) throw new Error("Post limits could not save");
+    return { ok: true };
+  });

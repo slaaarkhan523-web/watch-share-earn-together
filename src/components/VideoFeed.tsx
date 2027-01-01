@@ -21,6 +21,7 @@ import { NativeFeedAd, useNativeFeedAds } from "@/components/NativeFeedAds";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/NotificationBell";
 import { shareSidoo } from "@/lib/sidoo-share";
+import { MediaViewer, type ViewerItem } from "@/components/MediaViewer";
 import { FeedPlayback } from "@/components/FeedPlayback";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CommentsSheet } from "@/components/CommentsSheet";
@@ -100,6 +101,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
   const [interstitialOpen, setInterstitialOpen] = useState(false);
+  const [viewerVideo, setViewerVideo] = useState<FeedVideo | null>(null);
   const [commentVideo, setCommentVideo] = useState<FeedVideo | null>(null);
   const scrollCountRef = useRef(0);
   const feedRef = useRef<HTMLDivElement>(null);
@@ -118,7 +120,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
   // Where each video was paused, so it resumes there instead of from the start.
   const positionsRef = useRef(feedCache.positions);
   const blocked = useBlockedIds();
-  const nativeFeed = useNativeFeedAds(Boolean(commentVideo) || interstitialOpen || authModalOpen);
+  const nativeFeed = useNativeFeedAds(Boolean(commentVideo) || Boolean(viewerVideo) || interstitialOpen || authModalOpen);
   const feedItems = withNativeAds(videos.filter(video => !blocked.has(video.user_id)), Boolean(nativeFeed));
   const warmIndices = new Set(preloadAllowed ? feedItems.map((item, index) => ({ item, index }))
     .filter(({ item, index }) => index > activeIndex && item.kind === "video" && (!item.video.post_type || item.video.post_type === "video"))
@@ -131,11 +133,11 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
   useEffect(() => {
     feedRef.current?.querySelectorAll("video").forEach((video) => {
       const i = Number(video.dataset["index"]);
-      if (i === activeIndex && video.dataset["userPaused"] !== "true") void video.play().catch(() => {});
+      if (!viewerVideo && i === activeIndex && video.dataset["userPaused"] !== "true") void video.play().catch(() => {});
       else if (!video.paused) video.pause();
       if (Math.abs(i - activeIndex) > 1 && !video.getAttribute("src") && video.currentSrc) video.load();
     });
-  }, [activeIndex, videos, failedIds]);
+  }, [activeIndex, videos, failedIds, viewerVideo]);
 
   useEffect(() => { feedCache.videos = videos; }, [videos]);
   useEffect(() => {
@@ -441,11 +443,11 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
             <SlideBoundary key={video.id}><RenderSlide render={() => (
             <div className="snap-feed-item relative flex h-[calc(100svh-4rem)] w-full items-center justify-center bg-background">
               {video.post_type === "text" ? (
-                <div className="flex h-full w-full items-center justify-center px-6 pb-44 pt-20 pr-20">
+                <div role="button" aria-label="Open text post" tabIndex={0} onClick={() => setViewerVideo(video)} onKeyDown={e => { if(e.key === "Enter")setViewerVideo(video); }} className="flex h-full w-full items-center justify-center px-6 pb-44 pt-20 pr-20">
                   <p className="max-h-full overflow-y-auto whitespace-pre-wrap break-words text-xl font-semibold leading-relaxed text-foreground">{video.title}</p>
                 </div>
-              ) : video.post_type === "photo" ? (
-                <img src={near ? video.video_url : undefined} alt="Photo post" width={1080} height={1440} loading={idx === activeIndex ? "eager" : "lazy"} fetchPriority={idx === activeIndex ? "high" : "auto"} className="h-full w-full object-contain" />
+              ) : failed ? (<div className="flex h-full flex-col items-center justify-center gap-3"><p role="alert">This post could not load.</p><Button onClick={() => setFailedIds(p => {const next = new Set(p);next.delete(video.id);return next;})}>Retry</Button></div>) : video.post_type === "photo" ? (
+                <img onClick={() => setViewerVideo(video)} onError={() => setFailedIds(p => new Set(p).add(video.id))} src={near ? video.video_url : undefined} alt="Photo post" width={1080} height={1440} loading={idx === activeIndex ? "eager" : "lazy"} fetchPriority={idx === activeIndex ? "high" : "auto"} className="h-full w-full object-contain" />
               ) : failed ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
                   <p className="text-sm text-muted-foreground">This video couldn't load.</p>
@@ -454,7 +456,8 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
               ) : (
               <FeedPlayback
                 index={idx}
-                active={idx === activeIndex}
+                active={idx === activeIndex && !viewerVideo}
+                onOpen={time => { positionsRef.current.set(video.id,time);setViewerVideo(video); }}
                 warm={warmIndices.has(idx)}
                 onStreamFailed={() => setFailedIds((p) => new Set(p).add(video.id))}
                 {...(near ? { src: video.video_url } : {})}
@@ -581,8 +584,18 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
       {/* Interstitial Ad every 3 videos */}
       <AdMobInterstitialModal open={interstitialOpen} onClose={() => setInterstitialOpen(false)} />
 
+      {viewerVideo && <MediaViewer initialId={viewerVideo.id} items={[{
+        id: viewerVideo.id, kind: viewerVideo.post_type ?? 'video', url: viewerVideo.video_url, text: viewerVideo.title,
+        position: positionsRef.current.get(viewerVideo.id) ?? 0,
+        footer: <div className="flex items-center gap-3"><ProfileLink userId={viewerVideo.user_id} name={viewerVideo.creator_name || viewerVideo.creator_username}><UserAvatar size="sm" name={viewerVideo.creator_name || viewerVideo.creator_username} url={viewerVideo.creator_avatar} /></ProfileLink><ProfileLink userId={viewerVideo.user_id} name={viewerVideo.creator_name || viewerVideo.creator_username}><span>{viewerVideo.creator_name || viewerVideo.creator_username}</span></ProfileLink><Button aria-label={likedIds.has(viewerVideo.id) ? 'Unlike post' : 'Like post'} variant="ghost" onClick={() => void handleLike(viewerVideo)}><Heart className={likedIds.has(viewerVideo.id) ? 'fill-primary text-primary' : ''} /></Button><Button aria-label="Post comments" variant="ghost" onClick={() => setCommentVideo(viewerVideo)}><MessageCircle /></Button>{commentVideo && <CommentsSheet videoId={commentVideo.id} videoOwnerId={commentVideo.user_id} onClose={() => setCommentVideo(null)} onCount={count => setCommentCount(commentVideo.id,count)} />}</div>
+      } satisfies ViewerItem]} onPosition={(id,time) => {
+        positionsRef.current.set(id,time);
+        const media = feedRef.current?.querySelector<HTMLVideoElement>(`video[data-index="${activeIndex}"]`);
+        if(media && Math.abs(media.currentTime-time)>0.5) media.currentTime = time;
+      }} onClose={() => setViewerVideo(null)} />}
+
       {/* Comments Drawer */}
-      {commentVideo && (
+      {commentVideo && !viewerVideo && (
         <CommentsSheet
           videoId={commentVideo.id}
           videoOwnerId={commentVideo.user_id}

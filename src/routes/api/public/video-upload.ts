@@ -72,14 +72,10 @@ export const Route = createFileRoute("/api/public/video-upload")({
         if (input.action === "create") {
           const blocked = uploadBlockReason(input.seconds, input.bytes);
           if (blocked) return json({ error: blocked }, 400);
-          // Same daily limit the database enforces on publish, checked first so nobody uploads a file in vain.
-          const { data: settings } = await db.from("app_public_settings").select("daily_upload_limit").eq("id", 1).maybeSingle();
-          const limit = settings?.daily_upload_limit ?? 0;
-          if (limit > 0) {
-            const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
-            const { count } = await db.from("videos").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", dayStart.toISOString());
-            if ((count ?? 0) >= limit) return json({ error: "Aaj ki limit khatam ho gay" }, 400);
-          }
+          const { data: allowances, error: allowanceError } = await db.rpc("get_post_allowances");
+          if (allowanceError) return json({ error: "Today's remaining posts could not load. Please retry." }, 503);
+          if (!allowances?.some(row => row.post_type === "video" && row.remaining > 0)) return json({ error: "You have used today's video post. You can post again tomorrow." }, 400);
+
           const requestId = input.requestId ?? crypto.randomUUID();
           const { data: previous } = await supabaseAdmin.from("video_upload_tickets").select("user_id,bunny_video_id").eq("id", requestId).maybeSingle();
           if (previous && previous.user_id !== userId) return json({ error: "This upload belongs to another account." }, 403);

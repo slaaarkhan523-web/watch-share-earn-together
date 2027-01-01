@@ -1,7 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { deleteVoiceMedia } from "@/lib/voice-client";
-import { PHOTO_TEXT, photoSize } from "@/lib/chat-rules";
 
 export type ChatMessage = Tables<"messages">;
 export type ChatPerson = { id: string; username: string; display_name: string; avatar_url: string | null };
@@ -45,24 +44,10 @@ export async function sendText(me: string, peer: string, text: string): Promise<
   return data;
 }
 
-async function shrinkPhoto(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const { width, height } = photoSize(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width; canvas.height = height;
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Photo could not be read"))), "image/jpeg", 0.8));
-}
-
-export async function sendPhoto(me: string, peer: string, file: File): Promise<ChatMessage> {
-  const blob = await shrinkPhoto(file);
-  const path = `${me}/${crypto.randomUUID()}.jpg`;
-  const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, blob, { contentType: "image/jpeg" });
-  if (uploadError) throw new Error("Photo could not be sent");
-  const { data, error } = await supabase.from("messages").insert({ sender_id: me, recipient_id: peer, content: PHOTO_TEXT, image_path: path }).select().single();
-  if (error) throw new Error("Photo could not be sent");
-  return data;
+/** New chat photos use Bunny; the signed-URL reader below preserves old messages. */
+export async function sendPhoto(_me: string, peer: string, file: File): Promise<ChatMessage> {
+  const { sendChatMedia } = await import('./chat-media-client');
+  return sendChatMedia(peer, { id: crypto.randomUUID(), file, kind: 'photo', duration: 0 }, () => {}, new AbortController().signal);
 }
 
 export async function photoUrl(path: string): Promise<string | null> {

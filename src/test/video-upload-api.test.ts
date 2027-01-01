@@ -2,7 +2,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { Route } from "@/routes/api/public/video-upload";
 const mocks = vi.hoisted(() => ({ insert: vi.fn(), get: vi.fn(), create: vi.fn(), remove: vi.fn(), owner: "owner", existing: false }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "owner" } }, error: null }) }, from: (name: string) => {
+vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc: async () => ({ data: [{ post_type: "video", remaining: 1 }], error: null }), auth: { getUser: async () => ({ data: { user: { id: "owner" } }, error: null }) }, from: (name: string) => {
   const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: name === "videos" ? mocks.existing ? { id: "existing" } : null : { daily_upload_limit: 0 } }), insert: mocks.insert };
   return chain;
 } }) }));
