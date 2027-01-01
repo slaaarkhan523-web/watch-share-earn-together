@@ -83,8 +83,9 @@
 - [ ] Physical Android recording requires a fresh packaged app; unavailable here.
 
 # Separate post limits and media viewers
-- [ ] Add atomic Pakistan-day per-type successful-post ledger and private admin limits.
-- [ ] Connect remaining counts and three admin controls; remove old combined-limit checks.
-- [ ] Add Bunny chat photo/video uploads, cancellation, progress, retry and safe cleanup.
-- [ ] Add shared full-screen chat/post viewer with zoom, seek, sound, adjacent media and retained origin.
-- [ ] Run regression tests, database checks and browser checks; save changes.
+- [x] Atomic Pakistan-day successful-post ledger, independent defaults 1/1/1, zero closure and no allowance restoration after deletion. Exact migration rules passed isolated PostgreSQL tests; live schema and access rules verified.
+- [x] Remaining counts refresh before posting; three Main Admin controls pass save tests, with no private limits downloaded by ordinary users.
+- [x] Bunny chat photo/video upload, progress, cancel, retained Retry and safe per-side cleanup. API and PostgreSQL tests passed; two isolated browser conversations passed gallery sends, simulated live delivery and cancellation.
+- [x] Shared photo/text/video viewer: double-tap zoom, adjacent media, sound, pause, seek, load-error Retry and retained origins. Both participant viewers and feed/profile/search entry points passed browser checks; old text/photo/voice messages remain intact.
+- [x] All 264 regression tests passed; final code checks and save completed. No real user messages or posts were created or deleted.
+- [ ] Physical Android gestures and live attachment uploads with real user sessions were not exercised: disposable-account creation was declined. Requires an owner-approved phone/session check after publishing and packaging.
