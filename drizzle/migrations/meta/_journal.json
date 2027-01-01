@@ -288,6 +288,13 @@
       "when": 1798818982157,
       "tag": "0040_video_search_by_caption_and_creator",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798820200990,
+      "tag": "0041_photo_posts_on_bunny_storage",
+      "breakpoints": true
     }
   ]
 }

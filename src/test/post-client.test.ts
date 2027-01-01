@@ -1,18 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { publishPhotoPost, publishTextPost, textPostError } from "@/lib/post-client";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), insert: vi.fn(), upload: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), getSession: vi.fn(), insert: vi.fn(), upload: vi.fn(), compress: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
-  auth: { getUser: mocks.getUser },
+  auth: { getUser: mocks.getUser, getSession: mocks.getSession },
   from: () => ({ insert: mocks.insert }),
-  storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) },
+  storage: { from: () => ({ upload: mocks.upload }) },
 } }));
+vi.mock("@/lib/photo-compress", () => ({ compressPhoto: mocks.compress }));
+const small = new Blob(["small"], { type: "image/jpeg" });
+const reply = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getUser.mockResolvedValue({ data: { user: { id: "person-1" } } });
+  mocks.getSession.mockResolvedValue({ data: { session: { access_token: "token-1" } } });
   mocks.insert.mockResolvedValue({ error: null });
-  mocks.upload.mockResolvedValue({ error: null });
-  mocks.remove.mockResolvedValue({ error: null });
+  mocks.compress.mockResolvedValue(small);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ ok: true }, 200)));
 });
 describe("Text and photo publishing", () => {
   it("requires nonempty text and allows up to 2000 characters", () => {
@@ -23,36 +27,37 @@ describe("Text and photo publishing", () => {
   it("publishes trimmed text as a text post owned by the signed-in person", async () => {
     await publishTextPost("  Hello For You  ");
     expect(mocks.insert).toHaveBeenCalledWith({ user_id: "person-1", title: "Hello For You", video_url: "", post_type: "text" });
-    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
   it("requires sign-in before either kind of post is saved", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null } });
+    mocks.getSession.mockResolvedValue({ data: { session: null } });
     await expect(publishTextPost("Hello")).rejects.toThrow("Sign in to publish a post.");
     await expect(publishPhotoPost(new File(["photo"], "photo.png", { type: "image/png" }))).rejects.toThrow("Sign in to publish a post.");
     expect(mocks.insert).not.toHaveBeenCalled();
-    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
-  it.each(["image/jpeg", "image/png", "image/webp"])("uploads %s into the owner's folder and saves the photo post", async (type) => {
+  it.each(["image/jpeg", "image/png", "image/webp"])("compresses %s and sends only the compressed photo to the backend, never to Lovable Storage", async (type) => {
     const file = new File(["photo"], "photo", { type });
     await publishPhotoPost(file);
-    const path = mocks.upload.mock.calls[0]?.[0] as string;
-    expect(path).toMatch(/^person-1\/[\w-]+\.(jpg|png|webp)$/);
-    expect(mocks.upload).toHaveBeenCalledWith(path, file, { contentType: type, upsert: false });
-    expect(mocks.insert).toHaveBeenCalledWith({ user_id: "person-1", title: "", video_url: "", storage_path: path, post_type: "photo" });
+    expect(mocks.compress).toHaveBeenCalledWith(file);
+    expect(fetch).toHaveBeenCalledWith("/api/public/photo-upload", { method: "POST", headers: { Authorization: "Bearer token-1", "Content-Type": "image/jpeg" }, body: small });
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.insert).not.toHaveBeenCalled();
   });
   it("rejects unsupported and empty photos without uploading", async () => {
     await expect(publishPhotoPost(new File(["photo"], "photo.gif", { type: "image/gif" }))).rejects.toThrow("Please choose a photo.");
     await expect(publishPhotoPost(new File([], "photo.png", { type: "image/png" }))).rejects.toThrow("Please choose a photo.");
-    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
-  it("shows the storage error and does not save a broken post", async () => {
-    mocks.upload.mockResolvedValue({ error: { message: "Photo exceeds storage limit" } });
-    await expect(publishPhotoPost(new File(["photo"], "photo.png", { type: "image/png" }))).rejects.toThrow("Photo exceeds storage limit");
-    expect(mocks.insert).not.toHaveBeenCalled();
+  it("shows the exact upload error from the backend", async () => {
+    vi.mocked(fetch).mockResolvedValue(reply({ error: "The photo could not be uploaded: Bunny Storage answered HTTP 401 — Unauthorized." }, 502));
+    await expect(publishPhotoPost(new File(["photo"], "photo.png", { type: "image/png" }))).rejects.toThrow("The photo could not be uploaded: Bunny Storage answered HTTP 401 — Unauthorized.");
   });
-  it("removes the uploaded file when saving its post fails", async () => {
-    mocks.insert.mockResolvedValue({ error: { message: "Post could not be saved" } });
-    await expect(publishPhotoPost(new File(["photo"], "photo.png", { type: "image/png" }))).rejects.toThrow("Post could not be saved");
-    expect(mocks.remove).toHaveBeenCalledWith([mocks.upload.mock.calls[0]?.[0]]);
+  it("reports a lost connection and can be retried", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const file = new File(["photo"], "photo.png", { type: "image/png" });
+    await expect(publishPhotoPost(file)).rejects.toThrow("No connection. Check your internet and try again.");
+    await expect(publishPhotoPost(file)).resolves.toBeUndefined();
   });
 });

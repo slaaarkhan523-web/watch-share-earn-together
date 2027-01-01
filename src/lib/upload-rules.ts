@@ -29,8 +29,18 @@ export const isAllowedPhoto = (file: Picked) => matches(file, PHOTO_TYPES, /\.(j
 export const isAllowedVideo = (file: Picked) => matches(file, VIDEO_TYPES, /\.(mp4|mov|webm)$/i);
 
 /** The exact reason a transfer to Bunny Stream failed: its HTTP status and reply, or a network failure. */
-export function bunnyFailureMessage(step: string, status: number | null, body: string): string {
-  if (!status) return `${step}: no reply from Bunny Stream (network error). Check your internet and try again.`;
+export function bunnyFailureMessage(step: string, status: number | null, body: string, service = "Bunny Stream"): string {
+  if (!status) return `${step}: no reply from ${service} (network error). Check your internet and try again.`;
   const detail = body.replace(/\s+/g, " ").trim().slice(0, 300);
-  return `${step}: Bunny Stream answered HTTP ${status}${detail ? ` — ${detail}` : " with no details"}.`;
+  return `${step}: ${service} answered HTTP ${status}${detail ? ` — ${detail}` : " with no details"}.`;
+}
+
+/** Photos are resized before upload so a large camera picture never crashes the app. */
+export const PHOTO_MAX_WIDTH = 1920;
+export const PHOTO_QUALITY = 0.8;
+export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+export function photoTargetSize(width: number, height: number): { width: number; height: number } {
+  if (!(width > 0) || !(height > 0)) return { width: 0, height: 0 };
+  if (width <= PHOTO_MAX_WIDTH) return { width: Math.round(width), height: Math.round(height) };
+  return { width: PHOTO_MAX_WIDTH, height: Math.max(1, Math.round((height * PHOTO_MAX_WIDTH) / width)) };
 }

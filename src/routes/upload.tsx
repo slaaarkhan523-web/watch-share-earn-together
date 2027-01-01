@@ -151,7 +151,7 @@ function UploadPage() {
           {backButton}
           <Textarea aria-label="Write your post" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write something..." rows={8} maxLength={2000} autoFocus disabled={uploading} />
           {errorBox}
-          <Button type="button" disabled={!text.trim() || uploading} onClick={() => void publishPost()} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">{uploading ? "Posting…" : "Post"}</Button>
+          <Button type="button" disabled={!text.trim() || uploading} onClick={() => void publishPost()} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">{uploading ? "Posting…" : error ? "Retry" : "Post"}</Button>
         </div>
       )}
 
@@ -160,7 +160,7 @@ function UploadPage() {
           {backButton}
           {photoUrl && <img src={photoUrl} alt="Chosen photo" className="max-h-[60vh] w-full rounded-2xl border border-border object-contain" />}
           {errorBox}
-          <Button type="button" disabled={uploading} onClick={() => void publishPost()} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">{uploading ? "Posting…" : "Post"}</Button>
+          <Button type="button" disabled={uploading} onClick={() => void publishPost()} className="bg-sidoo-gradient h-11 w-full font-bold text-primary-foreground">{uploading ? "Posting…" : error ? "Retry" : "Post"}</Button>
         </div>
       )}
 

@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { bunnyConfig } from '@/lib/bunny.server';
+import { deleteBunnyPhoto, ownPhotoPath } from '@/lib/bunny-storage.server';
 
 /** Caller identity is verified by the route before this operation. */
 export async function removeOwnedVideo(db: SupabaseClient<Database>, userId: string, id: string): Promise<{ ok: true } | { error: string; status: number }> {
-  const { data: video, error } = await db.from('videos').select('id,user_id,bunny_video_id,storage_path').eq('id', id).maybeSingle();
+  const { data: video, error } = await db.from('videos').select('id,user_id,bunny_video_id,storage_path,post_type,video_url').eq('id', id).maybeSingle();
   if (error) return { error: error.message, status: 503 };
   if (!video) return { ok: true }; // A lost success reply can safely be retried.
   if (video.user_id !== userId) return { error: 'You can only delete your own video.', status: 403 };
@@ -19,6 +20,11 @@ export async function removeOwnedVideo(db: SupabaseClient<Database>, userId: str
         return { error: `Bunny could not delete the video (HTTP ${response.status}). Please retry.`, status: 502 };
       }
     } catch { return { error: 'No connection to Bunny. Please retry.', status: 503 }; }
+  }
+  const photoPath = video.post_type === 'photo' ? ownPhotoPath(video.video_url ?? '', userId) : null;
+  if (photoPath) {
+    const removed = await deleteBunnyPhoto(photoPath);
+    if (!removed.ok) return { error: removed.status ? `Bunny could not delete the photo (HTTP ${removed.status}). Please retry.` : 'No connection to Bunny. Please retry.', status: removed.status ? 502 : 503 };
   }
   if (video.storage_path) {
     const { error: fileError } = await db.storage.from('videos').remove([video.storage_path]);
