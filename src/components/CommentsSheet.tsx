@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
 import { addComment, COMMENT_LIMIT, fetchComments, removeComment, type VideoComment } from "@/lib/social-client";
 import { canDeleteComment, MAX_COMMENT_LENGTH, timeAgo } from "@/lib/social-rules";
+import { ProfileLink } from "@/components/ProfileLink";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Button } from "@/components/ui/button";
@@ -80,10 +81,10 @@ export function CommentsSheet({ videoId, videoOwnerId, onClose, onCount }: { vid
                   const name = c.person?.display_name || c.person?.username || "Sidoo user";
                   return (
                     <li key={c.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5">
-                      <UserAvatar size="sm" name={name} url={c.person?.avatar_url ?? null} />
+                      <ProfileLink userId={c.user_id} name={name}><UserAvatar size="sm" name={name} url={c.person?.avatar_url ?? null} /></ProfileLink>
                       <div className="min-w-0 rounded-lg bg-secondary/70 p-2.5 text-xs">
                         <p className="flex items-baseline gap-2">
-                          <span className="truncate font-bold text-foreground">{name}</span>
+                          <ProfileLink userId={c.user_id} name={name} className="truncate font-bold text-foreground">{name}</ProfileLink>
                           <time dateTime={c.created_at} className="shrink-0 text-[10px] text-muted-foreground">{timeAgo(c.created_at)}</time>
                         </p>
                         <p className="mt-0.5 whitespace-pre-wrap break-words text-muted-foreground">{c.content}</p>

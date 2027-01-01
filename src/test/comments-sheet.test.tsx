@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   listeners: [] as { event: string; filter: string; callback: () => void }[],
 }));
 
+vi.mock("@/components/ProfileLink", () => ({ ProfileLink: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
 vi.mock("@/lib/app-context", () => ({
   useApp: () => ({
     user: { id: "owner" },

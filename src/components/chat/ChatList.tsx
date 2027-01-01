@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { deleteChat, fetchChatList, fetchPeople, type ChatPerson, type ChatSummary } from "@/lib/chat-client";
 import { chatListTime, newestChatsFirst } from "@/lib/chat-rules";
 import { Input } from "@/components/ui/input";
+import { ProfileLink } from "@/components/ProfileLink";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ChatTicks } from "@/components/chat/ChatTicks";
@@ -62,11 +63,11 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
       <ul className="mt-4 space-y-2">
         {active.map(({ chat, person }) => (
           <li key={person.id} className="flex items-center gap-1">
-            <button type="button" className={box} onClick={() => onOpen(person)}>
-              <ChatAvatar name={person.display_name || person.username} url={person.avatar_url} />
+            <div className={box}>
+              <ProfileLink userId={person.id} name={person.display_name || person.username}><ChatAvatar name={person.display_name || person.username} url={person.avatar_url} /></ProfileLink>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-semibold text-foreground">{person.display_name || person.username}</span>
+                  <ProfileLink userId={person.id} name={person.display_name || person.username} className="truncate font-semibold text-foreground">{person.display_name || person.username}</ProfileLink>
                   <time className={`shrink-0 text-[11px] ${chat.unread > 0 ? "font-bold text-primary" : "text-muted-foreground"}`}>{chatListTime(chat.created_at)}</time>
                 </span>
                 <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
@@ -75,8 +76,8 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
                 </span>
               </span>
               {chat.unread > 0 && <span aria-label={`${chat.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sidoo-green px-1.5 text-[11px] font-bold text-background">{chat.unread}</span>}
-              <span className={pill}>Chat</span>
-            </button>
+              <button type="button" className={pill} aria-label={`Chat with ${person.display_name || person.username}`} onClick={() => onOpen(person)}>Chat</button>
+            </div>
             <button type="button" aria-label={`Delete chat with ${person.display_name || person.username}`} className="shrink-0 rounded-full p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" onClick={() => setRemoving(person)}>
               <Trash2 className="h-4 w-4" />
             </button>
@@ -84,14 +85,14 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
         ))}
         {others.map((person) => (
           <li key={person.id} className="flex">
-            <button type="button" className={box} onClick={() => onOpen(person)}>
-              <ChatAvatar name={person.display_name || person.username} url={person.avatar_url} />
+            <div className={box}>
+              <ProfileLink userId={person.id} name={person.display_name || person.username}><ChatAvatar name={person.display_name || person.username} url={person.avatar_url} /></ProfileLink>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-foreground">{person.display_name || person.username}</span>
+                <ProfileLink userId={person.id} name={person.display_name || person.username} className="block truncate font-semibold text-foreground">{person.display_name || person.username}</ProfileLink>
                 <span className="block truncate text-sm text-muted-foreground">@{person.username} · No messages yet</span>
               </span>
-              <span className={pill}>Chat</span>
-            </button>
+              <button type="button" className={pill} aria-label={`Chat with ${person.display_name || person.username}`} onClick={() => onOpen(person)}>Chat</button>
+            </div>
           </li>
         ))}
       </ul>

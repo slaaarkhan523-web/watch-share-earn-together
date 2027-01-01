@@ -9,6 +9,9 @@ import { AuthModal } from "@/components/AuthModal";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { loadPeople, type Person } from "@/lib/social-client";
+import { ProfileLink } from "@/components/ProfileLink";
+import { UserAvatar } from "@/components/UserAvatar";
 import { APP_NOTIFICATION_TYPES, isAppNotification, prependNotification, appAlertFilter } from "@/lib/notification-list";
 
 export const Route = createFileRoute("/notifications")({
@@ -27,7 +30,9 @@ export const Route = createFileRoute("/notifications")({
 
 function NotificationsPage() {
   const { user, setAuthModalOpen } = useApp();
+  const [people, setPeople] = useState(new Map<string, Person>());
   const [items, setItems] = useState<Tables<"notifications">[]>([]);
+  useEffect(() => { let live = true; void loadPeople(items.flatMap(n => n.actor_id ? [n.actor_id] : [])).then(p => { if (live) setPeople(p); }).catch(() => { if (live) setPeople(new Map()); }); return () => { live = false; }; }, [items]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -92,6 +97,7 @@ function NotificationsPage() {
         ) : (
           items.map((n) => (
             <div key={n.id} className="rounded-xl border border-border bg-card p-3.5">
+              {n.actor_id && people.get(n.actor_id) && <ProfileLink userId={n.actor_id} name={people.get(n.actor_id)!.display_name || people.get(n.actor_id)!.username} className="mb-2 flex items-center gap-2"><UserAvatar size="sm" name={people.get(n.actor_id)!.display_name || people.get(n.actor_id)!.username} url={people.get(n.actor_id)!.avatar_url} /><span className="text-sm font-bold">{people.get(n.actor_id)!.display_name || people.get(n.actor_id)!.username}</span></ProfileLink>}
               {n.type === "broadcast" && <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Sidoo Team</p>}
               <p className="text-sm font-bold text-foreground">{n.title}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>

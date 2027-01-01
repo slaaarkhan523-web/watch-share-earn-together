@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   BadgeCheck,
   Bell,
-  Film,
   Settings,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +15,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileAvatarEditor } from "@/components/ProfileAvatarEditor";
 import { ProfileListScreen } from "@/components/ProfileLists";
+import { VideoGrid } from "@/components/VideoGrid";
 import { profileList } from "@/lib/social-rules";
 
 export const Route = createFileRoute("/profile")({
@@ -35,8 +35,10 @@ export const Route = createFileRoute("/profile")({
 
 function ProfilePage() {
   const { user, profile, setAuthModalOpen, refreshProfile } = useApp();
-  const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
-  const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number }>>([]);
+  const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; post_type: string }>>([]);
+  const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; post_type: string }>>([]);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => { const refresh = () => setRevision(n => n + 1); window.addEventListener("sidoo-video-deleted", refresh); return () => window.removeEventListener("sidoo-video-deleted", refresh); }, []);
   const [unread, setUnread] = useState(0);
   const { list } = Route.useSearch();
   const openList = user && profile ? profileList(list, true) : null;
@@ -50,24 +52,24 @@ function ProfilePage() {
       .then(async ({ data }) => {
         const ids = (data ?? []).map((r) => r.video_id);
         if (ids.length === 0) { setSavedVideos([]); return; }
-        const { data: vids } = await supabase.from("videos").select("id, title, views_count, likes_count").in("id", ids).eq("is_removed", false);
+        const { data: vids } = await supabase.from("videos").select("id, title, views_count, likes_count, video_url, post_type").in("id", ids).eq("is_removed", false);
         setSavedVideos(ids.map((id) => (vids ?? []).find((v) => v.id === id)).filter((v): v is NonNullable<typeof v> => Boolean(v)));
       });
     void supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false).in("type", APP_NOTIFICATION_TYPES)
       .then(({ count }) => setUnread(count ?? 0));
-  }, [user]);
+  }, [user, revision]);
 
   useEffect(() => {
     if (!user) return;
     void supabase
       .from("videos")
-      .select("id, title, views_count, likes_count")
+      .select("id, title, views_count, likes_count, video_url, post_type")
       .eq("user_id", user.id)
       .eq("is_removed", false)
       .order("created_at", { ascending: false })
       .limit(100)
       .then(({ data }) => setMyVideos(data ?? []));
-  }, [user]);
+  }, [user, revision]);
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
@@ -115,6 +117,7 @@ function ProfilePage() {
             <p className="text-xs text-muted-foreground">@{profile.username}</p>
             {profile.bio && <p className="mt-1.5 max-w-xs text-xs text-muted-foreground">{profile.bio}</p>}
 
+            <Button asChild variant="secondary" className="mt-3"><Link to="/settings">Edit Profile</Link></Button>
             <div className="mt-4 grid w-full grid-cols-4 gap-2 rounded-2xl border border-border bg-card p-3">
               <div>
                 <p className="text-base font-extrabold text-foreground">{myVideos.length}</p>
@@ -142,15 +145,7 @@ function ProfilePage() {
             {savedVideos.length === 0 ? (
               <p className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">No saved videos yet.</p>
             ) : (
-              <div className="grid grid-cols-3 gap-2">
-                {savedVideos.map((v) => (
-                  <div key={v.id} className="rounded-xl border border-border bg-card p-2.5">
-                    <Film className="h-5 w-5 text-primary" />
-                    <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
-                    <p className="text-[10px] text-muted-foreground">{v.likes_count} likes · {v.views_count} views</p>
-                  </div>
-                ))}
-              </div>
+              <VideoGrid videos={savedVideos} />
             )}
           </div>
 
@@ -162,15 +157,7 @@ function ProfilePage() {
                 No videos uploaded yet.
               </p>
             ) : (
-              <div className="grid grid-cols-3 gap-2">
-                {myVideos.map((v) => (
-                  <div key={v.id} className="rounded-xl border border-border bg-card p-2.5">
-                    <Film className="h-5 w-5 text-primary" />
-                    <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
-                    <p className="text-[10px] text-muted-foreground">{v.views_count} views</p>
-                  </div>
-                ))}
-              </div>
+              <VideoGrid videos={myVideos} ownerId={user.id} />
             )}
           </div>
         </>

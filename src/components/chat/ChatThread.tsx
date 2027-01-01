@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { ReportBlockButtons } from "@/components/SafetyActions";
+import { ProfileLink } from "@/components/ProfileLink";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ChatTicks } from "@/components/chat/ChatTicks";
@@ -145,9 +146,9 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
     <>
       <header className="sticky top-0 z-20 -mx-4 flex items-center gap-2 border-b border-border bg-background px-2 py-2">
         <Button size="icon" variant="ghost" aria-label="Back to chats" onClick={onBack}><ArrowLeft /></Button>
-        <ChatAvatar name={name} url={peer.avatar_url} online={online} />
+        <ProfileLink userId={peer.id} name={name}><ChatAvatar name={name} url={peer.avatar_url} online={online} /></ProfileLink>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-bold text-foreground">{name}</h1>
+          <ProfileLink userId={peer.id} name={name}><h1 className="truncate text-base font-bold text-foreground">{name}</h1></ProfileLink>
           <p aria-live="polite" className={`truncate text-xs ${typing || online ? "font-semibold text-sidoo-green" : "text-muted-foreground"}`}>{status}</p>
         </div>
         <ReportBlockButtons userId={peer.id} username={peer.username} />

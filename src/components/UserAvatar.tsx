@@ -1,3 +1,4 @@
+import { UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAvatarUrl } from "@/components/AvatarPhoto";
 
@@ -11,5 +12,5 @@ export function UserAvatar({ name, url, size = "md" }: { name: string; url: stri
   const box = `${SIZES[size]} shrink-0 rounded-full`;
   return photoUrl && !broken
     ? <img src={photoUrl} alt="" loading="lazy" onError={() => setBroken(true)} className={`${box} object-cover`} />
-    : <span aria-hidden="true" className={`${box} bg-sidoo-gradient flex items-center justify-center font-bold text-primary-foreground`}>{name.slice(0, 1).toUpperCase() || "?"}</span>;
+    : <span aria-hidden="true" className={`${box} bg-sidoo-gradient flex items-center justify-center font-bold text-primary-foreground`}>{url ? <UserRound className="h-4 w-4" /> : name.slice(0, 1).toUpperCase() || "?"}</span>;
 }

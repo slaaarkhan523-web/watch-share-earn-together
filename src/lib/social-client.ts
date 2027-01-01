@@ -59,11 +59,14 @@ export async function fetchLikes(ownerId: string, offset: number): Promise<LikeR
   return (data ?? []).map((row) => ({ key: row.id, userId: row.user_id, person: people.get(row.user_id) ?? null, videoTitle: row.videos.title || "Untitled video", created_at: row.created_at }));
 }
 
+let followingVersion = 0;
+export function getFollowingVersion() { return followingVersion; }
 export async function setFollow(me: string, target: string, follow: boolean): Promise<void> {
   const { error } = follow
     ? await supabase.from("follows").upsert({ follower_id: me, following_id: target }, { onConflict: "follower_id,following_id", ignoreDuplicates: true })
     : await supabase.from("follows").delete().eq("follower_id", me).eq("following_id", target);
   if (error) throw new Error(error.message);
+  followingVersion += 1;
 }
 
 export type VideoComment = { id: string; user_id: string; content: string; created_at: string; person: Person | null };

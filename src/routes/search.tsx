@@ -1,191 +1,76 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { BadgeCheck, Flame, Hash, Play, Search as SearchIcon, Users } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { Input } from "@/components/ui/input";
-import { AdMobBanner } from "@/components/AdMobComponents";
-import { BottomNav } from "@/components/BottomNav";
-import { ReportBlockButtons, useBlockedIds } from "@/components/SafetyActions";
-import { AuthModal } from "@/components/AuthModal";
-import { UserAvatar } from "@/components/UserAvatar";
-
-export const Route = createFileRoute("/search")({
-  head: () => ({
-    meta: [
-      { title: "Search — Sidoo" },
-      { name: "description", content: "Discover trending short videos, creators, and hashtags on Sidoo." },
-      { property: "og:title", content: "Search — Sidoo" },
-      { property: "og:description", content: "Discover trending short videos, creators, and hashtags on Sidoo." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+import { useState } from 'react';
+import { createFileRoute } from '@tanstack/react-router';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Search as SearchIcon } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useApp } from '@/lib/app-context';
+import { setFollow } from '@/lib/social-client';
+import { safePeopleSearch } from '@/lib/search-rules';
+import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { AdMobBanner } from '@/components/AdMobComponents';
+import { BottomNav } from '@/components/BottomNav';
+import { ReportBlockButtons, useBlockedIds } from '@/components/SafetyActions';
+import { AuthModal } from '@/components/AuthModal';
+import { UserAvatar } from '@/components/UserAvatar';
+import { ProfileLink } from '@/components/ProfileLink';
+import { VideoGrid } from '@/components/VideoGrid';
+export const Route = createFileRoute('/search')({
+  validateSearch: (s: Record<string, unknown>): { q?: string; tab?: string } => ({ ...(typeof s['q'] === 'string' ? { q: s['q'] } : {}), ...(typeof s['tab'] === 'string' ? { tab: s['tab'] } : {}) }),
+  head: () => ({ meta: [{ title: 'Search — Sidoo' }, { name: 'description', content: 'Search Sidoo users, videos, captions and hashtags.' }, { property: 'og:title', content: 'Search — Sidoo' }, { property: 'og:description', content: 'Search Sidoo users, videos, captions and hashtags.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
   component: SearchPage,
 });
-
-const TRENDING_TAGS = ["#sidoo", "#pakistan", "#cricket", "#streetfood", "#funny", "#travel", "#music", "#tech"];
-
 function SearchPage() {
-  const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<"videos" | "users" | "hashtags">("videos");
+  const { q = '', tab = 'users' } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { user, setAuthModalOpen, refreshProfile } = useApp();
+  const client = useQueryClient();
   const blocked = useBlockedIds();
-  const [videos, setVideos] = useState<Array<{ id: string; title: string; views_count: number; category: string; hashtags: string[] }>>([]);
-  const [users, setUsers] = useState<Array<{ id: string; username: string; display_name: string; avatar_url: string | null; followers_count: number; is_verified: boolean; featured_until: string | null }>>([]);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => {
-    const run = async () => {
-      const q = query.trim();
-      let vq = supabase
-        .from("videos")
-        .select("id, title, views_count, category, hashtags")
-        .eq("is_removed", false)
-        .order("views_count", { ascending: false })
-        .limit(20);
-      if (q) vq = vq.ilike("title", `%${q}%`);
-      const { data: vData } = await vq;
-      setVideos(vData ?? []);
-
-      let uq = supabase
-        .from("profiles_public")
-        .select("id, username, display_name, avatar_url, followers_count, is_verified, featured_until")
-        .order("featured_until", { ascending: false, nullsFirst: false })
-        .order("followers_count", { ascending: false })
-        .limit(20);
-      const safe = q.replace(/[^\p{L}\p{N} _-]/gu, "").trim();
-      if (safe) uq = uq.or(`username.ilike.%${safe}%,display_name.ilike.%${safe}%`);
-      const { data: uData } = await uq;
-      setUsers(
-        (uData ?? []).map((u) => ({
-          id: u.id ?? "",
-          username: u.username ?? "",
-          display_name: u.display_name ?? "",
-          avatar_url: u.avatar_url ?? null,
-          followers_count: u.followers_count ?? 0,
-          is_verified: u.is_verified ?? false,
-          featured_until: u.featured_until,
-        })),
-      );
-    };
-    void run();
-  }, [query]);
-
-  return (
-    <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-4">
-      <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search videos, creators, #hashtags..."
-          className="pl-9"
-        />
-      </div>
-
-      <div className="mt-4 flex gap-2">
-        {(["videos", "users", "hashtags"] as const).map((tKey) => (
-          <button
-            key={tKey}
-            type="button"
-            onClick={() => setTab(tKey)}
-            className={`flex-1 rounded-lg py-2 text-xs font-bold capitalize transition-colors ${
-              tab === tKey ? "bg-sidoo-gradient text-primary-foreground" : "bg-secondary text-muted-foreground"
-            }`}
-          >
-            {tKey}
-          </button>
-        ))}
-      </div>
-
-      {tab === "hashtags" && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {TRENDING_TAGS.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => {
-                setQuery(tag.replace("#", ""));
-                setTab("videos");
-              }}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-sidoo-cyan"
-            >
-              <Hash className="h-3.5 w-3.5" />
-              {tag.replace("#", "")}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {tab === "videos" && (
-        <div className="mt-4 space-y-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-            <Flame className="h-4 w-4 text-primary" />
-            <span>Trending Videos</span>
-          </div>
-          {videos.length === 0 ? (
-            <p className="rounded-xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
-              No matching videos yet. Upload the first one!
-            </p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              {videos.map((v) => (
-                <Link
-                  key={v.id}
-                  to="/"
-                  className="flex flex-col justify-between rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/60"
-                >
-                  <div className="flex h-28 items-center justify-center rounded-lg bg-secondary/70">
-                    <Play className="h-8 w-8 text-primary" />
-                  </div>
-                  <div className="mt-2">
-                    <p className="line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {v.views_count} views • {v.category}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === "users" && (
-        <div className="mt-4 space-y-2">
-          {!query.trim() && <h2 className="text-xs font-bold text-muted-foreground">Suggested Users</h2>}
-          {users.length === 0 ? (
-            <p className="rounded-xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
-              No creators found.
-            </p>
-          ) : (
-            users.filter((u) => !blocked.has(u.id)).map((u) => (
-              <div
-                key={u.id}
-                className="flex items-center justify-between rounded-xl border border-border bg-card p-3"
-              >
-                <div className="flex items-center gap-3">
-                  <UserAvatar name={u.display_name || u.username} url={u.avatar_url} />
-                  <div>
-                    <div className="flex items-center gap-1">
-                      <span className="text-sm font-bold text-foreground">{u.display_name || u.username}</span>
-                      {u.is_verified && <BadgeCheck className="h-4 w-4 text-sidoo-cyan" />}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      @{u.username} • {u.followers_count} followers
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1"><ReportBlockButtons userId={u.id} username={u.username} /></div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      <div className="mt-6">
-        <AdMobBanner placement="Search" />
-      </div>
-      <BottomNav />
-      <AuthModal />
+  const usersTab = tab !== 'videos';
+  const results = useInfiniteQuery({
+    queryKey: ['social-search', q, user?.id],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      let usersQuery = supabase.from('profiles_public').select('id,username,display_name,avatar_url').order('display_name').order('id').range(pageParam, pageParam + 29);
+      const safe = safePeopleSearch(q);
+      if (safe) usersQuery = usersQuery.or(`username.ilike.%${safe}%,display_name.ilike.%${safe}%`);
+      const [people, clips] = await Promise.all([usersQuery, supabase.rpc('search_social_videos', { p_query: q.trim().slice(0, 100), p_offset: pageParam, p_limit: 30 })]);
+      if (people.error) throw new Error(people.error.message);
+      if (clips.error) throw new Error(clips.error.message);
+      const ids = (people.data ?? []).flatMap(p => p.id ? [p.id] : []);
+      const { data: follows, error } = user && ids.length ? await supabase.from('follows').select('following_id').eq('follower_id', user.id).in('following_id', ids) : { data: [], error: null };
+      if (error) throw new Error(error.message);
+      return { users: people.data ?? [], videos: clips.data ?? [], followed: new Set((follows ?? []).map(f => f.following_id)) };
+    },
+    getNextPageParam: (last, pages) => last.users.length === 30 || last.videos.length === 30 ? pages.reduce((n, p) => n + Math.max(p.users.length, p.videos.length), 0) : undefined,
+  });
+  const toggle = async (id: string) => {
+    if (!user) { setAuthModalOpen(true); return; }
+    setBusy(id);
+    try { await setFollow(user.id, id, !followedIds.has(id)); await Promise.all([results.refetch(), refreshProfile(), client.invalidateQueries({ queryKey: ['user-profile'] })]); }
+    catch (cause) { toast.error(cause instanceof Error ? cause.message : 'Could not update follow'); }
+    finally { setBusy(null); }
+  };
+  const followedIds = new Set(results.data?.pages.flatMap(p => [...p.followed]) ?? []);
+  const people = [...new Map((results.data?.pages.flatMap(p => p.users) ?? []).filter(p => p.id && !blocked.has(p.id)).map(p => [p.id, p])).values()];
+  const videos = [...new Map((results.data?.pages.flatMap(p => p.videos) ?? []).map(p => [p.id, p])).values()];
+  return <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-4">
+    <div className="relative"><SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search" value={q} onChange={e => { void navigate({ search: { q: e.target.value, tab }, replace: true }); }} placeholder="Search" className="pl-9" /></div>
+    <div role="tablist" aria-label="Search results" className="mt-4 flex gap-2">{['users', 'videos'].map(key => <button key={key} type="button" role="tab" aria-selected={usersTab === (key === 'users')} onClick={() => void navigate({ search: { q, tab: key }, replace: true })} className={`flex-1 rounded-lg py-2 text-xs font-bold capitalize ${usersTab === (key === 'users') ? 'bg-sidoo-gradient text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>{key === 'users' ? 'Users' : 'Videos'}</button>)}</div>
+    <div className="mt-4 space-y-2">
+      {results.isPending ? <p className="py-6 text-center text-sm text-muted-foreground">Searching…</p> : results.isError ? <div role="alert"><p>Search could not be loaded.</p><Button onClick={() => void results.refetch()}>Retry</Button></div> : (usersTab ? people.length === 0 : videos.length === 0) ? <p className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">No results found</p> : usersTab ? people.map(p => {
+        if (!p.id) return null;
+        const name = p.display_name || p.username || 'Sidoo user'; const followed = followedIds.has(p.id);
+        return <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border bg-card p-3">
+          <ProfileLink userId={p.id} name={name} className="flex min-w-0 items-center gap-3"><UserAvatar name={name} url={p.avatar_url} /><span className="min-w-0"><span className="block truncate text-sm font-bold">{name}</span><span className="block truncate text-xs text-muted-foreground">@{p.username}</span></span></ProfileLink>
+          <div className="flex items-center">{p.id !== user?.id && <Button size="sm" variant={followed ? 'secondary' : 'default'} disabled={busy === p.id} onClick={() => void toggle(p.id!)}>{followed ? 'Unfollow' : 'Follow'}</Button>}<ReportBlockButtons userId={p.id} username={p.username ?? ''} /></div>
+        </div>;
+      }) : <VideoGrid videos={videos} query={q} />}
+      {results.hasNextPage && <Button variant="outline" disabled={results.isFetchingNextPage} onClick={() => void results.fetchNextPage()}>{results.isFetchingNextPage ? 'Loading…' : 'Load more'}</Button>}
     </div>
-  );
+    <div className="mt-6"><AdMobBanner placement="Search" /></div><BottomNav /><AuthModal />
+  </div>;
 }

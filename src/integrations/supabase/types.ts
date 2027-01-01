@@ -2022,6 +2022,28 @@ export type Database = {
         Args: { p_decision: string; p_id: string; p_reason?: string }
         Returns: boolean
       }
+      search_social_videos: {
+        Args: { p_limit?: number; p_offset?: number; p_query?: string }
+        Returns: {
+          category: string
+          comments_count: number
+          created_at: string
+          description: string
+          featured_until: string
+          hashtags: string[]
+          id: string
+          likes_count: number
+          music_name: string
+          post_type: string
+          saves_count: number
+          shares_count: number
+          storage_path: string
+          title: string
+          user_id: string
+          video_url: string
+          views_count: number
+        }[]
+      }
       touch_chat_presence: {
         Args: Record<PropertyKey, never>
         Returns: undefined

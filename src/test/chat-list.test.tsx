@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   fetchChatList: vi.fn(),
   listeners: [] as { event: string; filter: string; callback: () => void }[],
 }));
+vi.mock("@/components/ProfileLink", () => ({ ProfileLink: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
 vi.mock("@/lib/chat-client", () => ({
   fetchChatList: mocks.fetchChatList,
   fetchPeople: async () => [
@@ -40,7 +41,7 @@ it("moves a chat to the top when an incoming message refreshes the open list", a
     summary("b", "2026-12-20T04:00:00Z"), summary("a", "2026-12-20T05:00:00Z"),
   ]);
   render(<ChatList me="me" blocked={new Set()} onOpen={() => {}} />);
-  await screen.findByRole("button", { name: /Ali.*Hello.*Chat/ });
+  await screen.findByRole("button", { name: "Chat with Ali" });
   expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
     expect.stringContaining("Ali"), expect.stringContaining("Sara"),
   ]);

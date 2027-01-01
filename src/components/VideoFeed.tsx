@@ -24,6 +24,7 @@ import { shareSidoo } from "@/lib/sidoo-share";
 import { FeedPlayback } from "@/components/FeedPlayback";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CommentsSheet } from "@/components/CommentsSheet";
+import { getFollowingVersion, setFollow } from "@/lib/social-client";
 import { DeleteVideo } from "@/components/DeleteVideo";
 import { ProfileLink, SocialBack } from "@/components/ProfileLink";
 import type { PostType } from "@/lib/post-client";
@@ -76,7 +77,7 @@ export function resetFeedCache() {
 type FeedProps = { following?: boolean; initialId?: string; ownerId?: string; query?: string };
 export function VideoFeed(props: FeedProps) {
   const { user } = useApp();
-  const key = JSON.stringify([user?.id ?? 'guest', Boolean(props.following), props.initialId, props.ownerId, props.query]);
+  const key = JSON.stringify([user?.id ?? 'guest', Boolean(props.following), props.following ? getFollowingVersion() : 0, props.initialId, props.ownerId, props.query]);
   return <SocialFeed key={key} cacheKey={key} {...props} />;
 }
 
@@ -226,7 +227,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
     const offset = feedCache.offset;
     try {
       setFeedError('');
-      const { data: page, error } = await supabase.rpc('browse_social_videos', { p_following: following, ...(ownerId ? { p_owner: ownerId } : {}), p_query: query ?? '', p_offset: feedCache.offset, p_limit: FEED_PAGE });
+      const { data: page, error } = initialId && query && !ownerId ? await supabase.rpc('search_social_videos', { p_query: query, p_offset: feedCache.offset, p_limit: FEED_PAGE }) : await supabase.rpc('browse_social_videos', { p_following: following, ...(ownerId ? { p_owner: ownerId } : {}), p_query: query ?? '', p_offset: feedCache.offset, p_limit: FEED_PAGE });
       if (error) throw new Error(error.message);
       feedCache.offset += page?.length ?? 0;
       if (!page || page.length < FEED_PAGE) feedCache.exhausted = true;
@@ -401,10 +402,9 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
       return next;
     });
     if (!video.is_sample) {
-      const { error } = already
-        ? await supabase.from("follows").delete().eq("follower_id", user.id).eq("following_id", video.user_id)
-        : await supabase.from("follows").upsert({ follower_id: user.id, following_id: video.user_id }, { onConflict: "follower_id,following_id", ignoreDuplicates: true });
-      if (error) { toast.error("Could not update follow"); return; }
+      try { await setFollow(user.id, video.user_id, !already); }
+      catch { setFollowedIds(prev => { const next = new Set(prev); if (already) next.add(video.user_id); else next.delete(video.user_id); return next; }); toast.error('Could not update follow'); return; }
+      if (following && already) { setVideos(prev => prev.filter(v => v.user_id !== video.user_id)); setActiveIndex(0); requestAnimationFrame(() => scrollToIndex(0)); }
     }
     toast.success(already ? "Unfollowed" : `Following @${video.creator_username}`);
   };

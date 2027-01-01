@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BadgeCheck, Film } from "lucide-react";
+import { ArrowLeft, BadgeCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ProfileListScreen } from "@/components/ProfileLists";
+import { VideoGrid } from "@/components/VideoGrid";
+import { SocialBack } from "@/components/ProfileLink";
 import { ReportBlockButtons } from "@/components/SafetyActions";
 
 export const Route = createFileRoute("/user/$userId")({
@@ -43,7 +45,7 @@ function UserProfilePage() {
     queryFn: async () => {
       const [{ data: profile, error }, { data: videos }, { data: follow }] = await Promise.all([
         supabase.from("profiles_public").select("id, username, display_name, avatar_url, bio, followers_count, following_count, total_likes, is_verified").eq("id", userId).maybeSingle(),
-        supabase.from("discovery_videos").select("id, title, views_count").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
+        supabase.from("discovery_videos").select("id, title, views_count, video_url, post_type").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
         me ? supabase.from("follows").select("id").eq("follower_id", me).eq("following_id", userId).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       if (error) throw new Error(error.message);
@@ -79,7 +81,7 @@ function UserProfilePage() {
       ) : (
         <>
           <div className="flex items-center gap-3">
-            <Link to="/profile" aria-label="Back to my profile" className="rounded-lg bg-secondary p-2 text-foreground"><ArrowLeft className="h-4 w-4" /></Link>
+            <SocialBack />
             <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold text-foreground">Profile</h1>
             {data && <div className="flex items-center gap-1"><ReportBlockButtons userId={userId} username={data.profile.username ?? ""} /></div>}
           </div>
@@ -97,8 +99,9 @@ function UserProfilePage() {
                   <p className="text-xs text-muted-foreground">@{data.profile.username}</p>
                   {data.profile.bio && <p className="mt-1.5 max-w-xs text-xs text-muted-foreground">{data.profile.bio}</p>}
                   <Button className={data.followed ? "mt-3" : "bg-sidoo-gradient mt-3 text-primary-foreground"} variant={data.followed ? "secondary" : "default"} size="sm" disabled={busy} onClick={() => void toggleFollow(!data.followed)}>
-                    {data.followed ? "Following" : "Follow"}
+                    {data.followed ? "Unfollow" : "Follow"}
                   </Button>
+                  <Button asChild variant="secondary" size="sm" className="mt-2"><Link to="/chats" search={{ peer: userId }}>Message</Link></Button>
                   <div className="mt-4 grid w-full grid-cols-4 gap-2 rounded-2xl border border-border bg-card p-3">
                     <div>
                       <p className="text-base font-extrabold text-foreground">{data.videos.length}</p>
@@ -121,15 +124,7 @@ function UserProfilePage() {
                 <div className="mt-5 space-y-2.5">
                   <h3 className="text-base font-bold text-foreground">Videos ({data.videos.length})</h3>
                   {data.videos.length === 0 ? <p className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">No videos uploaded yet.</p> : (
-                    <div className="grid grid-cols-3 gap-2">
-                      {data.videos.map((v) => (
-                        <div key={v.id} className="rounded-xl border border-border bg-card p-2.5">
-                          <Film className="h-5 w-5 text-primary" />
-                          <p className="mt-2 line-clamp-1 text-xs font-bold text-foreground">{v.title}</p>
-                          <p className="text-[10px] text-muted-foreground">{v.views_count ?? 0} views</p>
-                        </div>
-                      ))}
-                    </div>
+                    <VideoGrid videos={data.videos.filter((v): v is typeof v & { id: string } => Boolean(v.id))} ownerId={userId} />
                   )}
                 </div>
               </>
