@@ -1,4 +1,5 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { MediaBackdrop } from "@/components/MediaBackdrop";
 import {
   BadgeCheck,
   Bookmark,
@@ -447,7 +448,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
                   <p className="max-h-full overflow-y-auto whitespace-pre-wrap break-words text-xl font-semibold leading-relaxed text-foreground">{video.title}</p>
                 </div>
               ) : failed ? (<div className="flex h-full flex-col items-center justify-center gap-3"><p role="alert">This post could not load.</p><Button onClick={() => setFailedIds(p => {const next = new Set(p);next.delete(video.id);return next;})}>Retry</Button></div>) : video.post_type === "photo" ? (
-                <img onClick={() => setViewerVideo(video)} onError={() => setFailedIds(p => new Set(p).add(video.id))} src={near ? video.video_url : undefined} alt="Photo post" width={1080} height={1440} loading={idx === activeIndex ? "eager" : "lazy"} fetchPriority={idx === activeIndex ? "high" : "auto"} className="h-full w-full object-contain" />
+                <><MediaBackdrop src={near ? video.video_url : undefined} /><img onClick={() => setViewerVideo(video)} onError={() => setFailedIds(p => new Set(p).add(video.id))} src={near ? video.video_url : undefined} alt="Photo post" width={1080} height={1440} loading={idx === activeIndex ? "eager" : "lazy"} fetchPriority={idx === activeIndex ? "high" : "auto"} className="relative h-full w-full object-contain" /></>
               ) : failed ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
                   <p className="text-sm text-muted-foreground">This video couldn't load.</p>

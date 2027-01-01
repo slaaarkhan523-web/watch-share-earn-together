@@ -12,3 +12,8 @@ export function videoThumbnail(src: string): string | undefined {
 }
 export const STREAM_RETRIES = 2;
 export const PRELOAD_SECONDS = 3;
+/** Tall videos (9:16 and narrower) fill the screen; every other shape is shown whole, never cut. */
+export function videoFit(width: number, height: number): "cover" | "contain" {
+  if (!(width > 0) || !(height > 0)) return "contain";
+  return width / height <= 0.6 ? "cover" : "contain";
+}

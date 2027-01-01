@@ -65,3 +65,4 @@ use the editor.
 
 - Post limits use an atomic successful-insert ledger keyed by user, Asia/Karachi day and type, with private admin settings and an own-remaining RPC; deletion never restores allowance. PostgreSQL rule tests run in disposable PGlite, never real user accounts.
 - Chat attachment completion/cancellation uses service-only ticket RPCs after bearer verification; queued cleanup preserves per-side media access. Shared modal media viewers retain origin position and forbid video play/mute icons.
+- Images the Android app must show offline or at launch (the Sidoo logo) are bundled files imported from src/assets, never CDN asset pointers: the packaged app has no server to resolve those links. Media fit is decided by videoFit in playback-rules with MediaBackdrop as the shared fill.

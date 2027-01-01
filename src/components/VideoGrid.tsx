@@ -4,6 +4,7 @@ import { PostViewer } from '@/components/PostViewer';
 import { Film } from 'lucide-react';
 import { videoThumbnail } from '@/lib/playback-rules';
 import { DeleteVideo } from '@/components/DeleteVideo';
+import { MediaBackdrop } from '@/components/MediaBackdrop';
 export type GridVideo = { id: string; title: string | null; views_count: number | null; video_url?: string | null; storage_path?: string | null; post_type?: string | null };
 function GridThumbnail({ video: v }: { video: GridVideo }) {
   const box = useRef<HTMLDivElement>(null);
@@ -20,8 +21,8 @@ function GridThumbnail({ video: v }: { video: GridVideo }) {
     return () => { live = false; };
   }, [visible, v.storage_path]);
   const thumbnail = videoThumbnail(url);
-  return <div ref={box} className="aspect-[3/4] bg-secondary">
-    {thumbnail ? <img src={thumbnail} alt={v.title ?? 'Video'} width={240} height={320} loading="lazy" className="h-full w-full object-cover" /> : v.post_type === 'photo' && url ? <img src={visible ? url : undefined} alt="Photo post" width={240} height={320} loading="lazy" className="h-full w-full object-cover" /> : url && v.post_type !== 'text' ? <video src={visible ? `${url}${url.includes('#') ? '' : '#t=0.1'}` : undefined} muted playsInline preload="metadata" aria-label={v.title ?? 'Video thumbnail'} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Film className="h-8 w-8 text-primary" /></div>}
+  return <div ref={box} className="relative aspect-[3/4] overflow-hidden bg-black">
+    {thumbnail ? <><MediaBackdrop src={visible ? thumbnail : undefined} /><img src={thumbnail} alt={v.title ?? 'Video'} width={240} height={320} loading="lazy" className="relative h-full w-full object-contain" /></> : v.post_type === 'photo' && url ? <><MediaBackdrop src={visible ? url : undefined} /><img src={visible ? url : undefined} alt="Photo post" width={240} height={320} loading="lazy" className="relative h-full w-full object-contain" /></> : url && v.post_type !== 'text' ? <video src={visible ? `${url}${url.includes('#') ? '' : '#t=0.1'}` : undefined} muted playsInline preload="metadata" aria-label={v.title ?? 'Video thumbnail'} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center"><Film className="h-8 w-8 text-primary" /></div>}
   </div>;
 }
 export function VideoGrid({ videos, ownerId, onDeleted, query }: { videos: readonly GridVideo[]; ownerId?: string; onDeleted?: () => void; query?: string }) {

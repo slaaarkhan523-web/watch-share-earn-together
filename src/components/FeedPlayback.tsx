@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
 
 import { Pause } from "lucide-react";
 import type Hls from "hls.js";
-import { lowStartLevel, PRELOAD_SECONDS, STREAM_RETRIES, videoThumbnail } from "@/lib/playback-rules";
+import { lowStartLevel, PRELOAD_SECONDS, STREAM_RETRIES, videoFit, videoThumbnail } from "@/lib/playback-rules";
+import { MediaBackdrop } from "@/components/MediaBackdrop";
 import { cachedLoader } from "@/lib/video-cache";
 
 type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "onLoadedMetadata" | "onPause" | "onError" | "onEnded" | "onTimeUpdate"> & {
@@ -19,13 +20,15 @@ type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "on
 const isStream = (src: string | undefined): src is string => Boolean(src && /\.m3u8(\?|$)/i.test(src));
 
 /** Playback state comes from the media element, never a simulated timer. */
-export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStreamFailed, src, fullScreen, onOpen, ...mediaProps }: Props) {
+export function FeedPlayback({ index, onPause, onTimeUpdate, onLoadedMetadata, active, warm, onStreamFailed, src, fullScreen, onOpen, ...mediaProps }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const stream = useRef<Hls | null>(null);
   const [paused, setPaused] = useState(true);
   const [progress, setProgress] = useState(0);
   const [buffering, setBuffering] = useState(true);
   const [poster, setPoster] = useState<string | undefined>();
+  // Shown whole until the real shape is known, so a wide video is never zoomed first.
+  const [fit, setFit] = useState<"cover" | "contain">("contain");
   const live = useRef({ active, warm, onStreamFailed });
   live.current = { active, warm, onStreamFailed };
 
@@ -123,7 +126,8 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
 
   return (
     <>
-      <div className="absolute inset-x-0 bottom-14 top-0">
+      <div className="absolute inset-x-0 bottom-14 top-0 overflow-hidden bg-black">
+        {fit === "contain" && <MediaBackdrop src={poster} />}
         <video
           {...mediaProps}
           preload={isStream(src) && (active || warm) ? "auto" : mediaProps.preload}
@@ -131,7 +135,8 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
           ref={ref}
           data-index={index}
           data-testid="feed-video"
-          className="h-full w-full object-cover"
+          data-fit={fit}
+          className={`relative h-full w-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
           muted={false}
           poster={poster}
           playsInline
@@ -139,6 +144,7 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, active, warm, onStr
           onWaiting={() => setBuffering(true)}
           onPlaying={() => setBuffering(false)}
           onLoadedData={() => setBuffering(false)}
+          onLoadedMetadata={(event) => { setFit(videoFit(event.currentTarget.videoWidth, event.currentTarget.videoHeight)); onLoadedMetadata?.(event); }}
           onPlay={() => setPaused(false)}
           onPause={(event) => { setPaused(true); onPause?.(event); }}
           onTimeUpdate={(event) => {

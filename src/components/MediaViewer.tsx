@@ -5,6 +5,7 @@ import { ChevronLeft,ChevronRight } from 'lucide-react';
 import { Dialog,DialogContent,DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { FeedPlayback } from '@/components/FeedPlayback';
+import { MediaBackdrop } from '@/components/MediaBackdrop';
 import { adjacentMedia,zoomScale } from '@/lib/media-viewer-rules';
 export type ViewerItem={ id:string;kind:'photo'|'video'|'text';url?:string;resolveUrl?:()=>Promise<string|null>;text?:string;position?:number;footer?:ReactNode };
 export function MediaViewer({ items,initialId,onClose,onPosition }:{ items:ViewerItem[];initialId:string;onClose:()=>void;onPosition?:(id:string,time:number)=>void }) {
@@ -46,10 +47,11 @@ function ViewerContent({item,onPosition}:{item:ViewerItem;onPosition:(time:numbe
 function ZoomPhoto({url,onError}:{url:string;onError:()=>void}){
   const [transform,setTransform]=useState({scale:1,x:0,y:0});const current=useRef(transform);current.current=transform;
   const points=useRef(new Map<number,{x:number;y:number}>());const last=useRef({distance:0,x:0,y:0});const tap=useRef(0);const touchInput=useRef(false);const origin=useRef({x:0,y:0});
-  return <div className="flex h-full w-full items-center justify-center overflow-hidden" style={{touchAction:'none'}} onTouchStart={e=>{if(current.current.scale>1||e.touches.length>1)e.stopPropagation();}} onTouchEnd={e=>{if(current.current.scale>1)e.stopPropagation();}} onDoubleClick={()=>{if(!touchInput.current)setTransform(t=>({scale:t.scale>1?1:2,x:0,y:0}));}}
+  return <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black" style={{touchAction:'none'}} onTouchStart={e=>{if(current.current.scale>1||e.touches.length>1)e.stopPropagation();}} onTouchEnd={e=>{if(current.current.scale>1)e.stopPropagation();}} onDoubleClick={()=>{if(!touchInput.current)setTransform(t=>({scale:t.scale>1?1:2,x:0,y:0}));}}
     onPointerDown={e=>{touchInput.current=e.pointerType==='touch';origin.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...points.current.values()];const a=p[0],b=p[1];last.current={distance:a&&b?Math.hypot(a.x-b.x,a.y-b.y):0,x:e.clientX,y:e.clientY};}}
     onPointerMove={e=>{if(!points.current.has(e.pointerId))return;points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...points.current.values()],a=p[0],b=p[1];if(a&&b){const distance=Math.hypot(a.x-b.x,a.y-b.y);if(last.current.distance)setTransform(t=>({...t,scale:zoomScale(t.scale*distance/last.current.distance)}));last.current.distance=distance;}else if(current.current.scale>1){const dx=e.clientX-last.current.x,dy=e.clientY-last.current.y;setTransform(t=>({...t,x:t.x+dx,y:t.y+dy}));}last.current.x=e.clientX;last.current.y=e.clientY;}}
     onPointerUp={e=>{const wasSingle=points.current.size===1;points.current.delete(e.pointerId);if(wasSingle&&e.pointerType==='touch'&&Math.hypot(e.clientX-origin.current.x,e.clientY-origin.current.y)<12){const now=Date.now();if(now-tap.current<300){setTransform(t=>({scale:t.scale>1?1:2,x:0,y:0}));tap.current=0;}else tap.current=now;}}} onPointerCancel={e=>{points.current.delete(e.pointerId);}} onWheel={e=>{if(e.ctrlKey){e.preventDefault();setTransform(t=>({...t,scale:zoomScale(t.scale*Math.exp(-e.deltaY*0.002))}));}}}>
-    <img src={url} alt="Full screen photo" width={1920} height={1920} draggable={false} onError={onError} className="max-h-full w-full select-none object-contain" style={{transform:`translate(${transform.x}px,${transform.y}px) scale(${transform.scale})`}} />
+    <MediaBackdrop src={url} />
+    <img src={url} alt="Full screen photo" width={1920} height={1920} draggable={false} onError={onError} className="relative max-h-full w-full select-none object-contain" style={{transform:`translate(${transform.x}px,${transform.y}px) scale(${transform.scale})`}} />
   </div>;
 }

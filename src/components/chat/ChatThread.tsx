@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MediaBackdrop } from "@/components/MediaBackdrop";
 import { ArrowLeft, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +26,7 @@ function ChatPhoto({ path, onOpen }: { path: string; onOpen: () => void }) {
   const [failed,setFailed] = useState(false); const [retry,setRetry] = useState(0);
   useEffect(() => { let live = true; void photoUrl(path).then(u => { if(live){if(u)setUrl(u);else setFailed(true);} }).catch(()=>{if(live)setFailed(true);}); return () => { live = false; }; }, [path,retry]);
   if(failed) return <div><p role="alert">This photo could not load.</p><Button onClick={()=>{setFailed(false);setUrl(null);setRetry(n=>n+1);}}>Retry</Button></div>;
-  return url ? <button type="button" aria-label="Open photo attachment" onClick={onOpen}><img src={url} alt="Photo" width={224} height={224} onError={()=>setFailed(true)} className="h-56 w-56 rounded-lg object-cover" /></button> : <p role="status" className="h-56 w-56 rounded-lg bg-muted p-3">Loading photo…</p>;
+  return url ? <button type="button" aria-label="Open photo attachment" onClick={onOpen} className="relative block h-56 w-56 overflow-hidden rounded-lg bg-black"><MediaBackdrop src={url} /><img src={url} alt="Photo" width={224} height={224} onError={()=>setFailed(true)} className="relative h-full w-full object-contain" /></button> : <p role="status" className="h-56 w-56 rounded-lg bg-muted p-3">Loading photo…</p>;
 }
 
 /** One open conversation: live messages, ticks, photos, typing and online status. */
@@ -192,7 +193,7 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
 function ChatMediaBubble({ message, onOpen }: { message: ChatMessage; onOpen: () => void }) {
   const [failed,setFailed] = useState(false); const [retry,setRetry] = useState(0);
   if(failed) return <div><p role="alert">This attachment could not load.</p><Button variant="secondary" onClick={()=>{setFailed(false);setRetry(n=>n+1);}}>Retry</Button></div>;
-  return <button type="button" aria-label={message.message_type === 'video' ? 'Open video attachment' : 'Open photo attachment'} onClick={onOpen} className="relative block h-56 w-56 overflow-hidden rounded-lg">
-    {message.message_type === 'video' ? <><video key={retry} src={`${message.media_url}#t=0.1`} muted playsInline preload="metadata" onError={()=>setFailed(true)} className="h-full w-full object-cover" /><span className="absolute bottom-2 right-2 rounded bg-background/80 px-1.5 text-xs text-foreground">{mediaDuration(message.media_duration ?? 0)}</span></> : <img key={retry} src={message.media_url ?? ''} alt="Photo" width={224} height={224} onError={()=>setFailed(true)} className="h-full w-full object-cover" />}
+  return <button type="button" aria-label={message.message_type === 'video' ? 'Open video attachment' : 'Open photo attachment'} onClick={onOpen} className="relative block h-56 w-56 overflow-hidden rounded-lg bg-black">
+    {message.message_type === 'video' ? <><video key={retry} src={`${message.media_url}#t=0.1`} muted playsInline preload="metadata" onError={()=>setFailed(true)} className="h-full w-full object-contain" /><span className="absolute bottom-2 right-2 rounded bg-background/80 px-1.5 text-xs text-foreground">{mediaDuration(message.media_duration ?? 0)}</span></> : <><MediaBackdrop src={message.media_url ?? undefined} /><img key={retry} src={message.media_url ?? ''} alt="Photo" width={224} height={224} onError={()=>setFailed(true)} className="relative h-full w-full object-contain" /></>}
   </button>;
 }
