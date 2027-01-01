@@ -828,6 +828,7 @@ export type Database = {
           read_at: string | null
           recipient_id: string
           sender_id: string
+          thumbnail_url: string | null
           voice_duration: number | null
           voice_listened_at: string | null
           voice_request_id: string | null
@@ -850,6 +851,7 @@ export type Database = {
           read_at?: string | null
           recipient_id: string
           sender_id: string
+          thumbnail_url?: string | null
           voice_duration?: number | null
           voice_listened_at?: string | null
           voice_request_id?: string | null
@@ -871,6 +873,7 @@ export type Database = {
           read_at?: string | null
           recipient_id?: string
           sender_id?: string
+          thumbnail_url?: string | null
           voice_duration?: number | null
           voice_listened_at?: string | null
           voice_request_id?: string | null
@@ -919,6 +922,7 @@ export type Database = {
           title: string
           type: string
           user_id: string
+          video_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -932,6 +936,7 @@ export type Database = {
           title: string
           type: string
           user_id: string
+          video_id?: string | null
         }
         Update: {
           actor_id?: string | null
@@ -944,6 +949,7 @@ export type Database = {
           title?: string
           type?: string
           user_id?: string
+          video_id?: string | null
         }
         Relationships: [
           {
@@ -958,6 +964,20 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "discovery_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
             referencedColumns: ["id"]
           },
         ]
@@ -1957,6 +1977,7 @@ export type Database = {
           saves_count: number | null
           shares_count: number | null
           storage_path: string | null
+          thumbnail_url: string | null
           title: string | null
           user_id: string | null
           video_url: string | null
@@ -2082,6 +2103,42 @@ export type Database = {
           views_count: number
         }[]
       }
+      browse_thumbnail_posts: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_owner?: string
+          p_query?: string
+          p_saved?: boolean
+        }
+        Returns: {
+          boost_expires_at: string | null
+          category: string | null
+          comments_count: number | null
+          created_at: string | null
+          description: string | null
+          featured_until: string | null
+          hashtags: string[] | null
+          id: string | null
+          likes_count: number | null
+          music_name: string | null
+          post_type: string | null
+          saves_count: number | null
+          shares_count: number | null
+          storage_path: string | null
+          thumbnail_url: string | null
+          title: string | null
+          user_id: string | null
+          video_url: string | null
+          views_count: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "discovery_videos"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       buy_boost: {
         Args: { p_hours: number; p_kind: string; p_video_id?: string }
         Returns: string
@@ -2145,6 +2202,7 @@ export type Database = {
           read_at: string | null
           recipient_id: string
           sender_id: string
+          thumbnail_url: string | null
           voice_duration: number | null
           voice_listened_at: string | null
           voice_request_id: string | null

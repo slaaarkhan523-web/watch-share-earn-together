@@ -10,7 +10,7 @@ export type VideoDetails = { title: string; description: string; hashtags: strin
 const CHUNK_BYTES = 5 * 1024 * 1024;
 const RETRY_DELAYS = [0, 1000, 3000, 5000, 10000, 20000];
 type Ticket = { videoId: string; libraryId: string; expiration: number; signature: string };
-export type UploadAttempt = { requestId: string; ticket?: Ticket; uploadUrl?: string; transferred?: boolean };
+export type UploadAttempt = { requestId: string; ticket?: Ticket; uploadUrl?: string; transferred?: boolean; thumbnailUrl?: string };
 
 /** Length of a chosen video in seconds, or null when the phone cannot read it. */
 export function readVideoSeconds(file: File): Promise<number | null> {
@@ -95,8 +95,14 @@ export async function uploadVideo(file: File, seconds: number | null, details: V
   });
   onProgress(100);
   onProcessing();
+  if (!attempt.thumbnailUrl) {
+    const {data}=await supabase.auth.getSession();
+    if(!data.session)throw new Error("Sign in to save a thumbnail.");
+    const {saveUploadThumbnail}=await import('@/lib/thumbnails');
+    attempt.thumbnailUrl=await saveUploadThumbnail(file,ticket.videoId,'post',data.session.access_token);
+  }
   for (let tries = 0; tries < 120; tries += 1) {
-    const result = await call({ action: "publish", videoId: ticket.videoId, expiration: ticket.expiration, signature: ticket.signature, ...details }, "The video was uploaded but could not be published. Please try again.");
+    const result = await call({ action: "publish", videoId: ticket.videoId, expiration: ticket.expiration, signature: ticket.signature, thumbnailUrl: attempt.thumbnailUrl, ...details }, "The video was uploaded but could not be published. Please try again.");
     if (result && typeof result === "object" && "ok" in result && result.ok === true) return;
     await new Promise(resolve => setTimeout(resolve, 3000));
   }

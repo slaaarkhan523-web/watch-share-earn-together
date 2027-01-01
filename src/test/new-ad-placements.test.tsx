@@ -61,7 +61,7 @@ describe("new native ad placements", () => {
   it("attaches the native slot by stable key and releases it when leaving the feed", async () => {
     const view = render(<Feed />);
     await waitFor(() => expect(screen.getByTestId("native-ad-slot")).toBeInTheDocument());
-    expect(state.attach).toHaveBeenCalledWith("after-video-5", screen.getByTestId("native-ad-slot"));
+    await waitFor(() => expect(state.attach).toHaveBeenCalledWith("after-video-5", screen.getByTestId("native-ad-slot")));
     view.unmount();
     expect(state.detach).toHaveBeenCalledOnce();
     expect(state.destroy).toHaveBeenCalledOnce();

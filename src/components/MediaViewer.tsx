@@ -5,9 +5,10 @@ import { ChevronLeft,ChevronRight } from 'lucide-react';
 import { Dialog,DialogContent,DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { FeedPlayback } from '@/components/FeedPlayback';
+import { PostThumbnail } from "@/components/PostThumbnail";
 import { MediaBackdrop } from '@/components/MediaBackdrop';
 import { adjacentMedia,zoomScale } from '@/lib/media-viewer-rules';
-export type ViewerItem={ id:string;kind:'photo'|'video'|'text';url?:string;resolveUrl?:()=>Promise<string|null>;text?:string;position?:number;footer?:ReactNode };
+export type ViewerItem={ id:string;kind:'photo'|'video'|'text';url?:string;thumbnailUrl?:string|null;resolveUrl?:()=>Promise<string|null>;text?:string;position?:number;footer?:ReactNode };
 export function MediaViewer({ items,initialId,onClose,onPosition }:{ items:ViewerItem[];initialId:string;onClose:()=>void;onPosition?:(id:string,time:number)=>void }) {
   const [index,setIndex]=useState(Math.max(0,items.findIndex(item=>item.id===initialId)));const item=items[index];
   const close=useRef(onClose);close.current=onClose;const closed=useRef(false);
@@ -38,11 +39,11 @@ function ViewerContent({item,onPosition}:{item:ViewerItem;onPosition:(time:numbe
   const position=useRef(item.position??0);
   useEffect(()=>{setUrl(item.url);if(item.kind!=="text"&&!item.url&&!item.resolveUrl)setFailed(true);},[item.url,item.kind,item.resolveUrl]);
   useEffect(()=>{let live=true;if(item.resolveUrl)void item.resolveUrl().then(value=>{if(live){if(value)setUrl(value);else setFailed(true);}}).catch(()=>{if(live)setFailed(true);});return()=>{live=false;};},[item,attempt]);
-  if(failed)return <div className="flex h-full flex-col items-center justify-center gap-4 p-6"><p role="alert">This {item.kind} could not load.</p><Button onClick={()=>{setFailed(false);setAttempt(n=>n+1);}}>Retry</Button></div>;
+  if(failed)return <div className="relative h-full w-full">{url&&<PostThumbnail post={{video_url:url,post_type:item.kind,thumbnail_url:item.thumbnailUrl??null}} fit="contain"/>}<div className="absolute inset-x-0 top-24 flex flex-col items-center gap-2"><p role="alert" className="text-xs">This {item.kind} could not load.</p><Button size="sm" variant="secondary" onClick={()=>{setFailed(false);setAttempt(n=>n+1);}}>Retry</Button></div></div>;
   if(item.kind==='text')return <div className="flex h-full items-center justify-center overflow-auto px-6 py-20"><p className="whitespace-pre-wrap break-words text-xl">{item.text}</p></div>;
   if(!url)return <p role="status" className="p-6">Loading attachment…</p>;
   if(item.kind==='photo')return <ZoomPhoto key={`${url}:${attempt}`} url={url} onError={()=>setFailed(true)} />;
-  return <FeedPlayback key={`${url}:${attempt}`} index={0} active fullScreen src={url} preload="auto" onLoadedMetadata={e=>{if(position.current<e.currentTarget.duration)e.currentTarget.currentTime=position.current;void e.currentTarget.play().catch(()=>{});}} onTimeUpdate={e=>{position.current=e.currentTarget.currentTime;onPosition(position.current);}} onPause={e=>onPosition(e.currentTarget.currentTime)} onStreamFailed={()=>setFailed(true)} onError={()=>setFailed(true)} />;
+  return <FeedPlayback key={`${url}:${attempt}`} index={0} active fullScreen src={url} thumbnailUrl={item.thumbnailUrl??null} preload="auto" onLoadedMetadata={e=>{if(position.current<e.currentTarget.duration)e.currentTarget.currentTime=position.current;void e.currentTarget.play().catch(()=>{});}} onTimeUpdate={e=>{position.current=e.currentTarget.currentTime;onPosition(position.current);}} onPause={e=>onPosition(e.currentTarget.currentTime)} onStreamFailed={()=>setFailed(true)} onError={()=>setFailed(true)} />;
 }
 function ZoomPhoto({url,onError}:{url:string;onError:()=>void}){
   const [transform,setTransform]=useState({scale:1,x:0,y:0});const current=useRef(transform);current.current=transform;

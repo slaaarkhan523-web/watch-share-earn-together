@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect,useRef,useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-context";
 import { fetchConnections, fetchLikes, LIST_PAGE, setFollow, type Person } from "@/lib/social-client";
 import { emptyListText, LIST_TITLE, timeAgo, type ProfileList } from "@/lib/social-rules";
+import { PostPreview } from "@/components/PostPreview";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
 
@@ -32,13 +33,15 @@ function PersonLink({ userId, person, note }: { userId: string; person: Person |
 }
 
 function ListFrame({ state, empty, more, children }: { state: { isPending: boolean; isError: boolean; hasNextPage: boolean; isFetchingNextPage: boolean; retry: () => void; next: () => void }; empty: string | null; more: boolean; children: ReactNode }) {
+  const sentinel=useRef<HTMLDivElement>(null);
+  useEffect(()=>{const element=sentinel.current;if(!more||!element)return;const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&!state.isFetchingNextPage)state.next();},{rootMargin:'300px'});observer.observe(element);return()=>observer.disconnect();},[more,state.isFetchingNextPage,state.next]);
   if (state.isPending) return <p className="mt-6 text-center text-sm text-muted-foreground">Loading…</p>;
   if (state.isError) return <div className="mt-6 text-center"><p role="alert" className="text-sm text-destructive">This list could not be loaded.</p><Button variant="outline" size="sm" className="mt-3" onClick={state.retry}>Try again</Button></div>;
   if (empty) return <p className="mt-6 rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">{empty}</p>;
   return (
     <>
       <ul className="mt-4 space-y-2">{children}</ul>
-      {more && <Button variant="outline" className="mt-4 w-full" disabled={state.isFetchingNextPage} onClick={state.next}>{state.isFetchingNextPage ? "Loading…" : "Load more"}</Button>}
+      <div ref={sentinel}/>{state.isFetchingNextPage&&<p role="status">Loading…</p>}
     </>
   );
 }
@@ -106,7 +109,7 @@ function LikesList({ ownerId }: { ownerId: string }) {
     >
       {rows.map((row) => (
         <li key={row.key} className="rounded-xl border border-border bg-card p-3">
-          <PersonLink userId={row.userId} person={row.person} note={`Liked "${row.videoTitle}" · ${timeAgo(row.created_at)}`} />
+          <PersonLink userId={row.userId} person={row.person} note={`Liked "${row.videoTitle}" · ${timeAgo(row.created_at)}`} /><PostPreview id={row.videoId}/>
         </li>
       ))}
     </ListFrame>

@@ -16,7 +16,7 @@ import { AuthModal } from "@/components/AuthModal";
 import { ProfileAvatarEditor } from "@/components/ProfileAvatarEditor";
 import { ProfileListScreen } from "@/components/ProfileLists";
 import { SocialBack } from "@/components/ProfileLink";
-import { VideoGrid } from "@/components/VideoGrid";
+import { PostBrowser } from "@/components/PostBrowser";
 import { profileList } from "@/lib/social-rules";
 
 export const Route = createFileRoute("/profile")({
@@ -36,10 +36,7 @@ export const Route = createFileRoute("/profile")({
 
 function ProfilePage() {
   const { user, profile, setAuthModalOpen, refreshProfile } = useApp();
-  const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; storage_path: string | null; post_type: string }>>([]);
-  const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; storage_path: string | null; post_type: string }>>([]);
-  const [revision, setRevision] = useState(0);
-  useEffect(() => { const refresh = (event: Event) => { const id = (event as CustomEvent<string>).detail; setMyVideos(v => v.filter(p => p.id !== id)); setSavedVideos(v => v.filter(p => p.id !== id)); setRevision(n => n + 1); }; window.addEventListener("sidoo-video-deleted", refresh); return () => window.removeEventListener("sidoo-video-deleted", refresh); }, []);
+  const [myCount,setMyCount]=useState(0);
   const [unread, setUnread] = useState(0);
   const { list } = Route.useSearch();
   const openList = user && profile ? profileList(list, true) : null;
@@ -49,28 +46,10 @@ function ProfilePage() {
 
   useEffect(() => {
     if (!user) return;
-    void supabase.from("video_saves").select("video_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(60)
-      .then(async ({ data }) => {
-        const ids = (data ?? []).map((r) => r.video_id);
-        if (ids.length === 0) { setSavedVideos([]); return; }
-        const { data: vids } = await supabase.from("videos").select("id, title, views_count, likes_count, video_url, storage_path, post_type").in("id", ids).eq("is_removed", false);
-        setSavedVideos(ids.map((id) => (vids ?? []).find((v) => v.id === id)).filter((v): v is NonNullable<typeof v> => Boolean(v)));
-      });
     void supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false).in("type", APP_NOTIFICATION_TYPES)
       .then(({ count }) => setUnread(count ?? 0));
-  }, [user, revision]);
+  }, [user]);
 
-  useEffect(() => {
-    if (!user) return;
-    void supabase
-      .from("videos")
-      .select("id, title, views_count, likes_count, video_url, storage_path, post_type")
-      .eq("user_id", user.id)
-      .eq("is_removed", false)
-      .order("created_at", { ascending: false })
-      .limit(100)
-      .then(({ data }) => setMyVideos(data ?? []));
-  }, [user, revision]);
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background px-4 pb-24 pt-5">
@@ -121,7 +100,7 @@ function ProfilePage() {
             <Button asChild variant="secondary" className="mt-3"><Link to="/settings">Edit Profile</Link></Button>
             <div className="mt-4 grid w-full grid-cols-4 gap-2 rounded-2xl border border-border bg-card p-3">
               <div>
-                <p className="text-base font-extrabold text-foreground">{myVideos.length}</p>
+                <p className="text-base font-extrabold text-foreground">{myCount}</p>
                 <p className="text-[10px] text-muted-foreground">Videos</p>
               </div>
               <Link to="/profile" search={{ list: "followers" }} className="rounded-lg">
@@ -142,24 +121,14 @@ function ProfilePage() {
 
           {/* Saved Videos */}
           <div className="mt-5 space-y-2.5">
-            <h3 className="text-base font-bold text-foreground">Saved Videos ({savedVideos.length})</h3>
-            {savedVideos.length === 0 ? (
-              <p className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">No saved videos yet.</p>
-            ) : (
-              <VideoGrid videos={savedVideos} />
-            )}
+            <h3 className="text-base font-bold text-foreground">Saved Videos</h3>
+            <PostBrowser saved />
           </div>
 
           {/* My Videos */}
           <div className="mt-5 space-y-2.5">
-            <h3 className="text-base font-bold text-foreground">My Videos ({myVideos.length})</h3>
-            {myVideos.length === 0 ? (
-              <p className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">
-                No videos uploaded yet.
-              </p>
-            ) : (
-              <VideoGrid videos={myVideos} ownerId={user.id} />
-            )}
+            <h3 className="text-base font-bold text-foreground">My Videos ({myCount})</h3>
+            <PostBrowser ownerId={user.id} onCount={setMyCount} />
           </div>
         </>
       )}

@@ -3,7 +3,7 @@ import type { ChatMessage } from './chat-client';
 import { chatMediaError, type ChatMediaKind } from './chat-media-rules';
 import { compressPhoto } from './photo-compress';
 const ORIGIN = import.meta.env.DEV ? '' : 'https://sidoo.app';
-export type MediaDraft = { id:string; file:File; kind:ChatMediaKind; duration:number; blob?:Blob };
+export type MediaDraft = { id:string; file:File; kind:ChatMediaKind; duration:number; blob?:Blob; thumbnailUrl?:string };
 export async function sendChatMedia(peer:string,draft:MediaDraft,progress:(n:number)=>void,signal:AbortSignal):Promise<ChatMessage> {
   const invalid = chatMediaError(draft.kind,draft.file.size); if (invalid) throw new Error(invalid);
   const { data } = await supabase.auth.getSession(); if (!data.session) throw new Error('Sign in to send an attachment.');
@@ -22,8 +22,11 @@ export async function sendChatMedia(peer:string,draft:MediaDraft,progress:(n:num
     xhr.ontimeout=()=>fail('Upload took too long. Your file is kept. Tap Retry.');
     xhr.onabort=()=>reject(new DOMException('Upload cancelled','AbortError'));
     xhr.onloadend=()=>signal.removeEventListener('abort',abort);
-    xhr.onload=()=>{ let reply:{ message?:ChatMessage; error?:string }={}; try { reply=JSON.parse(xhr.responseText); } catch { /* status fallback */ }
-      if(xhr.status>=200 && xhr.status<300 && reply.message) resolve(reply.message); else fail(reply.error || `Attachment upload failed (HTTP ${xhr.status}). Tap Retry.`); };
+    xhr.onload=async()=>{ let reply:{ message?:ChatMessage; error?:string }={}; try { reply=JSON.parse(xhr.responseText); } catch { /* status fallback */ }
+      if(xhr.status>=200 && xhr.status<300 && reply.message) {
+        if(draft.kind==='video'&&!draft.thumbnailUrl)try {const {saveUploadThumbnail}=await import('@/lib/thumbnails');draft.thumbnailUrl=await saveUploadThumbnail(draft.file,draft.id,'chat',data.session!.access_token);}catch(error){console.warn('Sent attachment uses its video frame because thumbnail saving failed.',error instanceof Error?error.message:'');}
+        resolve({...reply.message,...(draft.thumbnailUrl?{thumbnail_url:draft.thumbnailUrl}:{})});
+      } else fail(reply.error || `Attachment upload failed (HTTP ${xhr.status}). Tap Retry.`); };
     xhr.send(draft.blob);
   });
 }

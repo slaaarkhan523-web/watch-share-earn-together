@@ -34,6 +34,7 @@ import { Route as ApiPublicChatMediaRouteImport } from './routes/api/public/chat
 import { Route as ApiPublicDeleteAccountRouteImport } from './routes/api/public/delete-account'
 import { Route as ApiPublicPhotoUploadRouteImport } from './routes/api/public/photo-upload'
 import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
+import { Route as ApiPublicThumbnailRouteImport } from './routes/api/public/thumbnail'
 import { Route as ApiPublicVideoDeleteRouteImport } from './routes/api/public/video-delete'
 import { Route as ApiPublicVideoUploadRouteImport } from './routes/api/public/video-upload'
 import { Route as ApiPublicVoiceMessageRouteImport } from './routes/api/public/voice-message'
@@ -164,6 +165,11 @@ const ApiPublicPushNotifyRoute = ApiPublicPushNotifyRouteImport.update({
   path: '/api/public/push-notify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicThumbnailRoute = ApiPublicThumbnailRouteImport.update({
+  id: '/api/public/thumbnail',
+  path: '/api/public/thumbnail',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVideoDeleteRoute = ApiPublicVideoDeleteRouteImport.update({
   id: '/api/public/video-delete',
   path: '/api/public/video-delete',
@@ -211,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
+  '/api/public/thumbnail': typeof ApiPublicThumbnailRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
   '/api/public/voice-message': typeof ApiPublicVoiceMessageRoute
@@ -242,6 +249,7 @@ export interface FileRoutesByTo {
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
+  '/api/public/thumbnail': typeof ApiPublicThumbnailRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
   '/api/public/voice-message': typeof ApiPublicVoiceMessageRoute
@@ -274,6 +282,7 @@ export interface FileRoutesById {
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
+  '/api/public/thumbnail': typeof ApiPublicThumbnailRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
   '/api/public/voice-message': typeof ApiPublicVoiceMessageRoute
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
+    | '/api/public/thumbnail'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
     | '/api/public/voice-message'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
+    | '/api/public/thumbnail'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
     | '/api/public/voice-message'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
+    | '/api/public/thumbnail'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
     | '/api/public/voice-message'
@@ -401,6 +413,7 @@ export interface RootRouteChildren {
   ApiPublicDeleteAccountRoute: typeof ApiPublicDeleteAccountRoute
   ApiPublicPhotoUploadRoute: typeof ApiPublicPhotoUploadRoute
   ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
+  ApiPublicThumbnailRoute: typeof ApiPublicThumbnailRoute
   ApiPublicVideoDeleteRoute: typeof ApiPublicVideoDeleteRoute
   ApiPublicVideoUploadRoute: typeof ApiPublicVideoUploadRoute
   ApiPublicVoiceMessageRoute: typeof ApiPublicVoiceMessageRoute
@@ -584,6 +597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPushNotifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/thumbnail': {
+      id: '/api/public/thumbnail'
+      path: '/api/public/thumbnail'
+      fullPath: '/api/public/thumbnail'
+      preLoaderRoute: typeof ApiPublicThumbnailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/video-delete': {
       id: '/api/public/video-delete'
       path: '/api/public/video-delete'
@@ -641,6 +661,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDeleteAccountRoute: ApiPublicDeleteAccountRoute,
   ApiPublicPhotoUploadRoute: ApiPublicPhotoUploadRoute,
   ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,
+  ApiPublicThumbnailRoute: ApiPublicThumbnailRoute,
   ApiPublicVideoDeleteRoute: ApiPublicVideoDeleteRoute,
   ApiPublicVideoUploadRoute: ApiPublicVideoUploadRoute,
   ApiPublicVoiceMessageRoute: ApiPublicVoiceMessageRoute,

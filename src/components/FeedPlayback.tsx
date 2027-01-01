@@ -2,13 +2,15 @@ import { useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
 
 import { Pause } from "lucide-react";
 import type Hls from "hls.js";
-import { lowStartLevel, PRELOAD_SECONDS, STREAM_RETRIES, videoFit, videoThumbnail } from "@/lib/playback-rules";
+import { lowStartLevel, PRELOAD_SECONDS, STREAM_RETRIES, videoFit } from "@/lib/playback-rules";
 import { MediaBackdrop } from "@/components/MediaBackdrop";
+import { useThumbnail } from "@/components/PostThumbnail";
 import { cachedLoader } from "@/lib/video-cache";
 
 type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "onLoadedMetadata" | "onPause" | "onError" | "onEnded" | "onTimeUpdate"> & {
   index: number;
   fullScreen?: boolean;
+  thumbnailUrl?: string | null;
   onOpen?: (time: number) => void;
   /** True for the video on screen, so a stream starts as soon as it is ready. */
   active?: boolean;
@@ -20,22 +22,20 @@ type Props = Pick<VideoHTMLAttributes<HTMLVideoElement>, "src" | "preload" | "on
 const isStream = (src: string | undefined): src is string => Boolean(src && /\.m3u8(\?|$)/i.test(src));
 
 /** Playback state comes from the media element, never a simulated timer. */
-export function FeedPlayback({ index, onPause, onTimeUpdate, onLoadedMetadata, active, warm, onStreamFailed, src, fullScreen, onOpen, ...mediaProps }: Props) {
+export function FeedPlayback({ index, onPause, onTimeUpdate, onLoadedMetadata, active, warm, onStreamFailed, src, fullScreen, thumbnailUrl, onOpen, ...mediaProps }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const stream = useRef<Hls | null>(null);
   const [paused, setPaused] = useState(true);
   const [progress, setProgress] = useState(0);
   const [buffering, setBuffering] = useState(true);
-  const [poster, setPoster] = useState<string | undefined>();
+  const thumbnail=useThumbnail({post_type:'video',video_url:src??'',thumbnail_url:thumbnailUrl??null},Boolean(src));
+  const poster=thumbnail.src;
   // Shown whole until the real shape is known, so a wide video is never zoomed first.
   const [fit, setFit] = useState<"cover" | "contain">("contain");
   const live = useRef({ active, warm, onStreamFailed });
   live.current = { active, warm, onStreamFailed };
 
-  useEffect(() => {
-    const thumbnail = src ? videoThumbnail(src) : undefined;
-    setPoster(thumbnail);
-  }, [src]);
+  useEffect(()=>{setBuffering(true);},[src]);
 
   // Adaptive streams: hls.js picks the quality for the connection; Safari plays them natively.
   useEffect(() => {
@@ -143,7 +143,7 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, onLoadedMetadata, a
           onClick={() => { const media = ref.current; if (onOpen && media) { onOpen(media.currentTime); media.pause(); } else togglePlayback(); }}
           onWaiting={() => setBuffering(true)}
           onPlaying={() => setBuffering(false)}
-          onLoadedData={() => setBuffering(false)}
+
           onLoadedMetadata={(event) => { setFit(videoFit(event.currentTarget.videoWidth, event.currentTarget.videoHeight)); onLoadedMetadata?.(event); }}
           onPlay={() => setPaused(false)}
           onPause={(event) => { setPaused(true); onPause?.(event); }}
@@ -153,8 +153,9 @@ export function FeedPlayback({ index, onPause, onTimeUpdate, onLoadedMetadata, a
             onTimeUpdate?.(event);
           }}
         />
+        {src && buffering && poster && <img src={poster} alt="Video thumbnail" width={360} height={640} onError={thumbnail.onError} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />}
         {src && buffering && <p role="status" className="pointer-events-none absolute inset-x-0 top-20 text-center text-sm text-foreground">Loading video…</p>}
-        {!fullScreen && paused && <div data-testid="video-pause-indicator" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-hidden="true"><Pause className="h-20 w-20 fill-foreground/80 text-foreground/90 drop-shadow-lg" strokeWidth={1.5} /></div>}
+        {!fullScreen && paused && (!src || !buffering) && <div data-testid="video-pause-indicator" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-hidden="true"><Pause className="h-20 w-20 fill-foreground/80 text-foreground/90 drop-shadow-lg" strokeWidth={1.5} /></div>}
       </div>
       <div role="group" aria-label="Video controls" className="feed-control-bar absolute inset-x-0 bottom-0 z-20 flex h-14 items-center gap-3 px-3">
         {!fullScreen && <button type="button" aria-label={paused ? "Play video" : "Pause video"} onClick={togglePlayback} className="h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-foreground">{paused ? 'Play' : 'Pause'}</button>}

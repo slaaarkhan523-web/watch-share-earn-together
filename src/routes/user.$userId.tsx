@@ -12,7 +12,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ProfileListScreen } from "@/components/ProfileLists";
-import { VideoGrid } from "@/components/VideoGrid";
+import { PostBrowser } from "@/components/PostBrowser";
 import { SocialBack } from "@/components/ProfileLink";
 import { ReportBlockButtons } from "@/components/SafetyActions";
 
@@ -37,6 +37,7 @@ function UserProfilePage() {
   const { list } = Route.useSearch();
   const { user, setAuthModalOpen, refreshProfile } = useApp();
   const client = useQueryClient();
+  const [postCount,setPostCount]=useState(0);
   const [busy, setBusy] = useState(false);
   const me = user?.id ?? null;
 
@@ -45,7 +46,7 @@ function UserProfilePage() {
     queryFn: async () => {
       const [{ data: profile, error }, { data: videos }, { data: follow }] = await Promise.all([
         supabase.from("profiles_public").select("id, username, display_name, avatar_url, bio, followers_count, following_count, total_likes, is_verified").eq("id", userId).maybeSingle(),
-        supabase.from("discovery_videos").select("id, title, views_count, video_url, storage_path, post_type").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
+        Promise.resolve({ data: [] }),
         me ? supabase.from("follows").select("id").eq("follower_id", me).eq("following_id", userId).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       if (error) throw new Error(error.message);
@@ -122,10 +123,8 @@ function UserProfilePage() {
                   </div>
                 </div>
                 <div className="mt-5 space-y-2.5">
-                  <h3 className="text-base font-bold text-foreground">Videos ({data.videos.length})</h3>
-                  {data.videos.length === 0 ? <p className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">No videos uploaded yet.</p> : (
-                    <VideoGrid videos={data.videos.filter((v): v is typeof v & { id: string } => Boolean(v.id))} ownerId={userId} />
-                  )}
+                  <h3 className="text-base font-bold text-foreground">Videos ({postCount})</h3>
+                  <PostBrowser ownerId={userId} onCount={setPostCount} />
                 </div>
               </>
             )}

@@ -45,18 +45,18 @@ export async function fetchConnections(ownerId: string, kind: "followers" | "fol
   return rows.map((row) => ({ ...row, person: people.get(row.userId) ?? null, followed: followed.has(row.userId) }));
 }
 
-export type LikeRow = { key: string; userId: string; person: Person | null; videoTitle: string; created_at: string };
+export type LikeRow = { key: string; userId: string; person: Person | null; videoTitle: string; videoId:string; created_at: string };
 
 /** One page of likes on an account's own videos: one row per like, newest first. */
 export async function fetchLikes(ownerId: string, offset: number): Promise<LikeRow[]> {
   const { data, error } = await supabase.from("video_likes")
-    .select("id, user_id, created_at, videos!inner(title, user_id, is_removed)")
+    .select("id, video_id, user_id, created_at, videos!inner(title, user_id, is_removed)")
     .eq("videos.user_id", ownerId).eq("videos.is_removed", false)
     .order("created_at", { ascending: false }).order("id")
     .range(offset, offset + LIST_PAGE - 1);
   if (error) throw new Error(error.message);
   const people = await loadPeople((data ?? []).map((row) => row.user_id));
-  return (data ?? []).map((row) => ({ key: row.id, userId: row.user_id, person: people.get(row.user_id) ?? null, videoTitle: row.videos.title || "Untitled video", created_at: row.created_at }));
+  return (data ?? []).map((row) => ({ key: row.id, userId: row.user_id, person: people.get(row.user_id) ?? null, videoId:row.video_id, videoTitle: row.videos.title || "Untitled video", created_at: row.created_at }));
 }
 
 let followingVersion = 0;

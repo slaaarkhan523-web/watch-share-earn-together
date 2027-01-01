@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { loadPeople, type Person } from "@/lib/social-client";
 import { ProfileLink } from "@/components/ProfileLink";
+import { PostPreview } from "@/components/PostPreview";
 import { UserAvatar } from "@/components/UserAvatar";
 import { APP_NOTIFICATION_TYPES, isAppNotification, prependNotification, appAlertFilter } from "@/lib/notification-list";
 
@@ -102,6 +103,7 @@ function NotificationsPage() {
               <p className="text-sm font-bold text-foreground">{n.title}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
               {n.type === "message" && <Link to="/chats" className="mt-2 inline-block text-xs font-bold text-primary">Open Chats</Link>}
+              {n.video_id && <PostPreview id={n.video_id} />}
               <time className="mt-2 block text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString()}</time>
             </div>
           ))

@@ -89,3 +89,9 @@
 - [x] Shared photo/text/video viewer: double-tap zoom, adjacent media, sound, pause, seek, load-error Retry and retained origins. Both participant viewers and feed/profile/search entry points passed browser checks; old text/photo/voice messages remain intact.
 - [x] All 264 regression tests passed; final code checks and save completed. No real user messages or posts were created or deleted.
 - [ ] Physical Android gestures and live attachment uploads with real user sessions were not exercised: disposable-account creation was declined. Requires an owner-approved phone/session check after publishing and packaging.
+
+# Real thumbnails and search browsing
+- [x] Shared real thumbnails in grids, chat, loading and failed playback; new video frames saved to Bunny.
+- [x] Trending/Saved search with live filtering and tap/swipe tabs; Saved-only 15-item More; all profile posts scroll automatically.
+- [x] All 285 tests and final code checks passed. Isolated browser checks passed for real interior-frame extraction, Trending/Saved, search, 15/30/32 expansion, swipe tabs and full-screen return. No real posts/messages modified.
+- [ ] Real-account Bunny thumbnail saving and physical Android checks require an owner-approved session and a new phone build; not exercised here.

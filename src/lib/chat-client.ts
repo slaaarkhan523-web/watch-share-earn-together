@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { deleteVoiceMedia } from "@/lib/voice-client";
 
-export type ChatMessage = Tables<"messages">;
+export type ChatMessage = Omit<Tables<"messages">,"thumbnail_url"> & {thumbnail_url?:string|null};
 export type ChatPerson = { id: string; username: string; display_name: string; avatar_url: string | null };
 export type ChatSummary = { peer_id: string; content: string; has_photo: boolean; sender_id: string; created_at: string; delivered_at: string | null; read_at: string | null; unread: number };
 const THREAD_PAGE = 100;

@@ -12,6 +12,8 @@ export async function cleanupChatMedia(db: SupabaseClient<Database>, userId: str
     if (!path) return { error: 'Invalid attachment address. Please retry.' };
     const result = await deleteBunnyPhoto(path);
     if (!result.ok) return { error: `Attachment deletion failed (HTTP ${result.status}): ${result.body || 'No connection'}. Please retry.` };
+    const name=path.split('/').pop()?.replace(/\.(jpg|mp4|mov|webm)$/,'');
+    if(name){const thumbnail=await deleteBunnyPhoto(`thumbnails/${row.sender_id}/${name}.jpg`);if(!thumbnail.ok)return {error:`Thumbnail deletion failed (HTTP ${thumbnail.status}). Please retry.`};}
     const removed = await db.from('chat_media_cleanup').delete().eq('id',row.id);
     if (removed.error) return { error: 'Attachment cleanup could not save. Please retry.' };
   }

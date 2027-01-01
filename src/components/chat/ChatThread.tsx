@@ -15,6 +15,7 @@ import { ProfileLink } from "@/components/ProfileLink";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ChatTicks } from "@/components/chat/ChatTicks";
+import { PostThumbnail } from "@/components/PostThumbnail";
 import { VoiceMessage, stopVoicePlayback } from "@/components/chat/VoiceMessage";
 import { VoiceRecorder } from "@/components/chat/VoiceRecorder";
 import { useApp } from "@/lib/app-context";
@@ -76,7 +77,8 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `recipient_id=eq.${me}` }, (payload) => {
         const message = payload.new as ChatMessage;
-        // Only a message deleted for everyone changes what the receiver sees.
+        // A new thumbnail changes only the image; per-side hidden state stays local.
+        if(message.thumbnail_url) setMessages(list=>list.map(m=>m.id===message.id?{...m,thumbnail_url:message.thumbnail_url??null}:m));
         if (message.deleted_for_everyone_at) setMessages((list) => list.map((m) => (m.id === message.id ? message : m)));
       })
       // Load once listening (and again after a reconnect), so nothing sent in between is missed.
@@ -145,7 +147,7 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
   const canDeleteForEveryone = Boolean(target && target.sender_id === me && !target.deleted_for_everyone_at);
   const name = peer.display_name || peer.username || "Conversation";
   const status = chatStatus({ typing, online, lastSeen });
-  const mediaItems: ViewerItem[] = messages.filter(m => !m.deleted_for_everyone_at && (m.media_url || m.image_path)).map(m => ({ id: m.id, kind: m.message_type === 'video' ? 'video' : 'photo', ...(m.media_url ? { url: m.media_url } : m.image_path ? { resolveUrl: () => photoUrl(m.image_path!) } : {}), position: mediaPositions.current.get(m.id) ?? 0 }));
+  const mediaItems: ViewerItem[] = messages.filter(m => !m.deleted_for_everyone_at && (m.media_url || m.image_path)).map(m => ({ id: m.id, kind: m.message_type === 'video' ? 'video' : 'photo', ...(m.media_url ? { url: m.media_url } : m.image_path ? { resolveUrl: () => photoUrl(m.image_path!) } : {}), thumbnailUrl:m.thumbnail_url??null, position: mediaPositions.current.get(m.id) ?? 0 }));
   return (
     <>
       <header className="sticky top-0 z-20 -mx-4 flex items-center gap-2 border-b border-border bg-background px-2 py-2">
@@ -191,9 +193,9 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
 }
 
 function ChatMediaBubble({ message, onOpen }: { message: ChatMessage; onOpen: () => void }) {
-  const [failed,setFailed] = useState(false); const [retry,setRetry] = useState(0);
-  if(failed) return <div><p role="alert">This attachment could not load.</p><Button variant="secondary" onClick={()=>{setFailed(false);setRetry(n=>n+1);}}>Retry</Button></div>;
+
   return <button type="button" aria-label={message.message_type === 'video' ? 'Open video attachment' : 'Open photo attachment'} onClick={onOpen} className="relative block h-56 w-56 overflow-hidden rounded-lg bg-black">
-    {message.message_type === 'video' ? <><video key={retry} src={`${message.media_url}#t=0.1`} muted playsInline preload="metadata" onError={()=>setFailed(true)} className="h-full w-full object-contain" /><span className="absolute bottom-2 right-2 rounded bg-background/80 px-1.5 text-xs text-foreground">{mediaDuration(message.media_duration ?? 0)}</span></> : <><MediaBackdrop src={message.media_url ?? undefined} /><img key={retry} src={message.media_url ?? ''} alt="Photo" width={224} height={224} onError={()=>setFailed(true)} className="relative h-full w-full object-contain" /></>}
+    <PostThumbnail post={{video_url:message.media_url??'',post_type:message.message_type,thumbnail_url:message.thumbnail_url??null,title:message.message_type==='video'?'Video thumbnail':'Photo'}} />
+    {message.message_type==='video'&&<span className="absolute bottom-2 right-2 rounded bg-background/80 px-1.5 text-xs text-foreground">{mediaDuration(message.media_duration??0)}</span>}
   </button>;
 }

@@ -51,3 +51,5 @@ it("reuses the same Bunny video when the create request is retried", async () =>
   expect(await res.json()).toEqual({ videoId: body.videoId, libraryId: "123", expiration: expect.any(Number), signature: body.signature });
   expect(mocks.create).not.toHaveBeenCalled();
 });
+it("saves the owned Bunny Storage thumbnail link with the new post",async()=>{const thumbnailUrl=`https://sidoo-pictures.b-cdn.net/thumbnails/owner/${body.videoId}.jpg`;expect((await call({...body,thumbnailUrl} as typeof body)).status).toBe(200);expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({thumbnail_url:thumbnailUrl}));});
+it("rejects a thumbnail reference belonging to another account",async()=>{expect((await call({...body,thumbnailUrl:`https://sidoo-pictures.b-cdn.net/thumbnails/other/${body.videoId}.jpg`} as typeof body)).status).toBe(403);expect(mocks.insert).not.toHaveBeenCalled();});

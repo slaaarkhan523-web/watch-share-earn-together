@@ -337,6 +337,20 @@
       "when": 1798826511069,
       "tag": "0047_count_only_inserted_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798834038360,
+      "tag": "0048_thumbnail_post_browsing",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798834305361,
+      "tag": "0049_notification_post_thumbnails",
+      "breakpoints": true
     }
   ]
 }

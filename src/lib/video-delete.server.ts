@@ -5,7 +5,7 @@ import { deleteBunnyPhoto, ownPhotoPath } from '@/lib/bunny-storage.server';
 
 /** Caller identity is verified by the route before this operation. */
 export async function removeOwnedVideo(db: SupabaseClient<Database>, userId: string, id: string): Promise<{ ok: true } | { error: string; status: number }> {
-  const { data: video, error } = await db.from('videos').select('id,user_id,bunny_video_id,storage_path,post_type,video_url').eq('id', id).maybeSingle();
+  const { data: video, error } = await db.from('videos').select('id,user_id,bunny_video_id,storage_path,post_type,video_url,thumbnail_url').eq('id', id).maybeSingle();
   if (error) return { error: error.message, status: 503 };
   if (!video) return { ok: true }; // A lost success reply can safely be retried.
   if (video.user_id !== userId) return { error: 'You can only delete your own video.', status: 403 };
@@ -21,6 +21,7 @@ export async function removeOwnedVideo(db: SupabaseClient<Database>, userId: str
       }
     } catch { return { error: 'No connection to Bunny. Please retry.', status: 503 }; }
   }
+  if(video.bunny_video_id&&video.thumbnail_url===`https://sidoo-pictures.b-cdn.net/thumbnails/${userId}/${video.bunny_video_id}.jpg`){const thumbnail=await deleteBunnyPhoto(`thumbnails/${userId}/${video.bunny_video_id}.jpg`);if(!thumbnail.ok)return {error:`Thumbnail deletion failed (HTTP ${thumbnail.status}). Please retry.`,status:502};}
   const photoPath = video.post_type === 'photo' ? ownPhotoPath(video.video_url ?? '', userId) : null;
   if (photoPath) {
     const removed = await deleteBunnyPhoto(photoPath);

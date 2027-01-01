@@ -24,6 +24,7 @@ const Body = z.discriminatedUnion("action", [
     videoId: z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i),
     expiration: z.number().int().positive(),
     signature: z.string().regex(/^[0-9a-f]{64}$/),
+    thumbnailUrl: z.string().url().optional(),
     title,
     description: z.string().trim().max(2000),
     hashtags: z.array(z.string().max(60)).max(30),
@@ -115,6 +116,8 @@ export const Route = createFileRoute("/api/public/video-upload")({
         const tooBig = uploadBlockReason(video.length > 0 ? video.length : null, 0);
         if (tooBig) { await remove(); return json({ error: tooBig }, 400); }
 
+        const thumbnailUrl = input.thumbnailUrl;
+        if (thumbnailUrl && thumbnailUrl !== `https://sidoo-pictures.b-cdn.net/thumbnails/${userId}/${input.videoId}.jpg`) return json({error:"Invalid thumbnail reference."},403);
         const { error } = await db.from("videos").insert({
           user_id: userId,
           title: input.title,
@@ -124,6 +127,7 @@ export const Route = createFileRoute("/api/public/video-upload")({
           music_name: "Original Sound",
           video_url: bunny.playbackUrl(cfg.cdnHost, input.videoId),
           bunny_video_id: input.videoId,
+          thumbnail_url: thumbnailUrl ?? bunny.playbackUrl(cfg.cdnHost,input.videoId).replace("playlist.m3u8","thumbnail.jpg"),
         });
         if (error) {
           if (error.code === "23505") return json({ ok: true }, 200);
