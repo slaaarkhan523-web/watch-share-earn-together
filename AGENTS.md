@@ -45,7 +45,7 @@ use the editor.
 - Earning unlock targets live in the admin-only-writable earning_requirements row; code defaults are fallbacks only.
 - Referral eligibility is derived from joined_at plus 24 hours on every database read, with the unchanged strict 15-day last_active_at cutoff; this activates referrals without polling jobs or profile/video gates. Countdown UI uses the server fetch time and the existing overview refresh.
 - Payout sources live in the service-only payout_sources table (API keys never returned to clients); approvals record the source name and transaction ID on the withdrawal so history keeps the old source.
-- For You feed scrolls the page itself (html.feed-snap, 2px top gap, downward-drag guard) with a module-level session cache; a fresh app open starts at the newest video; only the current video and its neighbours hold a src, so phone wrappers never pull-to-refresh and memory stays low.
+- Social feeds use html.feed-snap, a 2px gap and downward-drag guard; account/feed-scoped caches retain playback for Back and clear deleted posts even off-feed. Fresh opens start newest; only active/upcoming media hold a src, preventing pull-to-refresh and keeping memory low.
 - Keep For You media controls in FeedPlayback with media-event-driven progress and pause state; feed updates must respect explicit user pauses so engagement refreshes never restart playback.
 - New videos: Bunny via /api/public/video-upload (bearer check, signs TUS, inserts row) keeps the key off phones; no Storage fallback.
 - Payout error helper uses AI Gateway (openai/gpt-6-astra, streamed server-side) for Main Admin only and only explains; it never triggers payouts.

@@ -69,8 +69,9 @@
 - [x] All four named Bunny streams played at 240p on 1 Mbps / 150 ms latency; next-three buffers and cache checked separately. All 178 regression tests and code checks pass. Physical Android and Safari were not tested; the new upload flow was not used to publish a real post.
 
 # Following, Search, video deletion and profile navigation
-- [ ] Following/For You tabs with independent retained position and shared social player.
-- [ ] Live Users/Videos search and thumbnail-to-player navigation.
-- [ ] Owner-only hosted deletion of Bunny media and database video with dependent likes/comments; retryable UI.
-- [ ] Profile links from all social surfaces, Message/Edit Profile and playable grids.
-- [ ] Automated tests, browser verification and saved changes.
+- [x] Following/For You tabs with independent retained position and shared social player.
+- [x] Live Users/Videos search and thumbnail-to-player navigation; live creator/caption/hashtag matches verified without changing data.
+- [x] Owner-only hosted deletion of Bunny media and database video with dependent likes/comments; confirmation, failure and retry covered by tests. Anonymous hosted requests return 401.
+- [x] Profile links from feeds, comments, chat lists/threads, search, notifications and connection lists; Message/Edit Profile and playable grids checked.
+- [x] All 194 automated tests pass; latest code checks pass. Desktop/mobile Android-surface browser flows pass using intercepted samples. Real signed-in Following returns only followed creators' videos newest first.
+- [ ] Physical Android behavior and deletion of a real published Bunny post were not exercised: require a newly packaged phone app and a disposable owner-approved post. No real users' videos were deleted during testing.

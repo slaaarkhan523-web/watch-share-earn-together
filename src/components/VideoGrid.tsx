@@ -1,12 +1,33 @@
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { Link } from '@tanstack/react-router';
 import { Film } from 'lucide-react';
 import { videoThumbnail } from '@/lib/playback-rules';
 import { DeleteVideo } from '@/components/DeleteVideo';
-export type GridVideo = { id: string; title: string | null; views_count: number | null; video_url?: string | null; post_type?: string | null };
+export type GridVideo = { id: string; title: string | null; views_count: number | null; video_url?: string | null; storage_path?: string | null; post_type?: string | null };
+function GridThumbnail({ video: v }: { video: GridVideo }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [url, setUrl] = useState(v.video_url ?? '');
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { setVisible(true); observer.disconnect(); } }, { rootMargin: '150px' });
+    if (box.current) observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    let live = true;
+    if (visible && v.storage_path) void supabase.storage.from('videos').createSignedUrl(v.storage_path, 21600).then(({ data }) => { if (live && data) setUrl(data.signedUrl); });
+    return () => { live = false; };
+  }, [visible, v.storage_path]);
+  const thumbnail = videoThumbnail(url);
+  return <div ref={box} className="aspect-[3/4] bg-secondary">
+    {thumbnail ? <img src={thumbnail} alt={v.title ?? 'Video'} width={240} height={320} loading="lazy" className="h-full w-full object-cover" /> : v.post_type === 'photo' && url ? <img src={visible ? url : undefined} alt="Photo post" width={240} height={320} loading="lazy" className="h-full w-full object-cover" /> : url && v.post_type !== 'text' ? <video src={visible ? `${url}${url.includes('#') ? '' : '#t=0.1'}` : undefined} muted playsInline preload="metadata" aria-label={v.title ?? 'Video thumbnail'} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Film className="h-8 w-8 text-primary" /></div>}
+  </div>;
+}
 export function VideoGrid({ videos, ownerId, onDeleted, query }: { videos: readonly GridVideo[]; ownerId?: string; onDeleted?: () => void; query?: string }) {
   return <div className="grid grid-cols-3 gap-2">{videos.map(v => <div key={v.id} className="relative overflow-hidden rounded-xl border border-border bg-card">
     <Link to="/video/$videoId" params={{ videoId: v.id }} search={{ ...(ownerId ? { owner: ownerId } : {}), ...(query ? { q: query } : {}) }} aria-label={`Play ${v.title}`} className="block">
-      {v.video_url && videoThumbnail(v.video_url) ? <img src={videoThumbnail(v.video_url)} alt={v.title ?? 'Video'} width={240} height={320} loading="lazy" className="aspect-[3/4] w-full object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center bg-secondary"><Film className="h-8 w-8 text-primary" /></div>}
+      <GridThumbnail video={v} />
       <div className="p-2"><p className="line-clamp-1 text-xs font-bold">{v.title}</p><p className="text-[10px] text-muted-foreground">{v.views_count ?? 0} views</p></div>
     </Link>
     {ownerId && <div className="absolute right-0 top-0 rounded-lg bg-background/80"><DeleteVideo id={v.id} ownerId={ownerId} {...(onDeleted ? { onDeleted } : {})} /></div>}

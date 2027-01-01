@@ -3,6 +3,7 @@ import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useApp } from '@/lib/app-context';
+import { removeFeedVideo } from '@/lib/feed-session';
 import { deleteMyVideo } from '@/lib/video-delete-client';
 import { ConfirmDelete } from '@/components/ConfirmDelete';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -19,6 +20,7 @@ export function DeleteVideo({ id, ownerId, onDeleted }: { id: string; ownerId: s
     setConfirming(false); setBusy(true); setError('');
     try {
       await deleteMyVideo(id);
+      removeFeedVideo(id);
       window.dispatchEvent(new CustomEvent('sidoo-video-deleted', { detail: id }));
       onDeleted?.();
       void client.invalidateQueries({ queryKey: ['user-profile'] });

@@ -63,7 +63,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
       <ul className="mt-4 space-y-2">
         {active.map(({ chat, person }) => (
           <li key={person.id} className="flex items-center gap-1">
-            <div className={box}>
+            <div className={box} onClick={(event) => { if (event.target instanceof Element && !event.target.closest("a,button")) onOpen(person); }}>
               <ProfileLink userId={person.id} name={person.display_name || person.username}><ChatAvatar name={person.display_name || person.username} url={person.avatar_url} /></ProfileLink>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
@@ -85,7 +85,7 @@ export function ChatList({ me, blocked, onOpen }: { me: string; blocked: Set<str
         ))}
         {others.map((person) => (
           <li key={person.id} className="flex">
-            <div className={box}>
+            <div className={box} onClick={(event) => { if (event.target instanceof Element && !event.target.closest("a,button")) onOpen(person); }}>
               <ProfileLink userId={person.id} name={person.display_name || person.username}><ChatAvatar name={person.display_name || person.username} url={person.avatar_url} /></ProfileLink>
               <span className="min-w-0 flex-1">
                 <ProfileLink userId={person.id} name={person.display_name || person.username} className="block truncate font-semibold text-foreground">{person.display_name || person.username}</ProfileLink>

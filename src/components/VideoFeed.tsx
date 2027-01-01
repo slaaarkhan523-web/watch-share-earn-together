@@ -24,6 +24,8 @@ import { shareSidoo } from "@/lib/sidoo-share";
 import { FeedPlayback } from "@/components/FeedPlayback";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CommentsSheet } from "@/components/CommentsSheet";
+import { getFeedCache } from "@/lib/feed-session";
+export { resetFeedCache } from "@/lib/feed-session";
 import { getFollowingVersion, setFollow } from "@/lib/social-client";
 import { DeleteVideo } from "@/components/DeleteVideo";
 import { ProfileLink, SocialBack } from "@/components/ProfileLink";
@@ -59,21 +61,6 @@ const FEED_PAGE = 8;
 // app wrappers and browsers never see a "pull down to refresh" gesture on the feed.
 const TOP_GAP = 2;
 // Lives for the whole app session so the feed keeps its videos and position across pages.
-type FeedCache = { videos: FeedVideo[]; index: number; offset: number; exhausted: boolean; inflight: Promise<void> | null; positions: Map<string, number> };
-const feedCaches = new Map<string, FeedCache>();
-function getFeedCache(key: string): FeedCache {
-  let cache = feedCaches.get(key);
-  if (!cache) {
-    cache = { videos: [], index: 0, offset: 0, exhausted: false, inflight: null, positions: new Map() };
-    if (feedCaches.size >= 20) feedCaches.delete(feedCaches.keys().next().value ?? '');
-    feedCaches.set(key, cache);
-  }
-  return cache;
-}
-export function resetFeedCache() {
-  for (const cache of feedCaches.values()) { cache.videos = []; cache.index = 0; cache.offset = 0; cache.exhausted = false; }
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("sidoo-feed-refresh"));
-}
 type FeedProps = { following?: boolean; initialId?: string; ownerId?: string; query?: string };
 export function VideoFeed(props: FeedProps) {
   const { user } = useApp();
@@ -210,10 +197,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
     const removed = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       const before = feedItems.slice(0, activeIndex).filter(item => item.kind === 'video' && item.video.id === id).length;
-      for (const cache of feedCaches.values()) {
-        const at = cache.videos.findIndex(v => v.id === id);
-        if (at >= 0) { cache.videos = cache.videos.filter(v => v.id !== id); cache.offset = Math.max(0, cache.offset - 1); cache.index = Math.max(0, cache.index - (at < cache.index ? 1 : 0)); cache.positions.delete(id); }
-      }
+
       setVideos(feedCache.videos);
       const next = Math.max(0, Math.min(activeIndex - before, feedCache.videos.length - 1));
       setActiveIndex(next);
@@ -505,6 +489,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
 
                 <button
                   type="button"
+                  aria-label={liked ? "Unlike video" : "Like video"}
                   onClick={() => void handleLike(video)}
                   className="flex flex-col items-center gap-1"
                 >
@@ -516,6 +501,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
 
                 <button
                   type="button"
+                  aria-label="Comments"
                   onClick={() => setCommentVideo(video)}
                   className="flex flex-col items-center gap-1"
                 >
@@ -527,6 +513,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
 
                 <button
                   type="button"
+                  aria-label={saved ? "Unsave video" : "Save video"}
                   onClick={() => void handleSave(video)}
                   className="flex flex-col items-center gap-1"
                 >
@@ -538,6 +525,7 @@ function SocialFeed({ cacheKey, following = false, initialId, ownerId, query }: 
 
                 <button
                   type="button"
+                  aria-label="Share video"
                   onClick={() => void handleShare(video)}
                   className="flex flex-col items-center gap-1"
                 >

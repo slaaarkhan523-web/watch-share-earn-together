@@ -15,6 +15,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileAvatarEditor } from "@/components/ProfileAvatarEditor";
 import { ProfileListScreen } from "@/components/ProfileLists";
+import { SocialBack } from "@/components/ProfileLink";
 import { VideoGrid } from "@/components/VideoGrid";
 import { profileList } from "@/lib/social-rules";
 
@@ -35,10 +36,10 @@ export const Route = createFileRoute("/profile")({
 
 function ProfilePage() {
   const { user, profile, setAuthModalOpen, refreshProfile } = useApp();
-  const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; post_type: string }>>([]);
-  const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; post_type: string }>>([]);
+  const [myVideos, setMyVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; storage_path: string | null; post_type: string }>>([]);
+  const [savedVideos, setSavedVideos] = useState<Array<{ id: string; title: string; views_count: number; likes_count: number; video_url: string; storage_path: string | null; post_type: string }>>([]);
   const [revision, setRevision] = useState(0);
-  useEffect(() => { const refresh = () => setRevision(n => n + 1); window.addEventListener("sidoo-video-deleted", refresh); return () => window.removeEventListener("sidoo-video-deleted", refresh); }, []);
+  useEffect(() => { const refresh = (event: Event) => { const id = (event as CustomEvent<string>).detail; setMyVideos(v => v.filter(p => p.id !== id)); setSavedVideos(v => v.filter(p => p.id !== id)); setRevision(n => n + 1); }; window.addEventListener("sidoo-video-deleted", refresh); return () => window.removeEventListener("sidoo-video-deleted", refresh); }, []);
   const [unread, setUnread] = useState(0);
   const { list } = Route.useSearch();
   const openList = user && profile ? profileList(list, true) : null;
@@ -52,7 +53,7 @@ function ProfilePage() {
       .then(async ({ data }) => {
         const ids = (data ?? []).map((r) => r.video_id);
         if (ids.length === 0) { setSavedVideos([]); return; }
-        const { data: vids } = await supabase.from("videos").select("id, title, views_count, likes_count, video_url, post_type").in("id", ids).eq("is_removed", false);
+        const { data: vids } = await supabase.from("videos").select("id, title, views_count, likes_count, video_url, storage_path, post_type").in("id", ids).eq("is_removed", false);
         setSavedVideos(ids.map((id) => (vids ?? []).find((v) => v.id === id)).filter((v): v is NonNullable<typeof v> => Boolean(v)));
       });
     void supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false).in("type", APP_NOTIFICATION_TYPES)
@@ -63,7 +64,7 @@ function ProfilePage() {
     if (!user) return;
     void supabase
       .from("videos")
-      .select("id, title, views_count, likes_count, video_url, post_type")
+      .select("id, title, views_count, likes_count, video_url, storage_path, post_type")
       .eq("user_id", user.id)
       .eq("is_removed", false)
       .order("created_at", { ascending: false })
@@ -81,7 +82,7 @@ function ProfilePage() {
         />
       ) : (<>
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-extrabold text-foreground">Profile</h1>
+        <div className="flex items-center gap-2"><SocialBack /><h1 className="text-xl font-extrabold text-foreground">Profile</h1></div>
         <div className="flex items-center gap-2">
           <Link to="/notifications" className="relative rounded-lg bg-secondary p-2 text-foreground" aria-label="Notifications">
             <Bell className="h-4 w-4" />

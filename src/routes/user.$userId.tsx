@@ -45,7 +45,7 @@ function UserProfilePage() {
     queryFn: async () => {
       const [{ data: profile, error }, { data: videos }, { data: follow }] = await Promise.all([
         supabase.from("profiles_public").select("id, username, display_name, avatar_url, bio, followers_count, following_count, total_likes, is_verified").eq("id", userId).maybeSingle(),
-        supabase.from("discovery_videos").select("id, title, views_count, video_url, post_type").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
+        supabase.from("discovery_videos").select("id, title, views_count, video_url, storage_path, post_type").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
         me ? supabase.from("follows").select("id").eq("follower_id", me).eq("following_id", userId).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       if (error) throw new Error(error.message);
