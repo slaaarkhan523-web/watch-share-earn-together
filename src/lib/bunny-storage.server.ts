@@ -10,6 +10,14 @@ export const bunnyStorageReady = () => Boolean(password());
 export const photoPath = (userId: string, time: number) => `users/${userId}/${time}.jpg`;
 export const photoCdnUrl = (path: string) => `${PHOTO_CDN}/${path}`;
 
+/** Check before a sticker retry; uncertain storage responses must not cause a second PUT. */
+export async function bunnyPhotoExists(path: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`${UPLOAD_BASE}/${path}`, { method: 'HEAD', headers: { AccessKey: password() } });
+    return res.ok ? true : res.status === 404 ? false : null;
+  } catch { return null; }
+}
+
 /** The storage path behind a saved photo link, only when it sits in this person's own folder. */
 export function ownPhotoPath(url: string, userId: string): string | null {
   const prefix = `${PHOTO_CDN}/users/${userId}/`;

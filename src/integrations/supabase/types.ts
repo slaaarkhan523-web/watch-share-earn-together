@@ -621,6 +621,47 @@ export type Database = {
           },
         ]
       }
+      comment_likes: {
+        Row: {
+          comment_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comment_likes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "video_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comment_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comment_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creator_applications: {
         Row: {
           admin_note: string | null
@@ -828,6 +869,8 @@ export type Database = {
           read_at: string | null
           recipient_id: string
           sender_id: string
+          sticker_id: string | null
+          sticker_url: string | null
           thumbnail_url: string | null
           voice_duration: number | null
           voice_listened_at: string | null
@@ -851,6 +894,8 @@ export type Database = {
           read_at?: string | null
           recipient_id: string
           sender_id: string
+          sticker_id?: string | null
+          sticker_url?: string | null
           thumbnail_url?: string | null
           voice_duration?: number | null
           voice_listened_at?: string | null
@@ -873,6 +918,8 @@ export type Database = {
           read_at?: string | null
           recipient_id?: string
           sender_id?: string
+          sticker_id?: string | null
+          sticker_url?: string | null
           thumbnail_url?: string | null
           voice_duration?: number | null
           voice_listened_at?: string | null
@@ -906,6 +953,13 @@ export type Database = {
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
             referencedColumns: ["id"]
           },
         ]
@@ -1226,6 +1280,81 @@ export type Database = {
         }
         Relationships: []
       }
+      recent_emojis: {
+        Row: {
+          emoji: string
+          used_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          emoji: string
+          used_at?: string
+          user_id: string
+        }
+        Update: {
+          emoji?: string
+          used_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recent_emojis_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recent_emojis_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recent_stickers: {
+        Row: {
+          sticker_id: string
+          used_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          sticker_id: string
+          used_at?: string
+          user_id: string
+        }
+        Update: {
+          sticker_id?: string
+          used_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recent_stickers_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recent_stickers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recent_stickers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referral_watch_videos: {
         Row: {
           id: string
@@ -1332,6 +1461,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      stickers: {
+        Row: {
+          created_at: string
+          creator_id: string
+          fingerprint: string
+          id: string
+          image_url: string
+          lease_until: string
+          ready: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          creator_id: string
+          fingerprint: string
+          id?: string
+          image_url: string
+          lease_until?: string
+          ready?: boolean
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          fingerprint?: string
+          id?: string
+          image_url?: string
+          lease_until?: string
+          ready?: boolean
+        }
+        Relationships: []
       }
       user_blocks: {
         Row: {
@@ -1471,6 +1631,47 @@ export type Database = {
         }
         Relationships: []
       }
+      user_stickers: {
+        Row: {
+          created_at: string
+          sticker_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          sticker_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          sticker_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_stickers_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_stickers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_stickers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       verified_ad_rewards: {
         Row: {
           coins: number
@@ -1498,28 +1699,54 @@ export type Database = {
       }
       video_comments: {
         Row: {
+          comment_type: string
           content: string
           created_at: string
           id: string
+          parent_id: string | null
+          sticker_id: string | null
+          sticker_url: string | null
           user_id: string
           video_id: string
         }
         ComputedFields: never
         Insert: {
+          comment_type?: string
           content: string
           created_at?: string
           id?: string
+          parent_id?: string | null
+          sticker_id?: string | null
+          sticker_url?: string | null
           user_id: string
           video_id: string
         }
         Update: {
+          comment_type?: string
           content?: string
           created_at?: string
           id?: string
+          parent_id?: string | null
+          sticker_id?: string | null
+          sticker_url?: string | null
           user_id?: string
           video_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "video_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "video_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_comments_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "video_comments_user_id_fkey"
             columns: ["user_id"]
@@ -2153,6 +2380,14 @@ export type Database = {
         Args: { p_code: string; p_device_id: string }
         Returns: string
       }
+      comment_like_totals: {
+        Args: { p_ids: string[] }
+        Returns: {
+          comment_id: string
+          liked: boolean
+          total: number
+        }[]
+      }
       credit_verified_ad_reward: {
         Args: { p_transaction_id: string; p_user_id: string }
         Returns: number
@@ -2202,6 +2437,8 @@ export type Database = {
           read_at: string | null
           recipient_id: string
           sender_id: string
+          sticker_id: string | null
+          sticker_url: string | null
           thumbnail_url: string | null
           voice_duration: number | null
           voice_listened_at: string | null
@@ -2253,6 +2490,7 @@ export type Database = {
         Returns: number
       }
       mark_voice_listened: { Args: { p_id: string }; Returns: boolean }
+      own_sticker_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       record_referral_video_watch: {
         Args: { p_video_id: string }
         Returns: number
@@ -2267,6 +2505,10 @@ export type Database = {
           p_usd_amount: number
         }
         Returns: string
+      }
+      reserve_sticker: {
+        Args: { p_hash: string; p_url: string; p_user: string }
+        Returns: Json
       }
       review_cash_withdrawal: {
         Args: { p_decision: string; p_id: string; p_reason?: string }

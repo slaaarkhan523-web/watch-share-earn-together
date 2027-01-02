@@ -351,6 +351,27 @@
       "when": 1798834305361,
       "tag": "0049_notification_post_thumbnails",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798902045281,
+      "tag": "0050_personal_stickers_and_comment_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798902226270,
+      "tag": "0051_sticker_registry_lifetime_and_policy_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798902335817,
+      "tag": "0052_sticker_validation_and_collection_access",
+      "breakpoints": true
     }
   ]
 }

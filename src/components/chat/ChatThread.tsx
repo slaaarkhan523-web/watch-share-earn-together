@@ -6,7 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { deleteMessage, deleteMessageForEveryone, fetchLastSeen, fetchThread, markRead, photoUrl, sendText, type ChatMessage, type ChatPerson } from "@/lib/chat-client";
 import { chatListTime, chatStatus, onlineTopic, TYPING_SEND_MS, TYPING_SHOW_MS, typingTopic } from "@/lib/chat-rules";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { EmojiComposer } from "@/components/stickers/EmojiComposer";
+import { StickerImage } from "@/components/stickers/StickerImage";
+import { sendSticker } from "@/lib/sticker-client";
+import type { Sticker } from "@/lib/sticker-rules";
 import { ChatAttachment } from "@/components/chat/ChatAttachment";
 import { MediaViewer, type ViewerItem } from "@/components/MediaViewer";
 import { mediaDuration } from "@/lib/chat-media-rules";
@@ -144,6 +147,13 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
     } catch (e) { toast.error(e instanceof Error ? e.message : "Message could not be deleted"); }
   };
   const target = messages.find((m) => m.id === removing);
+  const submitSticker = async (sticker: Sticker) => {
+    if (sending || voiceBusy || mediaBusy) return;
+    setSending(true);
+    try { add(await sendSticker(me, peerId, sticker)); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Sticker could not be sent."); }
+    finally { setSending(false); }
+  };
   const canDeleteForEveryone = Boolean(target && target.sender_id === me && !target.deleted_for_everyone_at);
   const name = peer.display_name || peer.username || "Conversation";
   const status = chatStatus({ typing, online, lastSeen });
@@ -165,8 +175,8 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
           const mine = m.sender_id === me;
           return (
             <div key={m.id} className={`flex max-w-[92%] items-center gap-1 ${mine ? "flex-row-reverse self-end" : "self-start"}`}>
-            <div className={`min-w-0 rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
-              {m.deleted_for_everyone_at ? <p className="italic opacity-80">This message was deleted</p> : m.message_type === "voice" ? <VoiceMessage message={m} sender={mine ? myPerson : peer} mine={mine} /> : m.media_url ? <ChatMediaBubble message={m} onOpen={() => setViewerId(m.id)} /> : m.image_path ? <ChatPhoto path={m.image_path} onOpen={() => setViewerId(m.id)} /> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+            <div className={`min-w-0 rounded-2xl px-3 py-2 text-sm ${m.message_type === "sticker" && !m.deleted_for_everyone_at ? "text-foreground" : mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
+              {m.deleted_for_everyone_at ? <p className="italic opacity-80">This message was deleted</p> : m.message_type === "sticker" && m.sticker_id && m.sticker_url ? <StickerImage sticker={{ id: m.sticker_id, image_url: m.sticker_url }} onSend={s => void submitSticker(s)} /> : m.message_type === "voice" ? <VoiceMessage message={m} sender={mine ? myPerson : peer} mine={mine} /> : m.media_url ? <ChatMediaBubble message={m} onOpen={() => setViewerId(m.id)} /> : m.image_path ? <ChatPhoto path={m.image_path} onOpen={() => setViewerId(m.id)} /> : <p className="whitespace-pre-wrap break-words">{m.content}</p>}
               <p className="mt-1 flex items-center justify-end gap-1 text-[10px]">
                 <time className="opacity-70" title={chatListTime(m.created_at)}>{clock(m.created_at)}</time>
                 {mine && !m.deleted_for_everyone_at && <ChatTicks message={m} />}
@@ -181,10 +191,10 @@ export function ChatThread({ me, peer, onBack }: { me: string; peer: ChatPerson;
         {typing && <p className="self-start rounded-2xl bg-secondary px-3 py-2 text-sm italic text-muted-foreground">typing...</p>}
         <div ref={endRef} className="scroll-mb-56" />
       </div>
-      <form onSubmit={submit} className="sticky bottom-16 z-20 -mx-4 flex gap-2 bg-background px-4 pb-16 pt-2">
-        <ChatAttachment key={peerId} peer={peerId} disabled={sending || voiceBusy} onSent={add} onBusy={setMediaBusy} />
-        <Input disabled={voiceBusy || mediaBusy} aria-label="Message" placeholder="Message" value={text} maxLength={2000} onChange={(e) => onType(e.target.value)} />
-        {text.trim() ? <Button type="submit" size="icon" disabled={sending || mediaBusy} aria-label="Send message"><Send className="h-4 w-4" /></Button> : <VoiceRecorder me={me} peer={peerId} disabled={sending || mediaBusy} onSent={add} onBusy={setVoiceBusy} />}
+      <form onSubmit={submit} className="sticky bottom-16 z-20 -mx-4 bg-background px-4 pb-16 pt-2">
+        <EmojiComposer value={text} onChange={onType} onSticker={s => void submitSticker(s)} label="Message" placeholder="Message" maxLength={2000} disabled={voiceBusy || mediaBusy || sending}
+          leading={<ChatAttachment key={peerId} peer={peerId} disabled={sending || voiceBusy} onSent={add} onBusy={setMediaBusy} />}
+          trailing={text.trim() ? <Button type="submit" size="icon" disabled={sending || mediaBusy} aria-label="Send message"><Send className="h-4 w-4" /></Button> : <VoiceRecorder me={me} peer={peerId} disabled={sending || mediaBusy} onSent={add} onBusy={setVoiceBusy} />} />
       </form>
       <ConfirmDelete open={removing !== null} title="Delete this message?" body={canDeleteForEveryone ? "Delete it only from your chat, or for both of you." : "It will be removed from your chat."} action={canDeleteForEveryone ? "Delete for me" : "Delete"} extraAction={canDeleteForEveryone ? "Delete for everyone" : undefined} onCancel={() => setRemoving(null)} onConfirm={() => void remove()} onExtra={() => void removeForEveryone()} />
       {viewerId && <MediaViewer items={mediaItems} initialId={viewerId} onClose={() => setViewerId(null)} onPosition={(id,time) => mediaPositions.current.set(id,time)} />}

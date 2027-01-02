@@ -34,6 +34,7 @@ import { Route as ApiPublicChatMediaRouteImport } from './routes/api/public/chat
 import { Route as ApiPublicDeleteAccountRouteImport } from './routes/api/public/delete-account'
 import { Route as ApiPublicPhotoUploadRouteImport } from './routes/api/public/photo-upload'
 import { Route as ApiPublicPushNotifyRouteImport } from './routes/api/public/push-notify'
+import { Route as ApiPublicStickerRouteImport } from './routes/api/public/sticker'
 import { Route as ApiPublicThumbnailRouteImport } from './routes/api/public/thumbnail'
 import { Route as ApiPublicVideoDeleteRouteImport } from './routes/api/public/video-delete'
 import { Route as ApiPublicVideoUploadRouteImport } from './routes/api/public/video-upload'
@@ -165,6 +166,11 @@ const ApiPublicPushNotifyRoute = ApiPublicPushNotifyRouteImport.update({
   path: '/api/public/push-notify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStickerRoute = ApiPublicStickerRouteImport.update({
+  id: '/api/public/sticker',
+  path: '/api/public/sticker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicThumbnailRoute = ApiPublicThumbnailRouteImport.update({
   id: '/api/public/thumbnail',
   path: '/api/public/thumbnail',
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
+  '/api/public/sticker': typeof ApiPublicStickerRoute
   '/api/public/thumbnail': typeof ApiPublicThumbnailRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
+  '/api/public/sticker': typeof ApiPublicStickerRoute
   '/api/public/thumbnail': typeof ApiPublicThumbnailRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
@@ -282,6 +290,7 @@ export interface FileRoutesById {
   '/api/public/delete-account': typeof ApiPublicDeleteAccountRoute
   '/api/public/photo-upload': typeof ApiPublicPhotoUploadRoute
   '/api/public/push-notify': typeof ApiPublicPushNotifyRoute
+  '/api/public/sticker': typeof ApiPublicStickerRoute
   '/api/public/thumbnail': typeof ApiPublicThumbnailRoute
   '/api/public/video-delete': typeof ApiPublicVideoDeleteRoute
   '/api/public/video-upload': typeof ApiPublicVideoUploadRoute
@@ -316,6 +325,7 @@ export interface FileRouteTypes {
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
+    | '/api/public/sticker'
     | '/api/public/thumbnail'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
+    | '/api/public/sticker'
     | '/api/public/thumbnail'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
@@ -380,6 +391,7 @@ export interface FileRouteTypes {
     | '/api/public/delete-account'
     | '/api/public/photo-upload'
     | '/api/public/push-notify'
+    | '/api/public/sticker'
     | '/api/public/thumbnail'
     | '/api/public/video-delete'
     | '/api/public/video-upload'
@@ -413,6 +425,7 @@ export interface RootRouteChildren {
   ApiPublicDeleteAccountRoute: typeof ApiPublicDeleteAccountRoute
   ApiPublicPhotoUploadRoute: typeof ApiPublicPhotoUploadRoute
   ApiPublicPushNotifyRoute: typeof ApiPublicPushNotifyRoute
+  ApiPublicStickerRoute: typeof ApiPublicStickerRoute
   ApiPublicThumbnailRoute: typeof ApiPublicThumbnailRoute
   ApiPublicVideoDeleteRoute: typeof ApiPublicVideoDeleteRoute
   ApiPublicVideoUploadRoute: typeof ApiPublicVideoUploadRoute
@@ -597,6 +610,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPushNotifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sticker': {
+      id: '/api/public/sticker'
+      path: '/api/public/sticker'
+      fullPath: '/api/public/sticker'
+      preLoaderRoute: typeof ApiPublicStickerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/thumbnail': {
       id: '/api/public/thumbnail'
       path: '/api/public/thumbnail'
@@ -661,6 +681,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDeleteAccountRoute: ApiPublicDeleteAccountRoute,
   ApiPublicPhotoUploadRoute: ApiPublicPhotoUploadRoute,
   ApiPublicPushNotifyRoute: ApiPublicPushNotifyRoute,
+  ApiPublicStickerRoute: ApiPublicStickerRoute,
   ApiPublicThumbnailRoute: ApiPublicThumbnailRoute,
   ApiPublicVideoDeleteRoute: ApiPublicVideoDeleteRoute,
   ApiPublicVideoUploadRoute: ApiPublicVideoUploadRoute,

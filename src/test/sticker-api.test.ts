@@ -1,0 +1,19 @@
+// @vitest-environment node
+import {beforeEach,expect,it,vi} from 'vitest';
+import {Route} from '@/routes/api/public/sticker';
+import {stickerHash} from '@/lib/sticker-rules';
+const m=vi.hoisted(()=>({signed:true,ready:false,busy:false,put:vi.fn(),exists:vi.fn(),reserve:vi.fn(),save:vi.fn(),update:vi.fn()}));
+vi.mock('@supabase/supabase-js',()=>({createClient:()=>({auth:{getUser:async()=>({data:{user:m.signed?{id:'owner'}:null},error:null})}})}));
+vi.mock('@/integrations/supabase/client.server',()=>({supabaseAdmin:{rpc:m.reserve,from:(table:string)=>({update:()=>({eq:m.update}),upsert:m.save})}}));
+vi.mock('@/lib/bunny-storage.server',()=>({bunnyStorageReady:()=>true,bunnyPhotoExists:m.exists,putBunnyPhoto:m.put,photoCdnUrl:(path:string)=>`https://sidoo-pictures.b-cdn.net/${path}`}));
+const h=Route.options.server?.handlers;if(!h||typeof h==='function'||typeof h.POST!=='function')throw new Error('Missing sticker handler');const post=h.POST;
+function png(size=512){const b=new Uint8Array(30);b.set([137,80,78,71],0);b.set([73,72,68,82],12);new DataView(b.buffer).setUint32(16,size);new DataView(b.buffer).setUint32(20,size);return b;}
+async function send(bytes=png(),token=true,hash?:string){return await post({request:new Request(`https://example.test/api/public/sticker?hash=${hash??await stickerHash(bytes.buffer as ArrayBuffer)}`,{method:'POST',headers:{...(token?{authorization:'Bearer test'}:{}),'content-type':'image/png'},body:bytes.buffer as ArrayBuffer})}as never)as Response;}
+beforeEach(()=>{vi.clearAllMocks();m.signed=true;m.ready=false;m.busy=false;m.reserve.mockImplementation(async()=>({data:m.busy?{busy:true}:{id:'one',ready:m.ready},error:null}));m.exists.mockResolvedValue(false);m.put.mockResolvedValue({ok:true});m.save.mockResolvedValue({error:null});m.update.mockResolvedValue({error:null});});
+it('authenticates before accepting any image',async()=>{expect((await send(undefined,false)).status).toBe(401);m.signed=false;expect((await send()).status).toBe(401);expect(m.put).not.toHaveBeenCalled();});
+it('uploads one new bounded image and stores its hash-addressed link',async()=>{const hash=await stickerHash(png().buffer);const res=await send();expect(res.status).toBe(200);expect(await res.json()).toEqual({sticker:{id:'one',image_url:`https://sidoo-pictures.b-cdn.net/stickers/${hash}.webp`}});expect(m.put).toHaveBeenCalledTimes(1);expect(m.save).toHaveBeenCalledWith({user_id:'owner',sticker_id:'one'},expect.anything());});
+it('existing fingerprint saves the collection entry without any Bunny request',async()=>{m.ready=true;expect((await send()).status).toBe(200);expect(m.exists).not.toHaveBeenCalled();expect(m.put).not.toHaveBeenCalled();});
+it('retry after a lost response reuses the existing file without uploading',async()=>{m.exists.mockResolvedValue(true);expect((await send()).status).toBe(200);expect(m.put).not.toHaveBeenCalled();expect(m.update).toHaveBeenCalled();});
+it('concurrent reservation waits instead of uploading twice',async()=>{m.busy=true;expect((await send()).status).toBe(409);expect(m.put).not.toHaveBeenCalled();});
+it('rejects wrong hash, oversize files and oversize dimensions before uploading',async()=>{expect((await send(png(),true,'bad')).status).toBe(400);expect((await send(png(513))).status).toBe(400);expect((await send(new Uint8Array(524289))).status).toBe(413);expect(m.put).not.toHaveBeenCalled();});
+it('uncertain storage lookup never uploads and a failed PUT gives a retry error',async()=>{m.exists.mockResolvedValue(null);expect((await send()).status).toBe(502);expect(m.put).not.toHaveBeenCalled();m.exists.mockResolvedValue(false);m.put.mockResolvedValue({ok:false,status:503,body:'Busy'});const res=await send();expect(await res.json()).toEqual({error:'Sticker upload failed (HTTP 503): Busy. Tap Retry.'});});

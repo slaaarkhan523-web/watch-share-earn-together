@@ -68,3 +68,4 @@ use the editor.
 - Images the Android app must show offline or at launch (the Sidoo logo) are bundled files imported from src/assets, never CDN asset pointers: the packaged app has no server to resolve those links. Media fit is decided by videoFit in playback-rules with MediaBackdrop as the shared fill.
 
 - PostThumbnail is the shared grid/chat/failure thumbnail renderer; thumbnail extraction is browser-only, bounded and saves new post frames through an ownership-verified hosted endpoint. PostBrowser keeps automatic lists separate from Saved-only 15-item expansion.
+- Stickers use an immutable hash-addressed Bunny registry, service-only upload reservations and private capped collections; shared files never enter chat/photo cleanup. Emoji data is bundled and lazy-loaded, and existing messages/comments gain only additive fields so old clients keep working.

@@ -69,15 +69,32 @@ export async function setFollow(me: string, target: string, follow: boolean): Pr
   followingVersion += 1;
 }
 
-export type VideoComment = { id: string; user_id: string; content: string; created_at: string; person: Person | null };
+export type VideoComment = { id: string; user_id: string; content: string; created_at: string; person: Person | null; comment_type?: string; sticker_id?: string | null; sticker_url?: string | null; parent_id?: string | null; likes?: number; liked?: boolean };
 
 /** Every comment on a video, newest first, with each commenter's name and photo. */
 export async function fetchComments(videoId: string): Promise<VideoComment[]> {
-  const { data, error } = await supabase.from("video_comments").select("id, user_id, content, created_at")
+  const { data, error } = await supabase.from("video_comments").select("id, user_id, content, created_at, comment_type, sticker_id, sticker_url, parent_id")
     .eq("video_id", videoId).order("created_at", { ascending: false }).order("id").limit(COMMENT_LIMIT);
   if (error) throw new Error(error.message);
   const people = await loadPeople((data ?? []).map((row) => row.user_id));
-  return (data ?? []).map((row) => ({ ...row, person: people.get(row.user_id) ?? null }));
+  const { data: session } = await supabase.auth.getSession();
+  const totals = session.session && data?.length ? await supabase.rpc('comment_like_totals', { p_ids: data.map(c => c.id) }) : { data: [], error: null };
+  if (totals.error) throw new Error(totals.error.message);
+  const byId = new Map((totals.data ?? []).map(t => [t.comment_id, t]));
+  return (data ?? []).map((row) => ({ ...row, person: people.get(row.user_id) ?? null, likes: byId.get(row.id)?.total ?? 0, liked: byId.get(row.id)?.liked ?? false }));
+}
+
+export async function addStickerComment(videoId: string, userId: string, sticker: { id: string; image_url: string }, parentId: string | null = null) {
+  const { data, error } = await supabase.from('video_comments').insert({ video_id: videoId, user_id: userId, content: 'Sticker', comment_type: 'sticker', sticker_id: sticker.id, sticker_url: sticker.image_url, parent_id: parentId }).select('id,user_id,content,created_at,comment_type,sticker_id,sticker_url,parent_id').single();
+  if (error) throw new Error(error.message); return data;
+}
+export async function replyComment(videoId: string, userId: string, content: string, parentId: string) {
+  const { data, error } = await supabase.from('video_comments').insert({ video_id: videoId, user_id: userId, content, parent_id: parentId }).select('id,user_id,content,created_at,parent_id').single();
+  if (error) throw new Error(error.message); return data;
+}
+export async function likeComment(userId: string, commentId: string, liked: boolean) {
+  const { error } = liked ? await supabase.from('comment_likes').upsert({ user_id: userId, comment_id: commentId }, { onConflict: 'user_id,comment_id', ignoreDuplicates: true }) : await supabase.from('comment_likes').delete().eq('user_id', userId).eq('comment_id', commentId);
+  if (error) throw new Error(error.message);
 }
 
 export async function addComment(videoId: string, userId: string, content: string): Promise<{ id: string; user_id: string; content: string; created_at: string }> {

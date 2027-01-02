@@ -1,0 +1,10 @@
+import {cleanup,render,screen,fireEvent,waitFor,act} from '@testing-library/react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {StickerImage} from '@/components/stickers/StickerImage';
+const m=vi.hoisted(()=>({list:vi.fn(),save:vi.fn(),remove:vi.fn()}));
+vi.mock('@/lib/sticker-client',()=>({myStickers:m.list,saveSticker:m.save,removeSticker:m.remove}));
+const s={id:'one',image_url:'https://sidoo-pictures.b-cdn.net/stickers/one.webp'};
+beforeEach(()=>{vi.clearAllMocks();m.list.mockResolvedValue([]);m.save.mockResolvedValue(undefined);m.remove.mockResolvedValue(undefined);});afterEach(()=>{cleanup();vi.useRealTimers();});
+it('received sticker saves the same link without uploading',async()=>{render(<StickerImage sticker={s} onSend={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:'Sticker options'}));fireEvent.click(await screen.findByRole('button',{name:'Add to my stickers'}));await waitFor(()=>expect(m.save).toHaveBeenCalledWith(s));expect(await screen.findByText('Already in your stickers')).toBeVisible();});
+it('already saved sticker removes only its collection entry and can be sent',async()=>{m.list.mockResolvedValue([s]);const send=vi.fn();render(<StickerImage sticker={s} onSend={send}/>);fireEvent.click(screen.getByRole('button',{name:'Sticker options'}));fireEvent.click(await screen.findByRole('button',{name:'Remove from my stickers'}));await waitFor(()=>expect(m.remove).toHaveBeenCalledWith(s.id));fireEvent.click(screen.getByRole('button',{name:'Send'}));expect(send).toHaveBeenCalledWith(s);});
+it('long press opens removal instead of sending',async()=>{m.list.mockResolvedValue([s]);const send=vi.fn();render(<StickerImage sticker={s} collection onSend={send}/>);vi.useFakeTimers();const button=screen.getByRole('button',{name:'Send sticker'});fireEvent.pointerDown(button);await act(async()=>{await vi.advanceTimersByTimeAsync(500);});fireEvent.pointerUp(button);fireEvent.click(button);expect(send).not.toHaveBeenCalled();expect(screen.getByRole('button',{name:'Remove from my stickers'})).toBeVisible();});

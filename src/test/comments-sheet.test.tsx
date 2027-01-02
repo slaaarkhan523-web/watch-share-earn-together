@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   fetchComments: vi.fn(),
   addComment: vi.fn(),
   removeComment: vi.fn(),
+  addStickerComment: vi.fn(), replyComment: vi.fn(), likeComment: vi.fn(),
   listeners: [] as { event: string; filter: string; callback: () => void }[],
 }));
 
@@ -21,7 +22,7 @@ vi.mock("@/lib/app-context", () => ({
 }));
 vi.mock("@/lib/social-client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/social-client")>();
-  return { ...actual, fetchComments: mocks.fetchComments, addComment: mocks.addComment, removeComment: mocks.removeComment };
+  return { ...actual, fetchComments: mocks.fetchComments, addComment: mocks.addComment, removeComment: mocks.removeComment, addStickerComment: mocks.addStickerComment, replyComment: mocks.replyComment, likeComment: mocks.likeComment };
 });
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -98,4 +99,19 @@ it("shows the signed-in person's new comment immediately", async () => {
   expect(await screen.findByText("My reply")).toBeVisible();
   expect(mocks.addComment).toHaveBeenCalledWith("video-1", "owner", "My reply");
   expect(screen.getByLabelText("Add a comment")).toHaveValue("");
+});
+
+it("sticker comments keep profile identity and support likes and replies", async () => {
+  const sticker: VideoComment = { ...ali, comment_type: "sticker", sticker_id: "one", sticker_url: "https://sidoo-pictures.b-cdn.net/stickers/one.webp" };
+  mocks.fetchComments.mockResolvedValue([sticker]); mocks.likeComment.mockResolvedValue(undefined);
+  mocks.replyComment.mockResolvedValue({ id: "reply", user_id: "owner", content: "Nice", created_at: ali.created_at, parent_id: ali.id });
+  renderComments();
+  expect(await screen.findByRole("button", { name: "Sticker options" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Like comment by Ali" }));
+  expect(await screen.findByRole("button", { name: "Unlike comment by Ali" })).toBeVisible();
+  expect(mocks.likeComment).toHaveBeenCalledWith("owner", "c1", true);
+  fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+  fireEvent.change(screen.getByLabelText("Add a comment"), { target: { value: "Nice" } });
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  expect(await screen.findByText("Nice")).toBeVisible(); expect(mocks.replyComment).toHaveBeenCalledWith("video-1", "owner", "Nice", "c1");
 });

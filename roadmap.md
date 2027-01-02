@@ -95,3 +95,9 @@
 - [x] Trending/Saved search with live filtering and tap/swipe tabs; Saved-only 15-item More; all profile posts scroll automatically.
 - [x] All 285 tests and final code checks passed. Isolated browser checks passed for real interior-frame extraction, Trending/Saved, search, 15/30/32 expansion, swipe tabs and full-screen return. No real posts/messages modified.
 - [ ] Real-account Bunny thumbnail saving and physical Android checks require an owner-approved session and a new phone build; not exercised here.
+
+# Emoji and personal stickers
+- [x] Add secure deduplicated registry, private 100-sticker collections and additive chat/comment fields.
+- [x] Add shared emoji panel, sticker maker, immediate sends, received-sticker menus and comment likes/replies.
+- [x] Exercise database rules, upload deduplication, panel behaviour and existing regression tests; all 317 regression tests and final build OK. Desktop/mobile intercepted-account browser checks passed for real emoji data, immediate chat/comment sends, sticker maker, likes/replies and unobstructed send controls. No real users or Bunny files modified.
+- [ ] Physical Android camera, keyboard and real-account Bunny uploads require an owner-approved phone/session check.
